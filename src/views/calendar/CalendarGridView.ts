@@ -352,8 +352,7 @@ function renderDayEntries(
 				card.setAttribute('title', `${secondaryName} · ${iso}`);
 				const body = card.querySelector<HTMLElement>('.bc-poster-body');
 				if (body) {
-					const dot = body.ownerDocument.createElement('span');
-					dot.className = 'bc-cal-sec-dot';
+					const dot = createSpan('bc-cal-sec-dot');
 					body.prepend(dot);
 					body.createSpan({ text: secondaryName, cls: 'bc-cal-sec-tag' });
 				}

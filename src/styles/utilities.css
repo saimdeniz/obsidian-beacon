@@ -1755,3 +1755,6 @@
 
 .beacon-root.beacon-root .bc-text-hue-1.bc-text-hue-1,
 .bc-text-hue-1.bc-text-hue-1 { color: var(--bc-hue-1); }
+
+.bc-streak-stat.is-current { --st-accent: var(--bc-s1); }
+.bc-streak-stat.is-longest { --st-accent: var(--bc-s4); }

@@ -508,7 +508,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 
 	avatarBtn.onclick = () => {
 		if (closePopoverForHost(avatarBtn)) return;
-		const { el: pop, close } = createAnchoredPopover({ host: avatarBtn, align: 'right', width: '236px' });
+		const { el: pop, close } = createAnchoredPopover({ host: avatarBtn, align: 'right', width: '236px', maxHeight: 560 });
 		pop.addClass('bc-profile-flyout');
 		const head = pop.createDiv('bc-flyout-head');
 		const avMini = head.createDiv('bc-avatar-btn bc-avatar-static');

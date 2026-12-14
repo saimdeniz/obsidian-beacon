@@ -125,10 +125,11 @@ export function createAnchoredPopover(params: {
 	key?: string;
 	align?: 'left' | 'right';
 	width?: string;
+	maxHeight?: number;
 	onClose?: () => void;
 }): { el: HTMLElement; close: () => void } {
-	const { host, key, align = 'left', width, onClose } = params;
-	const doc = host.ownerDocument ?? (typeof activeDocument !== 'undefined' ? activeDocument : document);
+	const { host, key, align = 'left', width, maxHeight = 420, onClose } = params;
+	const doc = host.ownerDocument ?? activeDocument;
 	const win = doc.defaultView ?? window;
 
 	// Close any open popovers that are NOT ancestors of this host (allows nested dropdowns!)
@@ -195,7 +196,7 @@ export function createAnchoredPopover(params: {
 		const minViewportTop = boundsTop + margin;
 
 		if (spaceBelow >= Math.min(popH + 6, 200) || spaceBelow >= spaceAbove) {
-			const maxH = Math.max(100, Math.min(420, spaceBelow - 4));
+			const maxH = Math.max(100, Math.min(maxHeight, spaceBelow - 4));
 			const renderedH = Math.min(popH, maxH);
 			const maxViewportTop = Math.max(minViewportTop, boundsBottom - renderedH - margin);
 			const clampedTop = Math.max(minViewportTop, Math.min(hostRect.bottom + 4, maxViewportTop));
@@ -203,7 +204,7 @@ export function createAnchoredPopover(params: {
 			el.classList.add('bc-s-147');
 			el.style.maxHeight = `${Math.round(maxH)}px`;
 		} else {
-			const maxH = Math.max(100, Math.min(420, spaceAbove - 4));
+			const maxH = Math.max(100, Math.min(maxHeight, spaceAbove - 4));
 			const renderedH = Math.min(popH, maxH);
 			const maxViewportTop = Math.max(minViewportTop, boundsBottom - renderedH - margin);
 			const clampedTop = Math.max(minViewportTop, Math.min(hostRect.top - renderedH - 4, maxViewportTop));

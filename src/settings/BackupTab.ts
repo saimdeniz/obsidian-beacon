@@ -99,7 +99,7 @@ export function renderBackupTab(params: BackupTabParams): void {
 	setButtonContent(dlBtn, 'download', t('set_backup_download'), 13);
 	dlBtn.onclick = () => {
 		const today = new Date().toISOString().slice(0, 10);
-		downloadJsonFile(`beacon-backup-${today}.json`, settings);
+		downloadJsonFile(`curio-backup-${today}.json`, settings);
 	};
 
 	const ulBtn = fileBtns.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });

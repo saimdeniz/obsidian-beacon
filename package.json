@@ -1,6 +1,6 @@
 {
-  "name": "obsidian-beacon",
-  "version": "1.0.3",
+  "name": "obsidian-curio",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "scripts": {

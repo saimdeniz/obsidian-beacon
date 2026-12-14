@@ -249,6 +249,7 @@ export default class BeaconPlugin extends Plugin {
 		}));
 
 		if (typeof window !== 'undefined') {
+			window.dispatchEvent(new CustomEvent('curio:api-ready', { detail: this.api }));
 			window.dispatchEvent(new CustomEvent('beacon:api-ready', { detail: this.api }));
 		}
 	}

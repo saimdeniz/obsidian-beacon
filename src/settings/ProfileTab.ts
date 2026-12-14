@@ -81,7 +81,7 @@ export function renderProfileTab(params: ProfileTabParams): void {
 			previewBox.style.backgroundPosition = `center ${focusY}%`;
 		} else {
 			previewBox.classList.add('bc-prof-preview-fallback');
-			previewBox.style.backgroundImage = '';
+			previewBox.style.removeProperty('background-image');
 			previewBox.style.backgroundPosition = `center ${focusY}%`;
 		}
 		previewBox.dataset.hidden = String(profile.showBanner === false);

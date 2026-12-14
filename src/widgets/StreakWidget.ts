@@ -56,10 +56,9 @@ export function renderStreakWidget(ctx: WidgetRenderContext): number {
 	// 1. Current Streak Card
 	const curDrillable = canDrill && data.currentStreak > 0 && Boolean(data.currentStart && data.currentEnd);
 	const curCard = heroRow.createEl(curDrillable ? 'button' : 'div', {
-		cls: `bc-streak-stat${curDrillable ? ' is-clickable' : ''}`,
+		cls: `bc-streak-stat is-current${curDrillable ? ' is-clickable' : ''}`,
 		...(curDrillable ? { attr: { type: 'button' } } : {}),
 	});
-	curCard.style.setProperty('--st-accent', 'var(--bc-s1)');
 	const curTop = curCard.createDiv('bc-streak-stat-top');
 	curTop.createSpan({ text: t('streak_current') });
 	createIcon(curTop, 'flame', 13, 'bc-streak-ico');
@@ -83,10 +82,9 @@ export function renderStreakWidget(ctx: WidgetRenderContext): number {
 	// 2. Longest Streak Card
 	const longDrillable = canDrill && data.longestStreak > 0 && Boolean(data.longestStart && data.longestEnd);
 	const longCard = heroRow.createEl(longDrillable ? 'button' : 'div', {
-		cls: `bc-streak-stat${longDrillable ? ' is-clickable' : ''}`,
+		cls: `bc-streak-stat is-longest${longDrillable ? ' is-clickable' : ''}`,
 		...(longDrillable ? { attr: { type: 'button' } } : {}),
 	});
-	longCard.style.setProperty('--st-accent', 'var(--bc-s4)');
 	const longTop = longCard.createDiv('bc-streak-stat-top');
 	longTop.createSpan({ text: t('streak_longest') });
 	createIcon(longTop, 'trophy', 13, 'bc-streak-ico');

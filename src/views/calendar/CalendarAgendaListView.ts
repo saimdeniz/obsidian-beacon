@@ -192,8 +192,7 @@ export function renderCalendarAgendaListView(params: CalendarAgendaListParams): 
 					card.setAttribute('title', `${secName} \u00b7 ${iso}`);
 					const body = card.querySelector<HTMLElement>('.bc-poster-body');
 					if (body) {
-						const dot = body.ownerDocument.createElement('span');
-						dot.className = 'bc-cal-sec-dot';
+						const dot = createSpan('bc-cal-sec-dot');
 						body.prepend(dot);
 						body.createSpan({ text: secName, cls: 'bc-cal-sec-tag' });
 					}

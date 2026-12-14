@@ -1,16 +1,16 @@
-# Beacon Studio — Editorial Archive & Analytics Studio for Obsidian
+# Curio — Editorial Archive & Analytics Studio for Obsidian
 
-**Beacon** turns any folder, tag, or YAML property collection in your Obsidian Vault into a **schema-driven analytics studio, visual library, calendar, history ledger, notes feed, and customizable dashboard** — with **zero hardcoded property names** and **100% local Vault data**.
+**Curio** turns any folder, tag, or YAML property collection in your Obsidian Vault into a **schema-driven analytics studio, visual library, calendar, history ledger, notes feed, and customizable dashboard** — with **zero hardcoded property names** and **100% local Vault data**.
 
-Whether you track games, books, films, comics, research papers, projects, workouts, or daily habits, Beacon automatically discovers your YAML frontmatter schema and builds tailored visualizations, filters, formulas, and interactive views around your own properties.
+Whether you track games, books, films, comics, research papers, projects, workouts, or daily habits, Curio automatically discovers your YAML frontmatter schema and builds tailored visualizations, filters, formulas, and interactive views around your own properties.
 
-![Beacon Studio Dashboard](docs/media/dashboard.png)
+![Curio Dashboard](docs/media/dashboard.png)
 
 ---
 
 ## Core Philosophy
 
-- **Zero Hardcoding (Schema-First):** Never forces fixed frontmatter names like `genre`, `rating`, or `status`. Point a Space at any folder, tag, or property filter and Beacon discovers every property's type (`text`, `number`, `date`, `boolean`, `list`, `url`, `image`) directly from your Markdown notes.
+- **Zero Hardcoding (Schema-First):** Never forces fixed frontmatter names like `genre`, `rating`, or `status`. Point a Space at any folder, tag, or property filter and Curio discovers every property's type (`text`, `number`, `date`, `boolean`, `list`, `url`, `image`) directly from your Markdown notes.
 - **100% Local & Non-Destructive:** Reads your existing Obsidian Markdown & YAML frontmatter directly through Obsidian's metadata cache. Inline edits write back cleanly to frontmatter without altering your note body.
 - **Editorial Design Language:** High-contrast broadsheet typography, 12-column responsive grids, cohesive hover focus animations, full **Dark & Light** modes, **16M custom accent color engine**, optional solid/gradient backdrops, and subtle **Seasonal Ambient** overlays.
 - **Responsive Everywhere:** Adapts fluidly across full desktop windows, narrow Obsidian split panes (dynamic 5-tier top bar that smoothly shifts labels to icons), and touch/mobile viewports.
@@ -139,25 +139,25 @@ Chronological activity log for Spaces with start/end date tracking.
 
 ## Navigation, Multi-Leaf & Shortcuts
 
-- **Global Quick Switcher (`Ctrl/Cmd + K`):** Instantly jump to any Space, Saved Library View, or record across your entire Vault from anywhere inside Beacon.
-- **Independent Multi-Leaf Tabs:** Open multiple Beacon tabs side by side in Obsidian — each tab preserves its own active Space, View, and Time Scope independently.
+- **Global Quick Switcher (`Ctrl/Cmd + K`):** Instantly jump to any Space, Saved Library View, or record across your entire Vault from anywhere inside Curio.
+- **Independent Multi-Leaf Tabs:** Open multiple Curio tabs side by side in Obsidian — each tab preserves its own active Space, View, and Time Scope independently.
 - **Obsidian Command Palette:** Bind custom hotkeys in Obsidian's native **Settings → Hotkeys** for `Open Dashboard`, `Open Library`, `Open Calendar`, `Open Stats`, `Open History`, `Open Shelves`, `Open Stats Overview`, `Open Settings`, `Pick Random Record`, `Jump to Today`, `Previous Period`, and `Next Period`.
-- **Full JSON Backup & Space Cloning:** Export/import your entire Beacon configuration (all Spaces, themes, widgets, views, profiles, and layouts) or clone any Space setup in `Settings → Backup`.
+- **Full JSON Backup & Space Cloning:** Export/import your entire Curio configuration (all Spaces, themes, widgets, views, profiles, and layouts) or clone any Space setup in `Settings → Backup`.
 
 ---
 
 ## Addon Extension API & SDK (`v2`)
 
-Beacon includes an opt-in **Extension API** so independent Obsidian companion plugins can extend any Space cleanly while keeping Beacon's core 100% domain-agnostic:
+Curio includes an opt-in **Extension API** so independent Obsidian companion plugins can extend any Space cleanly while keeping Curio's core 100% domain-agnostic:
 
 - **Zero-Touch Core & Central Management:** Enable/disable installed addons and link them to specific Spaces centrally in **Settings → Addons** (with native Obsidian `SecretComponent` styling and autocomplete suggesters).
-- **Shared Addon Shell & Library Parity:** Addons mount under the top-bar **Addons** tab using Beacon's shared Archive Banner, sub-tab switcher, Top Bar utility actions, and **`api.ui.renderCollectionView`** (inheriting Saved Views, isolated `All views` + `This view` filters, Cards/Table layouts, Display sliders, Sort/Group/Properties, and Stats drilldown `Save as View` with zero duplicated UI).
-- **Virtual Read-Only Record Fields (`registerRecordFields`):** Inject computed read-only fields into Beacon's `SpaceIndex` (never written to YAML) to unlock all 14 native Stats widgets and Library/Addon filtering & sorting automatically.
+- **Shared Addon Shell & Library Parity:** Addons mount under the top-bar **Addons** tab using Curio's shared Archive Banner, sub-tab switcher, Top Bar utility actions, and **`api.ui.renderCollectionView`** (inheriting Saved Views, isolated `All views` + `This view` filters, Cards/Table layouts, Display sliders, Sort/Group/Properties, and Stats drilldown `Save as View` with zero duplicated UI).
+- **Virtual Read-Only Record Fields (`registerRecordFields`):** Inject computed read-only fields into Curio's `SpaceIndex` (never written to YAML) to unlock all 14 native Stats widgets and Library/Addon filtering & sorting automatically.
 - **Stats Index Metrics & Side Inspector Slots:** Register custom KPI tiles in the Stats Index Strip (`registerIndexMetric`) and contextual blocks or compact Hero corner badges in the Side Inspector (`registerInspectorSection` with `slot: 'body' | 'hero'`).
 
-Build your own Beacon addon using the developer guide and TypeScript definitions:
+Build your own Curio addon using the developer guide and TypeScript definitions:
 - [docs/ADDONS.md](docs/ADDONS.md) — Architecture, lifecycle, quick-start template, and best practices
-- [docs/beacon-api.d.ts](docs/beacon-api.d.ts) — Complete TypeScript declarations for `BeaconPublicAPI` (`v2`)
+- [docs/curio-api.d.ts](docs/curio-api.d.ts) — Complete TypeScript declarations for `CurioExtensionAPI` (`v2`)
 
 ---
 
@@ -166,10 +166,10 @@ Build your own Beacon addon using the developer guide and TypeScript definitions
 1. Download or build the release artifacts: `main.js`, `styles.css`, and `manifest.json`.
 2. Copy all three files into your Vault at:
    ```text
-   <YourVault>/.obsidian/plugins/beacon-studio/
+   <YourVault>/.obsidian/plugins/curio/
    ```
-3. Restart Obsidian (or reload plugins) and enable **Beacon** under **Settings → Community Plugins**.
-4. Open Beacon from the left ribbon icon or Command Palette (`Beacon: Open Dashboard`), then configure your first Space in **Settings → Spaces**.
+3. Restart Obsidian (or reload plugins) and enable **Curio** under **Settings → Community Plugins**.
+4. Open Curio from the left ribbon icon or Command Palette (`Curio: Open Dashboard`), then configure your first Space in **Settings → Spaces**.
 
 ---
 
@@ -193,8 +193,8 @@ npm run build
 
 ```text
 docs/
-├── ADDONS.md        # Beacon Addon Extension API (v2) developer guide
-└── beacon-api.d.ts  # Public TypeScript SDK declarations
+├── ADDONS.md        # Curio Addon Extension API (v2) developer guide
+└── curio-api.d.ts  # Public TypeScript SDK declarations
 
 src/
 ├── core/            # SpaceIndex, QueryEngine, FormulaEngine, ExtensionRegistry, ColorEngine, AmbientEngine
