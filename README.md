@@ -4,14 +4,7 @@
 
 Whether you track games, books, films, comics, research papers, projects, workouts, or daily habits, Beacon automatically discovers your YAML frontmatter schema and builds tailored visualizations, filters, formulas, and interactive views around your own properties.
 
-<!--
-===========================================================================
-HERO SCREENSHOT / GIF PLACEHOLDER
-Drop your main hero capture into docs/media/hero.gif (or .png) and uncomment:
-![Beacon Studio Overview](docs/media/hero.gif)
-===========================================================================
--->
-> **Media Slot — Hero Showcase:** Add a full-studio screenshot or short walkthrough GIF at `docs/media/hero.gif`.
+![Beacon Studio Dashboard](docs/media/dashboard.png)
 
 ---
 
@@ -32,12 +25,9 @@ A customizable Space home combining an editorial **Hero Banner**, a **1–6 tile
 
 - Built-in & rule-driven shelves: **In Progress**, **Upcoming**, **Recently Logged**, **On This Day (Past Years)**, **Pinned Library View**, and **Custom Shelves** (`property_match`, `date_span`, `date_upcoming`, `date_recent`, `date_on_this_day`, `all`).
 - Full-width or half-width (50/50 side-by-side) block layout with live drag/reorder and live poster display controls (**Card Size · Aspect Ratio · Cover/Contain**).
-- Every KPI tile, YTD month bar, and shelf link drills straight into a accurately pre-filtered **Library**, **Calendar**, or **History** view.
+- Every KPI tile, YTD month bar, and shelf link drills straight into an accurately pre-filtered **Library**, **Calendar**, or **History** view.
 
-<!--
-![Dashboard View](docs/media/dashboard.png)
--->
-> **Media Slot — Dashboard:** Add a screenshot or GIF at `docs/media/dashboard.png`.
+*(See the hero screenshot above for the full Dashboard view.)*
 
 ---
 
@@ -50,10 +40,7 @@ A fast, visual explorer for browsing, filtering, grouping, and organizing thousa
 - **Endless Scroll or Pagination:** Switch globally between smooth endless batch loading and classic bottom pagination (`Settings → Appearance`).
 - **Filtered Serendipity:** Pick a random record respecting your active Library filters via Command Palette (`Pick Random Record`).
 
-<!--
-![Library Cards & Table](docs/media/library.gif)
--->
-> **Media Slot — Library:** Add a screenshot or GIF at `docs/media/library.gif`.
+![Library Poster Grid](docs/media/library.png)
 
 ---
 
@@ -82,10 +69,16 @@ Build multi-tab analytics dashboards tailored to each Space with a **12-column d
 - **Reusable Templates & Sub-Tabs:** Save/apply dashboard layouts as templates and organize Space analytics into custom filterable sub-tabs.
 - **Cross-Space Overview:** Toggle **Overview** in the Stats header to compare **Archive Mix**, **Cross-Space Activity**, **Unified Heatmap**, and **Pinned Widgets** across all your Spaces at once.
 
-<!--
-![Stats & Widget Builder](docs/media/stats.gif)
--->
-> **Media Slot — Stats & 16M Widget Colors:** Add a screenshot or GIF at `docs/media/stats.gif`.
+![Stats Analytics Dashboard](docs/media/stats.png)
+
+<details>
+<summary>More Stats Views: Cross-Space Overview & Widget Builder</summary>
+
+![Cross-Space Stats Overview](docs/media/stats-overview.png)
+
+![Categorized Widget Builder & Live Preview](docs/media/widget-builder.png)
+
+</details>
 
 ---
 
@@ -96,10 +89,8 @@ A visual release & activity calendar inspired by editorial media calendars, with
 - **Dual Date Layer:** Optionally overlay a secondary date property (e.g. `releaseDate` alongside `endDate`).
 - **Dimming Rules & Display Controls:** Fade or hide entries matching any property rule (e.g. already completed) and tune poster size/fit per Space.
 
-<!--
-![Calendar View](docs/media/calendar.gif)
--->
-> **Media Slot — Calendar:** Add a screenshot or GIF at `docs/media/calendar.gif`.
+<!-- Optional: Add a Calendar capture at docs/media/calendar.png and uncomment below -->
+<!-- ![Calendar View](docs/media/calendar.png) -->
 
 ---
 
@@ -110,10 +101,14 @@ Chronological activity log for Spaces with start/end date tracking.
 - **On This Day Strip:** Automatically surfaces past-year anniversaries for today's date in a collapsible memory strip right at the top of History.
 - **In Progress Band:** Highlights active items (`startDate` present, `endDate` empty) with elapsed day counters.
 
-<!--
-![History & On This Day](docs/media/history.png)
--->
-> **Media Slot — History & On This Day:** Add a screenshot at `docs/media/history.png`.
+![History Ledger & On This Day](docs/media/history-ledger.png)
+
+<details>
+<summary>Poster History Layout</summary>
+
+![History Poster Feed & On This Day](docs/media/history-posters.png)
+
+</details>
 
 ---
 
@@ -121,10 +116,9 @@ Chronological activity log for Spaces with start/end date tracking.
 - **Notes:** Opt-in reading feed & card grid that extracts note content from a chosen Markdown heading (e.g. `## Notes` or `## Review`), a frontmatter text property, or the full note body — with background chunked indexing and in-place editing from the Side Inspector.
 - **Shelves (Taxonomy Explorer):** Browse any list/text/tag property across your Space as a dense index or visual cover-collage shelf cards with instant count thresholds and 1-click drilldown into Library.
 
-<!--
-![Notes & Shelves](docs/media/notes-shelves.png)
--->
-> **Media Slot — Notes & Shelves:** Add a screenshot at `docs/media/notes-shelves.png`.
+![Notes Feed](docs/media/notes.png)
+
+![Visual Shelves Explorer](docs/media/shelves.png)
 
 ---
 
@@ -132,10 +126,14 @@ Chronological activity log for Spaces with start/end date tracking.
 - **Side Inspector:** Slide-over editorial drawer for any record featuring a cover-mounted favorite toggle, half-star rating bar (auto-scaled to your Space's numeric scale), pinned external URL links, draggable **Quick Fields**, searchable property organizer, read-only `[[Wikilink]]` cross-Space navigation with back-stack + **Referenced By** backlinks, and an optional bottom **Note** editor that safely preserves YAML frontmatter.
 - **Profile:** Personal archive hub with customizable banner/avatar/bio, 1–6 customizable Bento summary cards, pinned Favorites shelf, and embedded Stats widgets.
 
-<!--
-![Side Inspector & Profile](docs/media/inspector-profile.png)
--->
-> **Media Slot — Side Inspector & Profile:** Add a screenshot at `docs/media/inspector-profile.png`.
+![Side Inspector](docs/media/inspector.png)
+
+<details>
+<summary>Space Configuration (Settings → Spaces)</summary>
+
+![Settings — Spaces & Schema Roles](docs/media/settings.png)
+
+</details>
 
 ---
 
