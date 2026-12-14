@@ -109,7 +109,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 			cls: `bc-hero-glass-cell bc-glass-hue-${kpi.hue}`,
 		});
 		if (!isEditable && kpi.onClick) cell.onclick = kpi.onClick;
-		else if (!isEditable) cell.style.cursor = 'default';
+		else if (!isEditable) cell.classList.add('bc-cursor-default');
 
 		if (isEditable && kpi.id && opts.onReorderKpi) {
 			const reorderKpi = opts.onReorderKpi;
@@ -125,7 +125,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 
 		const top = cell.createDiv('bc-hero-glass-top');
 		const lblWrap = top.createDiv();
-		lblWrap.style.cssText = 'display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;';
+		lblWrap.classList.add('bc-s-207');
 		if (isEditable) createIcon(lblWrap, 'grip-vertical', 11, 'bc-drag-grip');
 		lblWrap.createSpan({ text: kpi.label, cls: 'bc-hero-glass-lbl bc-mono', attr: { title: kpi.label } });
 
@@ -138,7 +138,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 					attr: { 'aria-label': t('ix_edit_btn') },
 				});
 				createIcon(eBtn, 'pencil', 11);
-				eBtn.style.border = 'none';
+				eBtn.classList.add('bc-s-208');
 				eBtn.onclick = (e) => { e.stopPropagation(); kpi.onEdit?.(eBtn); };
 			}
 			if (kpi.onDelete) {
@@ -148,7 +148,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 					attr: { 'aria-label': t('remove_widget') },
 				});
 				createIcon(dBtn, 'x', 11);
-				dBtn.style.border = 'none';
+				dBtn.classList.add('bc-s-208');
 				dBtn.onclick = async (e) => { e.stopPropagation(); await kpi.onDelete?.(); };
 			}
 		} else {
@@ -271,10 +271,10 @@ export function renderSpaceHeroBanner(params: SpaceHeroBannerParams): void {
 
 	const kpis: HeroKpiItem[] = heroMetrics.slice(0, MAX_HERO_METRICS).map((item, idx) => {
 		const hue = (idx % 6) + 1;
-		let label = '';
-		let value = '—';
-		let sub = '';
-		let icon = 'gauge';
+		let label: string;
+		let value: string;
+		let sub: string;
+		let icon: string;
 		let onClick: (() => void) | undefined;
 
 		if (item.metric) {

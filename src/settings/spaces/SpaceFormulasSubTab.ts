@@ -30,7 +30,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 	});
 
 	const addFmBtn = fmHead.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
-	addFmBtn.style.cssText = 'height:24px;min-height:24px;font-size:11px;color:var(--bc-accent);';
+	addFmBtn.classList.add('bc-s-23');
 	setButtonContent(addFmBtn, 'plus', t('base_add_formula'), 12);
 	addFmBtn.onclick = () => {
 		openFormulaModal({
@@ -50,21 +50,21 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 
 	if (!formulaEntries.length) {
 		const emptyFm = fmBlock.createDiv({ text: t('set_formulas_empty'), cls: 'bc-mono' });
-		emptyFm.style.cssText = 'font-size:11.5px;color:var(--bc-ink-faint);padding:11px 12px;border:1px dashed var(--bc-border);border-radius:var(--bc-radius);';
+		emptyFm.classList.add('bc-s-25');
 	} else {
 		const fmList = fmBlock.createDiv();
-		fmList.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+		fmList.classList.add('bc-s-26');
 		for (const [fmName, fmExpr] of formulaEntries) {
 			const row = fmList.createDiv('bc-set-row-box');
 			const info = row.createDiv();
-			info.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;';
+			info.classList.add('bc-s-27');
 			const nEl = info.createDiv({ text: `formula.${fmName}`, cls: 'bc-mono' });
-			nEl.style.cssText = 'font-size:12px;color:var(--bc-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+			nEl.classList.add('bc-s-28');
 			const eEl = info.createDiv({ text: fmExpr, cls: 'bc-mono', attr: { title: fmExpr } });
-			eEl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+			eEl.classList.add('bc-s-29');
 
 			const acts = row.createDiv();
-			acts.style.cssText = 'display:inline-flex;align-items:center;gap:4px;flex-shrink:0;';
+			acts.classList.add('bc-s-30');
 
 			const editBtn = acts.createEl('button', {
 				type: 'button',
@@ -141,18 +141,17 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 	const leftLbl = schemaBtn.createSpan();
 	leftLbl.createSpan({ text: `${t('set_schema_acc', { count: noteProps.length })} · ` });
 	const syncBadge = leftLbl.createSpan({ text: `● ${t('set_schema_auto')}` });
-	syncBadge.style.color = 'var(--bc-s4)';
+	syncBadge.classList.add('bc-s-24');
 	const schemaCaret = schemaBtn.createSpan({ text: '▸' });
 
-	const schemaBody = schemaAcc.createDiv('bc-set-acc-body');
-	schemaBody.style.display = 'none';
+	const schemaBody = schemaAcc.createDiv('bc-set-acc-body bc-hidden');
 
 	const searchIn = schemaBody.createEl('input', {
 		type: 'text',
 		cls: 'bc-input bc-mono',
 		placeholder: t('prop_search_ph'),
 	});
-	searchIn.style.width = '100%';
+	searchIn.classList.add('bc-w-full');
 
 	const chipsWrap = schemaBody.createDiv('bc-schema-chips');
 	const drawSchemaChips = (query: string) => {
@@ -165,7 +164,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 			const chip = chipsWrap.createSpan('bc-schema-chip');
 			chip.createSpan({ text: p.key });
 			const tp = chip.createSpan({ text: ` · ${p.type}` });
-			tp.style.color = 'var(--bc-ink-faint)';
+			tp.classList.add('bc-s-31');
 		}
 	};
 	drawSchemaChips('');
@@ -173,7 +172,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 
 	schemaBtn.onclick = () => {
 		schemaOpen = !schemaOpen;
-		schemaBody.style.display = schemaOpen ? '' : 'none';
+		schemaBody.classList.toggle('bc-hidden', !schemaOpen);
 		schemaCaret.setText(schemaOpen ? '▾' : '▸');
 		if (schemaOpen) searchIn.focus();
 	};

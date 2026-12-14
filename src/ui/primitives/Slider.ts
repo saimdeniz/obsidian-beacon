@@ -7,13 +7,13 @@ export function createEditorialSlider(params: {
 	step?: number;
 	formatValue?: (val: number) => string;
 	onInput?: (val: number) => void;
-	onChange: (val: number) => void;
+	onChange: (val: number) => void | Promise<void>;
 }): HTMLElement {
 	const { parent, label, value, min, max, step = 1, formatValue, onInput, onChange } = params;
 	const wrap = parent.createDiv('bc-slider-wrap');
 	const head = wrap.createDiv('bc-slider-head');
 	const lbl = head.createSpan({ text: label });
-	lbl.style.color = 'var(--bc-ink-muted)';
+	lbl.classList.add('bc-s-150');
 	const valEl = head.createSpan({
 		text: formatValue ? formatValue(value) : String(value),
 		cls: 'bc-mono',
@@ -36,7 +36,7 @@ export function createEditorialSlider(params: {
 		onInput?.(n);
 	});
 	input.addEventListener('change', () => {
-		onChange(Number(input.value));
+		void onChange(Number(input.value));
 	});
 
 	return wrap;

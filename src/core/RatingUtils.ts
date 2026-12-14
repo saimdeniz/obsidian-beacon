@@ -62,13 +62,12 @@ export function appendStarRating(
 ): HTMLElement {
 	const stars = normalizeToFiveStars(raw, maxScale);
 	const rawNum = toNumber(raw);
-	const wrap = document.createElement('span');
-	wrap.className = 'bc-stars';
+	const doc = parent.ownerDocument;
+	const wrap = parent.createSpan('bc-stars');
 
 	if (stars === null || rawNum === null) {
 		wrap.className = 'bc-stars bc-stars-none bc-mono';
 		wrap.textContent = '—';
-		parent.appendChild(wrap);
 		return wrap;
 	}
 
@@ -80,7 +79,7 @@ export function appendStarRating(
 	const starPoints = '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2';
 
 	for (let i = 1; i <= 5; i++) {
-		const svg = document.createElementNS(NS, 'svg');
+		const svg = doc.createElementNS(NS, 'svg');
 		svg.setAttribute('width', String(size));
 		svg.setAttribute('height', String(size));
 		svg.setAttribute('viewBox', '0 0 24 24');
@@ -91,15 +90,15 @@ export function appendStarRating(
 
 		if (stars >= i) {
 			svg.setAttribute('fill', 'currentColor');
-			const poly = document.createElementNS(NS, 'polygon');
+			const poly = doc.createElementNS(NS, 'polygon');
 			poly.setAttribute('points', starPoints);
 			svg.appendChild(poly);
 		} else if (stars >= i - 0.5) {
 			const uid = `bc-hs-${++halfStarUidCounter}`;
-			const defs = document.createElementNS(NS, 'defs');
-			const clip = document.createElementNS(NS, 'clipPath');
+			const defs = doc.createElementNS(NS, 'defs');
+			const clip = doc.createElementNS(NS, 'clipPath');
 			clip.setAttribute('id', uid);
-			const rect = document.createElementNS(NS, 'rect');
+			const rect = doc.createElementNS(NS, 'rect');
 			rect.setAttribute('x', '0');
 			rect.setAttribute('y', '0');
 			rect.setAttribute('width', '12');
@@ -108,13 +107,13 @@ export function appendStarRating(
 			defs.appendChild(clip);
 			svg.appendChild(defs);
 
-			const outline = document.createElementNS(NS, 'polygon');
+			const outline = doc.createElementNS(NS, 'polygon');
 			outline.setAttribute('points', starPoints);
 			outline.setAttribute('fill', 'none');
 			outline.setAttribute('opacity', '0.32');
 			svg.appendChild(outline);
 
-			const half = document.createElementNS(NS, 'polygon');
+			const half = doc.createElementNS(NS, 'polygon');
 			half.setAttribute('points', starPoints);
 			half.setAttribute('fill', 'currentColor');
 			half.setAttribute('clip-path', `url(#${uid})`);
@@ -122,7 +121,7 @@ export function appendStarRating(
 		} else {
 			svg.setAttribute('class', 'bc-star-empty');
 			svg.setAttribute('fill', 'none');
-			const poly = document.createElementNS(NS, 'polygon');
+			const poly = doc.createElementNS(NS, 'polygon');
 			poly.setAttribute('points', starPoints);
 			svg.appendChild(poly);
 		}
@@ -130,6 +129,5 @@ export function appendStarRating(
 		wrap.appendChild(svg);
 	}
 
-	parent.appendChild(wrap);
 	return wrap;
 }

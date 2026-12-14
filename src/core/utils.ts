@@ -19,8 +19,7 @@ export function clamp(n: number, min: number, max: number): number {
  */
 export function isEditableFocused(doc?: Document): boolean {
 	const targetDoc = doc
-		?? (typeof activeDocument !== 'undefined' ? activeDocument : undefined)
-		?? (typeof document !== 'undefined' ? document : undefined);
+		?? (typeof activeDocument !== 'undefined' ? activeDocument : undefined);
 	const ae = targetDoc?.activeElement as HTMLElement | null | undefined;
 	if (!ae) return false;
 	const tag = ae.tagName;
@@ -41,4 +40,19 @@ export function heatmapLevelFor(count: number, max: number): number {
 	if (ratio <= 0.50) return 2;
 	if (ratio <= 0.75) return 3;
 	return 4;
+}
+
+/**
+ * Safely converts an unknown frontmatter/field value to a readable string without ever producing `[object Object]`.
+ */
+export function safeStr(v: unknown): string {
+	if (v === null || v === undefined) return '';
+	if (typeof v === 'string') return v;
+	if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return String(v);
+	if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.toISOString() : '';
+	if (Array.isArray(v)) return v.map(safeStr).filter(Boolean).join(', ');
+	if (typeof v === 'object') {
+		try { return JSON.stringify(v); } catch { return ''; }
+	}
+	return '';
 }

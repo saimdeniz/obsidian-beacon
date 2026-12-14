@@ -113,7 +113,7 @@ export function renderLast30DaysPulse(opts: Last30RenderOptions): number {
 			const ratio = cnt / maxC;
 			fill.dataset.level = ratio >= 0.85 ? 'peak' : ratio >= 0.5 ? 'high' : 'base';
 		} else {
-			fill.style.height = '2px';
+			fill.classList.add('bc-h-2px');
 		}
 
 		bindChartTooltip(btn, {
@@ -159,7 +159,7 @@ export function renderLast30DaysPulse(opts: Last30RenderOptions): number {
 				seg.style.width = `${(e.value / sumTop) * 100}%`;
 				seg.style.background = HUE_VARS[idx % HUE_VARS.length];
 				if (onDrillCategory) seg.onclick = () => onDrillCategory(categoryField, e.label, startIso, endIso);
-				else seg.style.cursor = 'default';
+				else seg.classList.add('bc-cursor-default');
 				seg.addEventListener('mouseenter', () => setRibbonHighlight(idx));
 				seg.addEventListener('mouseleave', () => setRibbonHighlight(null));
 				bindChartTooltip(seg, {
@@ -179,7 +179,7 @@ export function renderLast30DaysPulse(opts: Last30RenderOptions): number {
 				cell.createDiv({ text: `${Math.round(e.percent)}%`, cls: 'bc-display bc-ribbon-pct' });
 				cell.createDiv({ text: `${e.value}`, cls: 'bc-mono bc-ribbon-cnt' });
 				if (onDrillCategory) cell.onclick = () => onDrillCategory(categoryField, e.label, startIso, endIso);
-				else cell.style.cursor = 'default';
+				else cell.classList.add('bc-cursor-default');
 				cell.addEventListener('mouseenter', () => setRibbonHighlight(idx));
 				cell.addEventListener('mouseleave', () => setRibbonHighlight(null));
 				bindChartTooltip(cell, {

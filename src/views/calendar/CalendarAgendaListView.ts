@@ -1,6 +1,7 @@
 import type { SpaceConfig, VaultRecord } from '../../types';
 import type { SpaceIndex } from '../../core/SpaceIndex';
 import { formatDateUTC, getIsoWeekdayIndex } from '../../core/DateUtils';
+import { safeStr } from '../../core/utils';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { appendStarRating, extractRecordRating } from '../../core/RatingUtils';
 import { t, tList } from '../../i18n';
@@ -59,7 +60,7 @@ function extractColoredMetaChips(
 			const first = raw.map(v => String(v ?? '').trim()).filter(v => v && v !== '-' && v !== '—')[0];
 			if (first) label = first;
 		} else {
-			const clean = String(raw).trim();
+			const clean = safeStr(raw).trim();
 			if (clean && clean !== '-' && clean !== '—') label = clean;
 		}
 		if (label) {
@@ -236,13 +237,13 @@ export function renderCalendarAgendaListView(params: CalendarAgendaListParams): 
 				const mainInfo = item.createDiv('bc-cal-agenda-main');
 				const titleEl = mainInfo.createDiv({ cls: 'bc-display bc-cal-agenda-title' });
 				if (isSec) {
-					titleEl.createSpan({ cls: 'bc-cal-sec-dot' }).style.marginRight = '6px';
+					titleEl.createSpan({ cls: 'bc-cal-sec-dot' }).classList.add('bc-s-161');
 				}
 				titleEl.appendText(r.title);
 				const subEl = mainInfo.createDiv({ text: shortDateLabel, cls: 'bc-mono bc-cal-agenda-sub' });
 				if (isSec) {
 					const tag = subEl.createSpan({ text: secName, cls: 'bc-cal-sec-tag' });
-					tag.style.marginLeft = '6px';
+					tag.classList.add('bc-s-162');
 				}
 
 				const rightCluster = item.createDiv('bc-cal-agenda-right');

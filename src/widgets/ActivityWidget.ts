@@ -220,7 +220,7 @@ export function renderActivityWidget(ctx: WidgetRenderContext): number {
 					onDrillFilter(config.stackByField!, st.key);
 				};
 			} else {
-				pill.style.cursor = 'default';
+				pill.classList.add('bc-s-109');
 			}
 		});
 	}
@@ -252,7 +252,7 @@ export function renderActivityWidget(ctx: WidgetRenderContext): number {
 			const svg = doc.createElementNS(SVG_NS, 'svg');
 			svg.setAttribute('class', 'bc-svg-chart');
 			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-			svg.style.width = '100%';
+			svg.classList.add('bc-w-full');
 			svg.style.height = `${H}px`;
 
 			const tickLabels = [topTickLabel, midTickLabel, '0'];
@@ -378,8 +378,8 @@ export function renderActivityWidget(ctx: WidgetRenderContext): number {
 		const gridCols = `repeat(${Math.max(1, count)}, minmax(0, 1fr))`;
 		const barsEl = canvas.createDiv('bc-act-bars');
 		barsEl.style.gridTemplateColumns = gridCols;
-		if (count > 36) barsEl.style.gap = '2px';
-		else if (count > 20) barsEl.style.gap = '3px';
+		if (count > 36) barsEl.classList.add('bc-gap-2');
+		else if (count > 20) barsEl.classList.add('bc-gap-3');
 
 		data.totals.forEach((v, i) => {
 			const colBtn = barsEl.createEl('button', { type: 'button', cls: 'bc-act-col' });
@@ -422,14 +422,13 @@ export function renderActivityWidget(ctx: WidgetRenderContext): number {
 				});
 			} else {
 				const isPeak = v === maxRaw && maxRaw > 0;
-				const seg = stackEl.createDiv('bc-act-seg');
-				seg.style.height = '100%';
+				const seg = stackEl.createDiv('bc-act-seg bc-h-full');
 				seg.style.background = intensityBarColor(v, maxRaw);
 				if (isPeak) seg.dataset.peak = 'true';
 				if (canDrill) {
 					colBtn.onclick = () => triggerBucketDrill(i);
 				} else {
-					colBtn.style.cursor = 'default';
+					colBtn.classList.add('bc-s-109');
 				}
 				const bucketCnt = data.counts?.[i] ?? 0;
 				bindChartTooltip(colBtn, {

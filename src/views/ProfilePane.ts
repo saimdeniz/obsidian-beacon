@@ -1,4 +1,5 @@
 import type { App } from 'obsidian';
+import { safeStr } from '../core/utils';
 import type {
 	BeaconSettings,
 	DrilldownFilter,
@@ -334,7 +335,7 @@ export class ProfilePane {
 				const renderCardTop = (labelText: string, iconName: string) => {
 					const top = card.createDiv('bc-bento-top');
 					const lblWrap = top.createDiv();
-					lblWrap.style.cssText = 'display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;';
+					lblWrap.classList.add('bc-s-207');
 					if (editMode) createIcon(lblWrap, 'grip-vertical', 11, 'bc-drag-grip');
 					lblWrap.createSpan({ text: labelText, cls: 'bc-bento-lbl bc-mono bc-ellipsis', attr: { title: labelText } });
 
@@ -346,7 +347,7 @@ export class ProfilePane {
 							attr: { 'aria-label': t('ix_edit_btn') },
 						});
 						createIcon(eBtn, 'pencil', 11);
-						eBtn.style.border = 'none';
+						eBtn.classList.add('bc-s-208');
 						eBtn.onclick = (e) => {
 							e.stopPropagation();
 							openIndexMetricModal<ProfileBentoPreset>({
@@ -395,7 +396,7 @@ export class ProfilePane {
 								attr: { 'aria-label': t('remove_widget') },
 							});
 							createIcon(dBtn, 'x', 11);
-							dBtn.style.border = 'none';
+							dBtn.classList.add('bc-s-208');
 							dBtn.onclick = async (e) => {
 								e.stopPropagation();
 								const list = ensureProfileBento(space);
@@ -427,7 +428,7 @@ export class ProfilePane {
 					card.createDiv({ text: res.display, cls: 'bc-display bc-bento-big bc-ellipsis', attr: { title: res.display } });
 					card.createDiv({ text: ix.field || space.name, cls: 'bc-mono bc-bento-sub bc-ellipsis' });
 					if (!editMode && ix.field) {
-						card.style.cursor = 'pointer';
+						card.classList.add('bc-s-97');
 						card.onclick = () => this.cb.onDrillToRecords(space.id, ix.field, '', false, 'not_empty');
 					}
 				} else if (item.preset === 'about') {
@@ -436,14 +437,14 @@ export class ProfilePane {
 						text: profile.bio?.trim() || t('prof_bio_empty'),
 						cls: 'bc-bento-bio',
 					});
-					if (!profile.bio?.trim()) bioTxt.style.color = 'var(--bc-ink-faint)';
+					if (!profile.bio?.trim()) bioTxt.classList.add('bc-text-faint');
 				} else if (item.preset === 'progress') {
 					renderCardTop(t('prof_completion'), 'check-circle-2');
 					const pVal = card.createDiv('bc-display bc-bento-big');
 					if (endKey) {
 						pVal.createSpan({ text: formatLocaleNumber(completedCount) });
 						const denom = pVal.createSpan({ text: ` / ${formatLocaleNumber(records.length)}`, cls: 'bc-bento-denom' });
-						denom.style.marginLeft = '4px';
+						denom.classList.add('bc-s-168');
 					} else {
 						pVal.setText(formatLocaleNumber(records.length));
 					}
@@ -581,7 +582,7 @@ export class ProfilePane {
 					const badges = info.createDiv('bc-fav-badges bc-mono');
 					if (smartCat) {
 						const rawCat = r.fields[smartCat];
-						const list = Array.isArray(rawCat) ? rawCat.slice(0, 2).map(String) : rawCat ? [String(rawCat)] : [];
+						const list = Array.isArray(rawCat) ? rawCat.slice(0, 2).map(safeStr) : rawCat ? [safeStr(rawCat)] : [];
 						for (const b of list) {
 							if (b.trim()) badges.createSpan({ text: b.trim(), cls: 'bc-fav-pill' });
 						}

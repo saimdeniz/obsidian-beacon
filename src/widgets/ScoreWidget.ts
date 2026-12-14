@@ -73,15 +73,15 @@ export function renderDiscreteScoreChart(opts: ScoreChartRenderOptions): void {
 			const isPeak = res.modeValue !== null && b.value === res.modeValue;
 			const row = list.createDiv('bc-ranking-row');
 			if (onClickBucket) row.onclick = () => onClickBucket(b.value, b.rangeEnd);
-			else row.style.cursor = 'default';
+			else row.classList.add('bc-cursor-default');
 			const top = row.createDiv('bc-ranking-top');
 			const lbl = top.createSpan({ text: b.label, cls: 'bc-mono' });
-			lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;';
+			lbl.classList.add('bc-s-231');
 			const val = top.createSpan({ text: `${b.count} · ${Math.round(b.pct)}%`, cls: 'bc-mono' });
-			val.style.cssText = 'color:var(--bc-ink-muted);flex-shrink:0;';
+			val.classList.add('bc-s-229');
 
 			const track = row.createDiv('bc-bar-track');
-			track.style.marginTop = '0';
+			track.classList.add('bc-s-230');
 			const fill = track.createDiv('bc-bar-fill');
 			fill.style.width = `${Math.max(3, Math.round((b.count / maxCount) * 100))}%`;
 			fill.style.background = resolveBucketColor(idx, Math.max(1, nonEmpty.length - 1), isPeak);

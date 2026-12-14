@@ -20,7 +20,7 @@ export function createEditorialDropdown<T extends string = string>(params: {
 	fullWidth?: boolean;
 	minWidth?: string;
 	mono?: boolean;
-	onChange: (value: T) => void;
+	onChange: (value: T) => void | Promise<void>;
 }): { wrap: HTMLElement; button: HTMLButtonElement } {
 	const {
 		parent,
@@ -50,27 +50,25 @@ export function createEditorialDropdown<T extends string = string>(params: {
 	});
 	button.setAttribute('aria-haspopup', 'listbox');
 	button.setAttribute('aria-expanded', 'false');
-	button.style.justifyContent = 'space-between';
-	button.style.color = 'var(--bc-ink)';
-	if (fullWidth) button.style.width = '100%';
+	button.classList.add('bc-s-133');
+	if (fullWidth) button.classList.add('bc-w-full');
 	if (minWidth) button.style.minWidth = minWidth;
 
 	const triggerInner = button.createSpan();
-	triggerInner.style.cssText = 'display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;';
+	triggerInner.classList.add('bc-s-134');
 	let triggerIco: HTMLElement | null = null;
 	const syncTriggerIcon = (iconName?: string) => {
 		if (iconName) {
 			if (!triggerIco) {
 				triggerIco = createIcon(triggerInner, iconName, 13, 'bc-dd-opt-ico');
-				triggerIco.style.opacity = '0.68';
-				triggerIco.style.flexShrink = '0';
+				triggerIco.classList.add('bc-s-136');
 				triggerInner.insertBefore(triggerIco, triggerInner.firstChild);
 			} else {
 				setLucideIcon(triggerIco, iconName, 13);
-				triggerIco.style.display = '';
+				triggerIco.classList.remove('bc-hidden');
 			}
 		} else if (triggerIco) {
-			triggerIco.style.display = 'none';
+			triggerIco.classList.add('bc-hidden');
 		}
 	};
 	syncTriggerIcon(selected?.icon);
@@ -78,12 +76,9 @@ export function createEditorialDropdown<T extends string = string>(params: {
 	const labelSpan = triggerInner.createSpan({
 		text: selected?.label ?? (currentVal || placeholder),
 	});
-	labelSpan.style.overflow = 'hidden';
-	labelSpan.style.textOverflow = 'ellipsis';
-	labelSpan.style.whiteSpace = 'nowrap';
+	labelSpan.classList.add('bc-s-98');
 	const chev = createIcon(button, 'chevron-down', 13);
-	chev.style.opacity = '0.6';
-	chev.style.flexShrink = '0';
+	chev.classList.add('bc-s-135');
 
 	let openPop: { el: HTMLElement; close: () => void } | null = null;
 
@@ -108,7 +103,7 @@ export function createEditorialDropdown<T extends string = string>(params: {
 			syncTriggerIcon(opt.icon);
 			openPop?.close();
 			if (restoreFocus) button.focus();
-			onChange(opt.value);
+			void onChange(opt.value);
 		};
 
 		const syncHighlight = (scrollIntoView: boolean, focusItem: boolean) => {
@@ -181,8 +176,7 @@ export function createEditorialDropdown<T extends string = string>(params: {
 				cls: 'bc-input',
 				placeholder: t('base_search'),
 			});
-			searchInput.style.width = '100%';
-			searchInput.style.marginBottom = '6px';
+			searchInput.classList.add('bc-s-137');
 			searchInput.addEventListener('input', () => {
 				query = searchInput.value.trim().toLowerCase();
 				renderItems();
@@ -207,9 +201,7 @@ export function createEditorialDropdown<T extends string = string>(params: {
 			if (!filteredOptions.length) {
 				highlightedIndex = -1;
 				const empty = listEl.createDiv({ text: '—', cls: 'bc-mono' });
-				empty.style.padding = '8px 10px';
-				empty.style.color = 'var(--bc-ink-faint)';
-				empty.style.fontSize = '12px';
+				empty.classList.add('bc-s-138');
 				return;
 			}
 
@@ -223,19 +215,16 @@ export function createEditorialDropdown<T extends string = string>(params: {
 				item.setAttribute('aria-selected', String(isSelected));
 				item.dataset.active = String(isSelected);
 				const leftWrap = item.createSpan();
-				leftWrap.style.cssText = 'display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden;';
+				leftWrap.classList.add('bc-s-139');
 				if (opt.icon) {
 					const ico = createIcon(leftWrap, opt.icon, 13, 'bc-dd-opt-ico');
-					ico.style.opacity = '0.65';
-					ico.style.flexShrink = '0';
+					ico.classList.add('bc-s-140');
 				}
 				const lbl = leftWrap.createSpan({ text: opt.label });
-				lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+				lbl.classList.add('bc-s-98');
 				if (opt.meta) {
 					const metaEl = item.createSpan({ text: opt.meta, cls: 'bc-mono' });
-					metaEl.style.opacity = '0.55';
-					metaEl.style.fontSize = '11px';
-					metaEl.style.flexShrink = '0';
+					metaEl.classList.add('bc-s-141');
 				}
 				item.addEventListener('mouseenter', () => {
 					highlightedIndex = idx;

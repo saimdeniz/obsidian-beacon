@@ -327,7 +327,7 @@ export function ranking(
 	let missingCount = 0;
 
 	for (const r of records) {
-		let val = NaN;
+		let val: number;
 		if (options?.formulaExpr) {
 			try {
 				val = FormulaEngine.evaluateSafe(options.formulaExpr, r);

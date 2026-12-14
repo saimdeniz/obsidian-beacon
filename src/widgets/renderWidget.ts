@@ -82,7 +82,7 @@ export function renderWidgetBody(ctx: WidgetRenderContext, showMissingFootnote =
 		config.type !== 'coverage' &&
 		onDrillFilter
 	) {
-		const btn = document.createElement('button');
+		const btn = createEl('button');
 		btn.type = 'button';
 		btn.className = 'bc-header-missing-pill bc-mono';
 		btn.title = `${t('missing_footnote', { count: missingCount, field: config.field })} · ${t('inspect_action')}`;

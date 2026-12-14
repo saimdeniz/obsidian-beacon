@@ -66,7 +66,7 @@ export class DashboardPane {
 				text: t('empty_spaces_cta'),
 				cls: 'bc-btn bc-btn-accent',
 			});
-			cta.style.marginTop = '8px';
+			cta.classList.add('bc-s-82');
 			cta.onclick = () => this.cb.onOpenSettings();
 			return;
 		}
@@ -106,7 +106,7 @@ export class DashboardPane {
 
 			let prevYear = settings.activeYear;
 			let prevMonth = settings.activeMonth;
-			let label = '';
+			let label: string;
 			if (settings.activeTimeScope === 'year') {
 				prevYear = settings.activeYear - 1;
 				label = String(prevYear);
@@ -260,7 +260,7 @@ export class DashboardPane {
 								text: `${t('date_role_view_undated')} (${undatedCount})`,
 								cls: 'bc-btn bc-btn-ghost bc-mono',
 							});
-							drillBtn.style.width = '100%';
+							drillBtn.classList.add('bc-w-full');
 							drillBtn.onclick = () => {
 								close();
 								this.cb.onDrillToRecords(space.id, boundDate, null, true);

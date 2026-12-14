@@ -11,7 +11,7 @@ export function createEditorialColorPicker(params: {
 	hex: string;
 	themeMode: ThemeMode;
 	onLiveChange: (hex: string) => void;
-	onCommit: (hex: string) => void;
+	onCommit: (hex: string) => void | Promise<void>;
 }): HTMLElement {
 	const { parent, themeMode, onLiveChange, onCommit } = params;
 	const hsl = hexToHsl(params.hex) ?? { h: 11, s: 66, l: 47 };
@@ -32,10 +32,7 @@ export function createEditorialColorPicker(params: {
 	const right = wrap.createDiv('bc-ramp-preview');
 	const rampTop = right.createDiv();
 	const rampLabel = rampTop.createDiv({ text: t('set_derived_ramp'), cls: 'bc-mono' });
-	rampLabel.style.fontSize = '11px';
-	rampLabel.style.textTransform = 'uppercase';
-	rampLabel.style.color = 'var(--bc-ink-faint)';
-	rampLabel.style.marginBottom = '8px';
+	rampLabel.classList.add('bc-s-130');
 
 	const swatchesEl = rampTop.createDiv('bc-ramp-swatches');
 	const swatches: HTMLElement[] = [];
@@ -44,23 +41,17 @@ export function createEditorialColorPicker(params: {
 	}
 
 	const hexRow = right.createDiv();
-	hexRow.style.display = 'flex';
-	hexRow.style.alignItems = 'center';
-	hexRow.style.gap = '8px';
+	hexRow.classList.add('bc-s-86');
 
 	const activeSwatch = hexRow.createSpan();
-	activeSwatch.style.width = '24px';
-	activeSwatch.style.height = '24px';
-	activeSwatch.style.border = '1px solid var(--bc-border-strong)';
-	activeSwatch.style.flexShrink = '0';
+	activeSwatch.classList.add('bc-s-131');
 
 	const hexInput = hexRow.createEl('input', {
 		type: 'text',
 		cls: 'bc-input bc-mono',
 		attr: { maxlength: '7' },
 	});
-	hexInput.style.flex = '1';
-	hexInput.style.minWidth = '0';
+	hexInput.classList.add('bc-flex-1');
 
 	const syncVisuals = (notifyLive: boolean) => {
 		const hex = hslToHex(curH, curS, curL);
@@ -109,7 +100,7 @@ export function createEditorialColorPicker(params: {
 			win?.removeEventListener('blur', onBlur);
 			if (activeCleanup === cancelCleanup) activeCleanup = null;
 			if (commit && wrap.isConnected) {
-				onCommit(hslToHex(curH, curS, curL));
+				void onCommit(hslToHex(curH, curS, curL));
 			}
 		};
 		const cancelCleanup = () => cleanup(false);
@@ -149,7 +140,7 @@ export function createEditorialColorPicker(params: {
 			curS = parsed.s;
 			curL = parsed.l;
 			syncVisuals(true);
-			onCommit(hslToHex(curH, curS, curL));
+			void onCommit(hslToHex(curH, curS, curL));
 		} else {
 			syncVisuals(false);
 		}

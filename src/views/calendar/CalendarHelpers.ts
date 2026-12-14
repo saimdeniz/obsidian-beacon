@@ -2,6 +2,7 @@ import type { CalendarDimRule, PosterDisplayConfig, SpaceConfig, VaultRecord } f
 import type { SpaceIndex } from '../../core/SpaceIndex';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { appendStarRating } from '../../core/RatingUtils';
+import { safeStr } from '../../core/utils';
 import { createIcon } from '../../ui/primitives';
 
 /** Resolves effective poster card dimensions & fit, inheriting Space's primary Library view by default. */
@@ -34,7 +35,7 @@ export function matchesDimRule(
 	if (Array.isArray(raw)) {
 		return raw.some(v => String(v ?? '').trim().toLowerCase() === target);
 	}
-	const str = String(raw).trim().toLowerCase();
+	const str = safeStr(raw).trim().toLowerCase();
 	if (!target) return Boolean(str);
 	return str === target;
 }
@@ -55,7 +56,7 @@ export function extractMetaSnippets(
 			const first = raw.map(v => String(v ?? '').trim()).filter(Boolean)[0];
 			if (first) out.push(first);
 		} else {
-			out.push(String(raw).trim());
+			out.push(safeStr(raw).trim());
 		}
 	}
 	return out;
@@ -139,7 +140,7 @@ export function renderPosterCard(params: {
 		}
 		if (metaText) {
 			const m = sub.createSpan({ text: metaText });
-			m.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+			m.classList.add('bc-s-98');
 		}
 	}
 

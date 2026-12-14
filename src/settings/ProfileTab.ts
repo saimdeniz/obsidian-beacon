@@ -37,7 +37,7 @@ export function renderProfileTab(params: ProfileTabParams): void {
 	const head = sec.createDiv('bc-settings-head');
 	const headLeft = head.createDiv('bc-settings-head-left');
 	const h2 = headLeft.createDiv({ text: t('set_profile_heading'), cls: 'bc-display' });
-	h2.style.cssText = 'margin:0;font-size:21px;line-height:1.2;';
+	h2.classList.add('bc-s-1');
 	headLeft.createDiv({ text: t('set_profile_sub'), cls: 'bc-settings-sub' });
 
 	// ── Card 1: Live Banner Preview ─────────────────────────────────────────
@@ -120,26 +120,26 @@ export function renderProfileTab(params: ProfileTabParams): void {
 		value: string,
 		placeholder: string,
 		onLive: (v: string) => void,
-		onCommit: (v: string) => void,
+		onCommit: (v: string) => void | Promise<void>,
 		mono = false,
 		suggestImages = false,
 		maxLength?: number,
 	) => {
 		const block = parentEl.createDiv();
 		const lblRow = block.createDiv();
-		lblRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;';
+		lblRow.classList.add('bc-s-20');
 		const lbl = lblRow.createSpan({ text: label });
-		lbl.style.cssText = 'font-size:11.5px;color:var(--bc-ink-muted);';
+		lbl.classList.add('bc-s-21');
 
 		let counterEl: HTMLSpanElement | null = null;
 		const syncCounter = (len: number) => {
 			if (!counterEl || !maxLength) return;
 			counterEl.setText(`${len} / ${maxLength}`);
-			counterEl.style.color = len >= maxLength ? 'var(--bc-accent)' : 'var(--bc-ink-faint)';
+			counterEl.classList.toggle('bc-text-accent', len >= maxLength);
+			counterEl.classList.toggle('bc-text-faint', len < maxLength);
 		};
 		if (maxLength) {
-			counterEl = lblRow.createSpan({ cls: 'bc-mono' });
-			counterEl.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+			counterEl = lblRow.createSpan({ cls: 'bc-mono bc-bio-counter bc-text-faint' });
 			syncCounter(value.length);
 		}
 
@@ -150,7 +150,7 @@ export function renderProfileTab(params: ProfileTabParams): void {
 			value: maxLength ? value.slice(0, maxLength) : value,
 		});
 		if (maxLength) inp.maxLength = maxLength;
-		inp.style.width = '100%';
+		inp.classList.add('bc-w-full');
 		inp.addEventListener('input', () => {
 			if (maxLength && inp.value.length > maxLength) {
 				inp.value = inp.value.slice(0, maxLength);
@@ -162,14 +162,14 @@ export function renderProfileTab(params: ProfileTabParams): void {
 			const clean = maxLength ? inp.value.trim().slice(0, maxLength) : inp.value.trim();
 			inp.value = clean;
 			syncCounter(clean.length);
-			onCommit(clean);
+			void onCommit(clean);
 		});
 		if (suggestImages) {
 			attachEditorialSuggester({
 				input: inp,
 				cacheCandidates: true,
 				getCandidates: () => getVaultImages(app),
-				onSelect: (v) => { inp.value = v; onLive(v); onCommit(v); },
+				onSelect: (v) => { inp.value = v; onLive(v); void onCommit(v); },
 			});
 		}
 		return inp;

@@ -141,11 +141,11 @@ export function createAnchoredPopover(params: {
 		}
 	}
 
-	const portalRoot = (host.closest('.beacon-root') as HTMLElement | null) ?? doc.body;
+	const portalRoot = host.closest<HTMLElement>('.beacon-root') ?? doc.body;
 	const el = portalRoot.createDiv('bc-popover bc-scroll');
-	el.style.position = 'absolute';
+	el.classList.add('bc-s-143');
 	el.style.zIndex = String(9990 + popoverStack.length);
-	el.style.visibility = 'hidden';
+	el.classList.add('bc-s-144');
 
 	const margin = 8;
 	let rafId: number | null = null;
@@ -187,7 +187,7 @@ export function createAnchoredPopover(params: {
 			: minViewportLeft;
 
 		el.style.left = `${Math.round(clampedViewportLeft - rootRect.left + portalRoot.scrollLeft)}px`;
-		el.style.right = 'auto';
+		el.classList.add('bc-s-145');
 
 		// Compute vertical flip & clamp against visible workspace/viewport bounds
 		const spaceBelow = Math.max(0, boundsBottom - hostRect.bottom - margin);
@@ -200,7 +200,7 @@ export function createAnchoredPopover(params: {
 			const maxViewportTop = Math.max(minViewportTop, boundsBottom - renderedH - margin);
 			const clampedTop = Math.max(minViewportTop, Math.min(hostRect.bottom + 4, maxViewportTop));
 			el.style.top = `${Math.round(clampedTop - rootRect.top + portalRoot.scrollTop)}px`;
-			el.style.bottom = 'auto';
+			el.classList.add('bc-s-147');
 			el.style.maxHeight = `${Math.round(maxH)}px`;
 		} else {
 			const maxH = Math.max(100, Math.min(420, spaceAbove - 4));
@@ -208,10 +208,10 @@ export function createAnchoredPopover(params: {
 			const maxViewportTop = Math.max(minViewportTop, boundsBottom - renderedH - margin);
 			const clampedTop = Math.max(minViewportTop, Math.min(hostRect.top - renderedH - 4, maxViewportTop));
 			el.style.top = `${Math.round(clampedTop - rootRect.top + portalRoot.scrollTop)}px`;
-			el.style.bottom = 'auto';
+			el.classList.add('bc-s-147');
 			el.style.maxHeight = `${Math.round(maxH)}px`;
 		}
-		el.style.visibility = 'visible';
+		el.classList.add('bc-s-146');
 		lastW = el.offsetWidth;
 		lastH = el.offsetHeight;
 	};
@@ -225,7 +225,7 @@ export function createAnchoredPopover(params: {
 	win.addEventListener('resize', onResize);
 
 	let resizeObserver: ResizeObserver | null = null;
-	const ResizeObsCtor = (win as Window & typeof globalThis).ResizeObserver
+	const ResizeObsCtor = win.ResizeObserver
 		?? (typeof ResizeObserver !== 'undefined' ? ResizeObserver : null);
 	if (ResizeObsCtor) {
 		resizeObserver = new ResizeObsCtor(() => {

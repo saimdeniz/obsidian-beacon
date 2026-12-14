@@ -125,13 +125,10 @@ export function openWidgetBuilderModal(params: {
 
 	const foot = box.createDiv('bc-modal-foot');
 	const footMeta = foot.createSpan({ cls: 'bc-mono' });
-	footMeta.style.fontSize = '11px';
-	footMeta.style.color = 'var(--bc-ink-faint)';
+	footMeta.classList.add('bc-s-74');
 
 	const footActions = foot.createDiv();
-	footActions.style.display = 'flex';
-	footActions.style.alignItems = 'center';
-	footActions.style.gap = '8px';
+	footActions.classList.add('bc-s-86');
 
 	const cancelBtn = footActions.createEl('button', { type: 'button', text: t('cancel'), cls: 'bc-btn' });
 	cancelBtn.onclick = close;
@@ -304,7 +301,7 @@ export function openWidgetBuilderModal(params: {
 
 		const previewTop = host.createDiv('bc-wb-preview-head');
 		const lbl = previewTop.createSpan({ text: t('wb_preview'), cls: 'bc-mono bc-wb-field-lbl' });
-		lbl.style.marginBottom = '0';
+		lbl.classList.add('bc-s-68');
 		previewTop.createSpan({
 			text: t('cols_unit', { n: draft.span }),
 			cls: 'bc-wb-span-badge bc-mono',

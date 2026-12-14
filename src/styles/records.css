@@ -398,12 +398,12 @@
 	row-gap: 6px;
 }
 
-.bc-filter-row > input.bc-input {
-	min-width: 96px !important;
+.beacon-root.beacon-root .bc-filter-row > input.bc-input {
+	min-width: 96px;
 }
 
-.bc-filter-row > div:not(.bc-dropdown) {
-	min-width: 112px !important;
+.beacon-root.beacon-root .bc-filter-row > div:not(.bc-dropdown) {
+	min-width: 112px;
 }
 
 /* Drag-Reorderable Columns inside Properties Popover */

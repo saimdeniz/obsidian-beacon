@@ -43,16 +43,10 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 	const noteHead = section.createDiv('bc-insp-note-head');
 
 	const headLeft = noteHead.createDiv();
-	headLeft.style.display = 'flex';
-	headLeft.style.alignItems = 'center';
-	headLeft.style.gap = '8px';
-	headLeft.style.minWidth = '0';
+	headLeft.classList.add('bc-s-110');
 
 	const headingLbl = headLeft.createSpan({ text: t('insp_note_heading'), cls: 'bc-mono' });
-	headingLbl.style.fontSize = '11px';
-	headingLbl.style.textTransform = 'uppercase';
-	headingLbl.style.letterSpacing = '0.06em';
-	headingLbl.style.color = 'var(--bc-ink-faint)';
+	headingLbl.classList.add('bc-s-92');
 
 	const notesMode = space.features.notesSourceMode ?? 'heading';
 	const sourceBadgeText = notesMode === 'heading'
@@ -62,30 +56,19 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 		: t('set_notes_src_body');
 
 	const sourceBadge = headLeft.createSpan({ text: sourceBadgeText, cls: 'bc-mono bc-insp-note-source' });
-	sourceBadge.style.fontSize = '10.5px';
-	sourceBadge.style.color = 'var(--bc-ink-faint)';
-	sourceBadge.style.padding = '1px 6px';
-	sourceBadge.style.border = '1px solid var(--bc-border)';
-	sourceBadge.style.borderRadius = '2px';
-	sourceBadge.style.overflow = 'hidden';
-	sourceBadge.style.textOverflow = 'ellipsis';
-	sourceBadge.style.whiteSpace = 'nowrap';
+	sourceBadge.classList.add('bc-s-111');
 
 	const actionBtn = noteHead.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-mono',
 	});
-	actionBtn.style.height = '24px';
-	actionBtn.style.minHeight = '24px';
-	actionBtn.style.fontSize = '11px';
-	actionBtn.style.padding = '0 8px';
-	actionBtn.style.flexShrink = '0';
+	actionBtn.classList.add('bc-s-112');
 
 	const noteBox = section.createDiv('bc-insp-note-box');
 	const abstract = app.vault.getAbstractFileByPath(rec.filePath);
 	const missingPropTarget = notesMode === 'property' && !space.features.notesProperty?.trim();
 	if (!(abstract instanceof TFile) || missingPropTarget) {
-		actionBtn.style.display = 'none';
+		actionBtn.classList.add('bc-hidden');
 		noteBox.classList.add('is-empty');
 		noteBox.createDiv({ text: t('notes_empty_insp') });
 		return;
@@ -103,7 +86,7 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 		registerCancelEdit(null);
 
 		if (isEditing()) {
-			actionBtn.style.display = 'none';
+			actionBtn.classList.add('bc-hidden');
 			noteBox.classList.remove('is-empty');
 
 			const textarea = noteBox.createEl('textarea', {
@@ -111,44 +94,30 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 				value: loadedText,
 			});
 			textarea.rows = 6;
-			textarea.style.width = '100%';
-			textarea.style.minHeight = '112px';
-			textarea.style.resize = 'vertical';
-			textarea.style.padding = '8px 10px';
-			textarea.style.lineHeight = '1.5';
-			textarea.style.fontSize = '12px';
+			textarea.classList.add('bc-s-113');
 
 			const editFoot = noteBox.createDiv();
-			editFoot.style.display = 'flex';
-			editFoot.style.alignItems = 'center';
-			editFoot.style.justifyContent = 'space-between';
-			editFoot.style.flexWrap = 'wrap';
-			editFoot.style.gap = '8px';
-			editFoot.style.marginTop = '8px';
+			editFoot.classList.add('bc-s-114');
 
 			const hintEl = editFoot.createSpan({ text: t('notes_save_hint'), cls: 'bc-mono' });
-			hintEl.style.fontSize = '10.5px';
-			hintEl.style.color = 'var(--bc-ink-faint)';
+			hintEl.classList.add('bc-s-19');
 
 			const btnRow = editFoot.createDiv();
-			btnRow.style.display = 'flex';
-			btnRow.style.gap = '6px';
+			btnRow.classList.add('bc-s-115');
 
 			const cancelBtn = btnRow.createEl('button', {
 				type: 'button',
 				text: t('cancel'),
 				cls: 'bc-btn bc-mono',
 			});
-			cancelBtn.style.height = '26px';
-			cancelBtn.style.minHeight = '26px';
+			cancelBtn.classList.add('bc-s-116');
 
 			const saveBtn = btnRow.createEl('button', {
 				type: 'button',
 				text: t('save'),
 				cls: 'bc-btn bc-btn-accent bc-mono',
 			});
-			saveBtn.style.height = '26px';
-			saveBtn.style.minHeight = '26px';
+			saveBtn.classList.add('bc-s-116');
 
 			const doCancel = () => {
 				setEditing(false);
@@ -213,7 +182,7 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 		}
 
 		// Read mode
-		actionBtn.style.display = '';
+		actionBtn.classList.remove('bc-hidden');
 		actionBtn.empty();
 		const hasContent = loadedText.trim().length > 0;
 		createIcon(actionBtn, hasContent ? 'pencil' : 'plus', 12);
@@ -237,7 +206,7 @@ export function renderInspectorNoteSection(params: InspectorNoteSectionParams): 
 	};
 
 	// Async load with stale-render token guard
-	actionBtn.style.display = 'none';
+	actionBtn.classList.add('bc-hidden');
 	void readSingleNoteContent(app, file, space).then((text) => {
 		if (loadToken !== getLoadToken() || !noteBox.isConnected) return;
 		paintNoteBox(text ?? '');

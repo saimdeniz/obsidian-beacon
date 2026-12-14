@@ -112,16 +112,16 @@ export function renderDashboardTabBar(params: {
 		const pop = createAnchoredPopover({ host: addWrap, key: 'dtab-add', width: '240px' });
 		const sec = pop.el.createDiv('bc-pop-section');
 		const lbl = sec.createDiv({ text: t('dtab_new_label'), cls: 'bc-mono' });
-		lbl.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+		lbl.classList.add('bc-s-177');
 
 		const row = sec.createDiv();
-		row.style.cssText = 'display:flex;gap:6px;align-items:center;';
+		row.classList.add('bc-s-95');
 		const inp = row.createEl('input', {
 			type: 'text',
 			cls: 'bc-input',
 			placeholder: t('dtab_new_ph'),
 		});
-		inp.style.cssText = 'flex:1;min-width:0;';
+		inp.classList.add('bc-flex-1');
 
 		const create = async () => {
 			const name = inp.value.trim() || `${t('dtab_default_prefix')} ${tabs.length + 1}`;
@@ -157,7 +157,7 @@ export function renderDashboardTabBar(params: {
 		cls: 'bc-btn bc-btn-ghost bc-dash-tab-tool',
 		attr: { title: t('dtab_filter_title') },
 	});
-	const fCountEl = doc.createElement('span');
+	const fCountEl = createSpan();
 	fCountEl.className = 'bc-mono';
 	const syncFilterBtn = () => {
 		const cnt = countFilterRules(activeTab.filter);
@@ -221,12 +221,12 @@ export function renderDashboardTabBar(params: {
 		});
 		const sec = pop.el.createDiv('bc-pop-section');
 		const lbl = sec.createDiv({ text: t('dtab_name_label'), cls: 'bc-mono' });
-		lbl.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+		lbl.classList.add('bc-s-177');
 
 		const row = sec.createDiv();
-		row.style.cssText = 'display:flex;gap:6px;align-items:center;';
+		row.classList.add('bc-s-95');
 		const inp = row.createEl('input', { type: 'text', cls: 'bc-input', value: activeTab.name });
-		inp.style.cssText = 'flex:1;min-width:0;';
+		inp.classList.add('bc-flex-1');
 
 		const commit = async () => {
 			const clean = inp.value.trim();
@@ -247,9 +247,9 @@ export function renderDashboardTabBar(params: {
 
 		if (addonViews.length > 0) {
 			const drillWrap = sec.createDiv('bc-pop-divider');
-			drillWrap.style.cssText = 'padding-top:8px;display:flex;flex-direction:column;gap:5px;';
+			drillWrap.classList.add('bc-s-178');
 			const drillLbl = drillWrap.createDiv({ text: t('wb_click_opens'), cls: 'bc-mono' });
-			drillLbl.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+			drillLbl.classList.add('bc-s-177');
 			const validTabTarget = activeTab.drillTarget && addonViews.some(v => v.id === activeTab.drillTarget)
 				? activeTab.drillTarget
 				: 'records';
@@ -275,10 +275,10 @@ export function renderDashboardTabBar(params: {
 		if (tabs.length > 1) {
 			const curIdx = tabs.findIndex(x => x.id === activeTab.id);
 			const orderRow = sec.createDiv('bc-pop-divider');
-			orderRow.style.cssText = 'padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:6px;';
-			orderRow.createSpan({ text: t('dtab_reorder'), cls: 'bc-mono' }).style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+			orderRow.classList.add('bc-s-179');
+			orderRow.createSpan({ text: t('dtab_reorder'), cls: 'bc-mono' }).classList.add('bc-s-74');
 			const mvBtns = orderRow.createDiv();
-			mvBtns.style.cssText = 'display:inline-flex;gap:4px;';
+			mvBtns.classList.add('bc-s-180');
 
 			const leftMv = mvBtns.createEl('button', { type: 'button', cls: 'bc-span-chip' });
 			createIcon(leftMv, 'chevron-left', 13);
@@ -305,10 +305,10 @@ export function renderDashboardTabBar(params: {
 			};
 
 			const delWrap = sec.createDiv('bc-pop-divider');
-			delWrap.style.paddingTop = '6px';
+			delWrap.classList.add('bc-s-181');
 			const delBtn = delWrap.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-btn-danger bc-mono' });
 			const dl = delBtn.createSpan();
-			dl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;color:var(--bc-danger);';
+			dl.classList.add('bc-s-182');
 			createIcon(dl, 'trash-2', 13);
 			dl.createSpan({ text: t('dtab_delete') });
 			delBtn.onclick = async () => {

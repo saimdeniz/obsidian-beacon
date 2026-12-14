@@ -84,7 +84,7 @@ export function renderWidgetTypePicker(params: {
 
 	const headRow = parent.createDiv('bc-wb-picker-head');
 	const heading = headRow.createSpan({ text: t('wb_type'), cls: 'bc-mono bc-wb-field-lbl' });
-	heading.style.marginBottom = '0';
+	heading.classList.add('bc-s-68');
 
 	if (hasPickedOnce) {
 		const backBtn = headRow.createEl('button', { type: 'button', cls: 'bc-btn bc-wb-back-btn' });

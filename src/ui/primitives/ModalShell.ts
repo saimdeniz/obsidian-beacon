@@ -72,9 +72,10 @@ export function createEditorialModal(opts: EditorialModalOptions): EditorialModa
 		onClose,
 	} = opts;
 
-	const doc = studioRoot.ownerDocument
-		?? (typeof activeDocument !== 'undefined' ? activeDocument : document);
-	const previouslyFocused = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+	const doc = studioRoot.ownerDocument ?? activeDocument;
+	const previouslyFocused = doc.activeElement && doc.activeElement.nodeType === 1
+		? (doc.activeElement as HTMLElement)
+		: null;
 
 	const overlay = studioRoot.createDiv('bc-modal-overlay');
 	const box = overlay.createDiv(boxClass ? `bc-modal-box ${boxClass}` : 'bc-modal-box');
@@ -173,11 +174,11 @@ export function createEditorialModal(opts: EditorialModalOptions): EditorialModa
 		head = box.createDiv('bc-modal-head');
 		if (title && subtitle) {
 			const headLeft = head.createDiv();
-			headLeft.style.cssText = 'display:flex;align-items:baseline;gap:10px;min-width:0;';
+			headLeft.classList.add('bc-s-142');
 			titleEl = headLeft.createSpan({ text: title, cls: 'bc-display' });
 			titleEl.style.fontSize = titleFontSize;
 			const subEl = headLeft.createSpan({ text: subtitle, cls: 'bc-mono' });
-			subEl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+			subEl.classList.add('bc-s-74');
 		} else if (title) {
 			titleEl = head.createDiv({ text: title, cls: 'bc-display' });
 			titleEl.style.fontSize = titleFontSize;

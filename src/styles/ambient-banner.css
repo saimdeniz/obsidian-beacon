@@ -101,8 +101,8 @@
 
 /* Profile flyout: sized against the host pane height (not 100vh) so short
    horizontal split panes scroll cleanly instead of clipping off-pane. */
-.beacon-root .bc-popover.bc-profile-flyout {
-	max-height: min(560px, calc(100% - 56px)) !important;
+.beacon-root.beacon-root .bc-popover.bc-profile-flyout.bc-profile-flyout {
+	max-height: min(560px, calc(100% - 56px));
 	overflow-y: auto;
 	overflow-x: hidden;
 	padding: 4px;

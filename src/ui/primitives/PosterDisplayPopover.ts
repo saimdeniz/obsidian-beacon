@@ -108,9 +108,9 @@ export function applyPosterDisplayVars(
 
 function appendToggleRow(parent: HTMLElement, cfg: PosterToggleOption): void {
 	const row = parent.createDiv();
-	row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;';
+	row.classList.add('bc-s-148');
 	const lbl = row.createSpan({ text: cfg.label, cls: 'bc-cal-side-lbl bc-mono' });
-	lbl.style.marginBottom = '0';
+	lbl.classList.add('bc-s-68');
 	createEditorialToggle({
 		parent: row,
 		checked: cfg.checked,
@@ -151,7 +151,7 @@ export function openPosterDisplayPopover<L extends string = string>(
 	if (closePopoverForHost(host, key)) return null;
 	const pop = createAnchoredPopover({ host, key, align, width });
 	const pad = pop.el.createDiv();
-	pad.style.cssText = 'padding:12px;display:flex;flex-direction:column;gap:12px;';
+	pad.classList.add('bc-s-149');
 
 	const state: PosterDisplaySettings = {
 		cardSize: value.cardSize,
@@ -161,7 +161,7 @@ export function openPosterDisplayPopover<L extends string = string>(
 
 	let resetBtn: HTMLButtonElement | null = null;
 	const revealReset = () => {
-		if (resetBtn) resetBtn.style.display = '';
+		if (resetBtn) resetBtn.classList.remove('bc-hidden');
 	};
 
 	if (layoutMode) {
@@ -169,7 +169,7 @@ export function openPosterDisplayPopover<L extends string = string>(
 			text: layoutMode.label ?? t('base_layout'),
 			cls: 'bc-cal-side-lbl bc-mono',
 		});
-		layLbl.style.marginBottom = '0';
+		layLbl.classList.add('bc-s-68');
 		createEditorialSegmented<L>({
 			parent: pad,
 			fullWidth: true,
@@ -212,7 +212,7 @@ export function openPosterDisplayPopover<L extends string = string>(
 				text: imageFit?.label ?? t('base_image_fit'),
 				cls: 'bc-cal-side-lbl bc-mono',
 			});
-			fitLbl.style.marginBottom = '0';
+			fitLbl.classList.add('bc-s-68');
 			createEditorialSegmented<'cover' | 'contain'>({
 				parent: pad,
 				fullWidth: true,
@@ -273,7 +273,7 @@ export function openPosterDisplayPopover<L extends string = string>(
 			cls: 'bc-btn bc-btn-ghost bc-mono',
 		});
 		if (!resetToDefault.visible) {
-			resetBtn.style.display = 'none';
+			resetBtn.classList.add('bc-hidden');
 		}
 		resetBtn.onclick = async () => {
 			await resetToDefault.onReset();

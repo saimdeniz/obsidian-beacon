@@ -85,7 +85,7 @@ export function renderInspectorLinksBar(params: {
 		});
 		createIcon(btn, 'external-link', 13);
 		const span = btn.createSpan({ text: cfg.label || cfg.property });
-		span.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		span.classList.add('bc-s-98');
 		btn.onclick = () => {
 			const safeUrl = isExternalLinkValue(url);
 			if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
@@ -94,13 +94,13 @@ export function renderInspectorLinksBar(params: {
 
 	// Quiet right-aligned edit-labels popover trigger (rename custom labels or unpin)
 	const editWrap = strip.createDiv('bc-dropdown');
-	editWrap.style.flexShrink = '0';
+	editWrap.classList.add('bc-s-107');
 	const editBtn = editWrap.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-btn-icon',
 		attr: { 'aria-label': t('insp_edit_links') },
 	});
-	editBtn.style.cssText = 'width:26px;height:26px;min-height:26px;';
+	editBtn.classList.add('bc-s-121');
 	createIcon(editBtn, 'pencil', 13);
 
 	editBtn.onclick = (e) => {
@@ -112,12 +112,12 @@ export function renderInspectorLinksBar(params: {
 			text: `${t('insp_pinned_links')} (${normalized.length}/${MAX_PINNED_LINKS})`,
 			cls: 'bc-mono',
 		});
-		head.style.cssText = 'font-size:10.5px;text-transform:uppercase;color:var(--bc-ink-faint);';
+		head.classList.add('bc-s-125');
 
 		for (const item of normalized) {
 			const row = sec.createDiv('bc-filter-row');
 			const kEl = row.createSpan({ text: item.property, cls: 'bc-mono' });
-			kEl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);min-width:74px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+			kEl.classList.add('bc-s-126');
 
 			const inp = row.createEl('input', {
 				type: 'text',
@@ -125,7 +125,7 @@ export function renderInspectorLinksBar(params: {
 				placeholder: item.property,
 				value: item.label ?? '',
 			});
-			inp.style.cssText = 'flex:1;min-width:0;height:26px;min-height:26px;font-size:11px;';
+			inp.classList.add('bc-s-127');
 			inp.onchange = () => {
 				const list = normalizePinnedLinks(space.pinnedLinkProperties);
 				const target = list.find(x => x.property === item.property);
@@ -135,7 +135,7 @@ export function renderInspectorLinksBar(params: {
 			};
 
 			const del = row.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-danger bc-btn-icon' });
-			del.style.cssText = 'width:24px;height:24px;min-height:24px;';
+			del.classList.add('bc-s-128');
 			createIcon(del, 'x', 13);
 			del.onclick = () => {
 				space.pinnedLinkProperties = normalizePinnedLinks(space.pinnedLinkProperties)

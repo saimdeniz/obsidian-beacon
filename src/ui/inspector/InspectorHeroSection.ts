@@ -2,6 +2,7 @@ import type { SpaceConfig, VaultRecord } from '../../types';
 import type { SpaceIndex } from '../../core/SpaceIndex';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { toFiniteNumber } from '../../core/DateUtils';
+import { safeStr } from '../../core/utils';
 import { appendStarRating, getSpaceRatingConfig, normalizeToFiveStars } from '../../core/RatingUtils';
 import { createIcon } from '../primitives';
 import { renderInspectorLinksBar } from '../InspectorLinksBar';
@@ -23,14 +24,10 @@ export function renderInspectorHeader(params: InspectorHeaderParams): void {
 
 	const head = drawer.createDiv('bc-inspector-head');
 	const crumb = head.createSpan({
-		text: `${t('inspector_label').toUpperCase()} · ${String(rec.fileFields['file.folder'] ?? '') || space.name}`,
+		text: `${t('inspector_label').toUpperCase()} · ${safeStr(rec.fileFields['file.folder']) || space.name}`,
 		cls: 'bc-mono',
 	});
-	crumb.style.fontSize = '11px';
-	crumb.style.color = 'var(--bc-accent)';
-	crumb.style.overflow = 'hidden';
-	crumb.style.textOverflow = 'ellipsis';
-	crumb.style.whiteSpace = 'nowrap';
+	crumb.classList.add('bc-s-104');
 
 	const headBtns = head.createDiv('bc-insp-head-btns');
 
@@ -121,8 +118,7 @@ export function renderInspectorHero(params: InspectorHeroParams): HTMLElement {
 	const heroMeta = hero.createDiv('bc-insp-hero-info');
 	const titleRow = heroMeta.createDiv('bc-insp-title-row');
 	const h2 = titleRow.createDiv({ text: rec.title, cls: 'bc-display' });
-	h2.style.fontSize = '21px';
-	h2.style.lineHeight = '1.2';
+	h2.classList.add('bc-s-105');
 
 	// Fallback Favorite Heart next to title when note has no cover image
 	if (!coverSrc) {
@@ -130,15 +126,13 @@ export function renderInspectorHero(params: InspectorHeroParams): HTMLElement {
 			type: 'button',
 			cls: 'bc-insp-ico-btn bc-fav-heart-btn',
 		});
-		favBtn.style.flexShrink = '0';
+		favBtn.classList.add('bc-s-107');
 		createIcon(favBtn, 'heart', 14);
 		wireFavButton(favBtn);
 	}
 
 	const pathEl = heroMeta.createDiv({ text: rec.filePath, cls: 'bc-mono' });
-	pathEl.style.fontSize = '11px';
-	pathEl.style.color = 'var(--bc-ink-faint)';
-	pathEl.style.wordBreak = 'break-all';
+	pathEl.classList.add('bc-s-106');
 
 	// Interactive Click-to-Rate 5★ Control (when Space configures diaryRatingField)
 	const { field: ratingField, scale: ratingScale } = getSpaceRatingConfig(space);
@@ -184,9 +178,7 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 	const bar = parent.createDiv('bc-insp-stars');
 
 	const starsWrap = bar.createDiv();
-	starsWrap.style.display = 'inline-flex';
-	starsWrap.style.alignItems = 'center';
-	starsWrap.style.gap = '1px';
+	starsWrap.classList.add('bc-s-108');
 
 	const starBtns: HTMLButtonElement[] = [];
 	let lastPaintedStars = -1;
@@ -209,7 +201,7 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 		lastPaintedStars = displayStars;
 
 		// Reuse shared star SVG cluster generator from RatingUtils (no duplicated polygon/clipPath SVG markup)
-		const scratch = document.createElement('span');
+		const scratch = createSpan();
 		const cluster = appendStarRating(scratch, displayStars, 5, 15);
 		const svgs = Array.from(cluster.children) as SVGSVGElement[];
 
@@ -218,13 +210,13 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 			const svg = svgs[i - 1];
 			if (!btn || !svg) continue;
 			btn.empty();
-			btn.style.color = '';
+			btn.classList.remove('bc-text-hue-1');
 
 			if (displayStars >= i) {
 				btn.dataset.filled = 'true';
 			} else if (displayStars >= i - 0.5) {
 				btn.dataset.filled = 'half';
-				btn.style.color = 'var(--bc-hue-1)';
+				btn.classList.add('bc-text-hue-1');
 			} else {
 				svg.removeAttribute('class');
 				svg.setAttribute('opacity', '0.45');
@@ -236,12 +228,12 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 
 	const scoreLbl = bar.createSpan({ cls: 'bc-mono bc-insp-star-val' });
 	const restoreScoreLabel = () => {
+		scoreLbl.classList.remove('bc-text-accent', 'bc-text-faint');
 		if (rawNum !== null) {
 			scoreLbl.setText(`${fmtScore(rawNum)} / ${ratingScale}`);
-			scoreLbl.style.color = '';
 		} else {
 			scoreLbl.setText(t('insp_click_rate'));
-			scoreLbl.style.color = 'var(--bc-ink-faint)';
+			scoreLbl.classList.add('bc-text-faint');
 		}
 	};
 
@@ -256,7 +248,7 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 			},
 		});
 		if (!isWritable) {
-			btn.style.cursor = 'default';
+			btn.classList.add('bc-s-109');
 		} else {
 			const previewAt = (e: MouseEvent) => {
 				const hoveredStars = getStarValue(btn, star, e);
@@ -265,7 +257,8 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 				paintStars(hoveredStars);
 				btn.title = previewText;
 				scoreLbl.setText(previewText);
-				scoreLbl.style.color = 'var(--bc-accent)';
+				scoreLbl.classList.remove('bc-text-faint');
+				scoreLbl.classList.add('bc-text-accent');
 			};
 			btn.addEventListener('mouseenter', previewAt);
 			btn.addEventListener('mousemove', previewAt);

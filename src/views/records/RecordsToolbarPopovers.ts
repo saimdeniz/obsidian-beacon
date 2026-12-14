@@ -283,7 +283,7 @@ export function renderPropertiesPopoverButton(params: {
 
 		const sec = pop.el.createDiv('bc-pop-section');
 		const searchIn = sec.createEl('input', { type: 'text', cls: 'bc-input', placeholder: t('base_find_prop') });
-		searchIn.style.width = '100%';
+		searchIn.classList.add('bc-w-full');
 		const list = sec.createDiv('bc-dropdown-list bc-scroll');
 
 		// Freeze row order while popover stays open so clicking checkboxes toggles IN PLACE (no jumping to top!).
@@ -342,7 +342,7 @@ export function renderPropertiesPopoverButton(params: {
 					typeIco.classList.add('is-draggable');
 				}
 				const k = l.createSpan({ text: p.key, cls: 'bc-prop-item-key' });
-				if (isFormula) k.style.color = 'var(--bc-accent)';
+				if (isFormula) k.classList.add('bc-text-accent');
 
 				item.onclick = async () => {
 					view.propertiesInitialized = true;
@@ -450,12 +450,12 @@ export function renderPropertiesPopoverButton(params: {
 		drawList();
 
 		const foot = sec.createDiv('bc-pop-divider');
-		foot.style.paddingTop = '6px';
+		foot.classList.add('bc-s-181');
 		const addF = foot.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
 		const addFLeft = addF.createSpan('bc-prop-item-main');
 		createIcon(addFLeft, 'sigma', 13);
 		addFLeft.createSpan({ text: t('base_add_formula') });
-		addF.style.color = 'var(--bc-accent)';
+		addF.classList.add('bc-s-50');
 		addF.onclick = () => {
 			pop.close();
 			openFormulaModal({
@@ -476,7 +476,7 @@ export function renderPropertiesPopoverButton(params: {
 		const hideAllLeft = hideAll.createSpan('bc-prop-item-main');
 		createIcon(hideAllLeft, 'eye-off', 13);
 		hideAllLeft.createSpan({ text: t('base_hide_all') });
-		hideAll.style.color = 'var(--bc-ink-muted)';
+		hideAll.classList.add('bc-s-150');
 		hideAll.onclick = async () => {
 			view.propertiesInitialized = true;
 			view.visibleProperties = [];

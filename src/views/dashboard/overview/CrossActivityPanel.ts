@@ -91,7 +91,7 @@ export function renderCrossActivityPanel(params: CrossActivityPanelParams): void
 		// Dynamic N-column full-width responsive CSS Grid (Years | 12 Months | 28..31 Days)
 		const cols = plot.createDiv('bc-xact-cols');
 		cols.style.gridTemplateColumns = `repeat(${bucketCount}, minmax(0, 1fr))`;
-		if (bucketCount > 18) cols.style.gap = '3px';
+		if (bucketCount > 18) cols.classList.add('bc-gap-3');
 
 		for (let b = 0; b < bucketCount; b++) {
 			const bTotal = bucketTotals[b];
@@ -102,7 +102,7 @@ export function renderCrossActivityPanel(params: CrossActivityPanelParams): void
 				const stack = stackSlot.createDiv('bc-xact-stack');
 				const totalPct = Math.max(4, (bTotal / maxVal) * 100);
 				stack.style.height = `${totalPct.toFixed(1)}%`;
-				if (bucketCount > 18) stack.style.width = '88%';
+				if (bucketCount > 18) stack.classList.add('bc-w-88');
 
 				for (const s of activeSeries) {
 					const sv = s.seriesCounts[b] ?? 0;

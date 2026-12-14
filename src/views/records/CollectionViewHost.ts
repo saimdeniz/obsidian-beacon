@@ -252,7 +252,7 @@ export function renderSharedCollectionView(
 		}
 
 		const countEl = left.createSpan({ cls: 'bc-mono' });
-		countEl.style.cssText = 'font-size:12px;color:var(--bc-ink-faint);margin-left:6px;white-space:nowrap;';
+		countEl.classList.add('bc-s-209');
 
 		const hasTransientFilter = Boolean(
 			activeDrill && (activeDrill.rules.length > 0 || (activeDrill.groups?.length ?? 0) > 0),
@@ -278,7 +278,7 @@ export function renderSharedCollectionView(
 
 			const saveDrillBtn = left.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 			setButtonContent(saveDrillBtn, 'bookmark-plus', t('rec_save_drill_view'), 13);
-			saveDrillBtn.style.cssText = 'height:26px;min-height:26px;font-size:11px;color:var(--bc-accent);border-color:var(--bc-accent);';
+			saveDrillBtn.classList.add('bc-s-210');
 			saveDrillBtn.onclick = async () => {
 				const drill = activeDrill;
 				if (!drill) return;
@@ -402,7 +402,7 @@ export function renderSharedCollectionView(
 			for (const grp of groups) {
 				const sec = listWrap.createDiv('bc-group-section');
 				const grpKey = `${activeView.id}|${activeView.groupBy?.property ?? ''}|${grp.key}`;
-				const grpBody = document.createElement('div');
+				const grpBody = createDiv();
 
 				if (isGrouped) {
 					let collapsed = collapsedGroups.has(grpKey);
@@ -410,8 +410,8 @@ export function renderSharedCollectionView(
 					gh.dataset.collapsed = String(collapsed);
 					const titleWrap = gh.createDiv('bc-group-title-wrap');
 					const chev = createIcon(titleWrap, collapsed ? 'chevron-right' : 'chevron-down', 13, 'bc-group-chev');
-					titleWrap.createSpan({ text: grp.key, cls: 'bc-display' }).style.cssText = 'font-size:15px;color:var(--bc-ink);';
-					gh.createSpan({ text: String(grp.records.length), cls: 'bc-mono' }).style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+					titleWrap.createSpan({ text: grp.key, cls: 'bc-display' }).classList.add('bc-s-211');
+					gh.createSpan({ text: String(grp.records.length), cls: 'bc-mono' }).classList.add('bc-s-74');
 					gh.onclick = () => {
 						collapsed = !collapsed;
 						if (collapsed) collapsedGroups.add(grpKey);
@@ -534,7 +534,7 @@ export function renderSharedCollectionView(
 						tr.onclick = () => opts.onOpenInspector(rec.filePath, poolPaths);
 
 						const titleTd = tr.createEl('td');
-						titleTd.style.cssText = 'color:var(--bc-ink);font-family:var(--bc-font-display);font-size:13.5px;';
+						titleTd.classList.add('bc-s-212');
 						titleTd.setText(rec.title);
 
 						for (const c of extraCols) {

@@ -830,7 +830,7 @@ export function renderRankingWidget(ctx: WidgetRenderContext): number {
 						else if (onDrillFilter) onDrillFilter(config.field, item.label);
 					};
 				} else {
-					row.style.cursor = 'default';
+					row.classList.add('bc-cursor-default');
 				}
 
 				const badgeCls = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';

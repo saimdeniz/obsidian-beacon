@@ -44,7 +44,7 @@ export function renderSpacePropertyFormats(params: {
 				rerender();
 			},
 		});
-		dd.button.style.cssText += 'height:24px;min-height:24px;font-size:11px;color:var(--bc-accent);';
+		dd.button.classList.add('bc-fmt-dd-btn');
 	}
 
 	if (!entries.length) {
@@ -89,10 +89,10 @@ export function renderSpacePropertyFormats(params: {
 				placeholder: '÷ 60',
 				value: String(fmt.divisor ?? 60),
 			});
-			divIn.addEventListener('change', async () => {
+			divIn.addEventListener('change', () => {
 				const n = Number(divIn.value);
 				fmt.divisor = n && isFinite(n) ? n : 1;
-				await onSave(false);
+				void onSave(false);
 			});
 
 			const uIn = row.createEl('input', {
@@ -101,9 +101,9 @@ export function renderSpacePropertyFormats(params: {
 				placeholder: t('prop_unit_ph'),
 				value: fmt.unit ?? '',
 			});
-			uIn.addEventListener('change', async () => {
+			uIn.addEventListener('change', () => {
 				fmt.unit = uIn.value.trim();
-				await onSave(false);
+				void onSave(false);
 			});
 		}
 

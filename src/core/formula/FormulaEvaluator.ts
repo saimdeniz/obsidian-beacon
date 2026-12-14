@@ -1,4 +1,5 @@
 import { daysBetweenInclusive, extractDate, toNumber } from '../DateUtils';
+import { safeStr } from '../utils';
 import type { CmpOp, CompiledExpr } from './FormulaCompiler';
 
 export interface FormulaEvalOptions {
@@ -97,13 +98,11 @@ function resolveComparisonString(
 	if (node.kind === 'str') return node.value;
 	if (node.kind === 'ident') {
 		const raw = getRawField(fields, fileFields, node.name);
-		if (raw === null || raw === undefined) return '';
-		return String(raw);
+		return safeStr(raw);
 	}
 	if (node.kind === 'fn' && node.name === 'lookup') {
 		const raw = evalLookupRaw(node, fields, fileFields, options);
-		if (raw === null || raw === undefined) return '';
-		return String(raw);
+		return safeStr(raw);
 	}
 	return String(evalCompiledExpr(node, fields, fileFields, 1, options));
 }
@@ -308,6 +307,7 @@ export function evalCompiledExpr(
 				case '-': return left - right;
 				case '*': return left * right;
 				case '/': return right === 0 ? 0 : left / right;
+				default: return 0;
 			}
 		}
 		case 'cmp':

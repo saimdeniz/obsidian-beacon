@@ -4,6 +4,7 @@ import type { SpaceIndex } from '../../core/SpaceIndex';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { beaconExtensions } from '../../core/ExtensionRegistry';
 import { QueryEngine, isValueEmpty } from '../../core/QueryEngine';
+import { safeStr } from '../../core/utils';
 import { formatScaledNumber, resolvePropertyFormat } from '../../core/NumberFormat';
 import { toNumber } from '../../core/DateUtils';
 import { attachBatchLoader, attachEditorialSuggester, closePopoverForHost, createAnchoredPopover, createIcon, openEditorialDatePicker } from '../../ui/primitives';
@@ -96,7 +97,7 @@ function collectFieldValuePool(records: VaultRecord[], field: string, formulas: 
 	const seen = new Set<string>();
 	const add = (v: unknown) => {
 		if (v === undefined || v === null || typeof v === 'object' || typeof v === 'boolean') return;
-		const s = String(v).trim();
+		const s = safeStr(v).trim();
 		if (s && seen.size < SUGGEST_POOL_CAP) seen.add(s);
 	};
 	for (const rec of records) {
@@ -112,15 +113,15 @@ function formatInputPrefill(raw: unknown, propType: PropertyType): string {
 	if (raw === undefined || raw === null) return '';
 	if (propType === 'list' || Array.isArray(raw)) {
 		return Array.isArray(raw)
-			? raw.map(v => String(v ?? '').trim()).filter(Boolean).join(', ')
-			: String(raw);
+			? raw.map(v => safeStr(v).trim()).filter(Boolean).join(', ')
+			: safeStr(raw);
 	}
 	if (propType === 'date') {
-		const s = String(raw).trim();
+		const s = safeStr(raw).trim();
 		const m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
 		return m ? m[1] : s;
 	}
-	return String(raw);
+	return safeStr(raw);
 }
 
 function areCellValuesEqual(prev: unknown, next: unknown, propType: PropertyType): boolean {
@@ -169,7 +170,6 @@ export function renderCardsGrid(params: {
 		registerObserver,
 	} = params;
 
-	const doc = parent.ownerDocument;
 	const grid = parent.createDiv('bc-cards-grid');
 	const imgProp = view.imageProperty;
 
@@ -180,10 +180,10 @@ export function renderCardsGrid(params: {
 		rootMargin: '420px',
 		registerObserver,
 		onRenderBatch: (start, end) => {
-			const frag = doc.createDocumentFragment();
+			const frag = createFragment();
 			for (let i = start; i < end; i++) {
 				const rec = items[i];
-				const card = doc.createElement('article');
+				const card = createEl('article');
 				card.className = 'bc-card';
 				card.onclick = () => onOpenInspector(space, allSorted, rec.filePath);
 
@@ -191,9 +191,9 @@ export function renderCardsGrid(params: {
 					const rawImg = FormulaEngine.getRecordValue(rec, imgProp, space.formulas);
 					const src = spaceIndex.resolveImageSrc(rawImg);
 					if (src) {
-						const media = doc.createElement('div');
+						const media = createDiv();
 						media.className = 'bc-card-media';
-						const img = doc.createElement('img');
+						const img = createEl('img');
 						img.src = src;
 						img.loading = 'lazy';
 						img.decoding = 'async';
@@ -202,9 +202,9 @@ export function renderCardsGrid(params: {
 					}
 				}
 
-				const body = doc.createElement('div');
+				const body = createDiv();
 				body.className = 'bc-card-body';
-				const titleEl = doc.createElement('div');
+				const titleEl = createDiv();
 				titleEl.className = 'bc-card-title';
 				titleEl.textContent = rec.title;
 				titleEl.title = rec.title;
@@ -212,20 +212,20 @@ export function renderCardsGrid(params: {
 
 				const visibleKeys = view.visibleProperties.filter(pk => pk !== 'title');
 				if (visibleKeys.length > 0) {
-					const propsEl = doc.createElement('div');
+					const propsEl = createDiv();
 					propsEl.className = 'bc-card-props';
 					for (const pk of visibleKeys) {
 						const raw = FormulaEngine.getRecordValue(rec, pk, space.formulas);
 						const formatted = formatRecordCellValue(raw, resolvePropertyFormat(space, pk));
-						const row = doc.createElement('div');
+						const row = createDiv();
 						row.className = 'bc-card-prop-row';
 
-						const kEl = doc.createElement('span');
+						const kEl = createSpan();
 						kEl.className = 'bc-mono';
 						kEl.textContent = pk;
-						kEl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+						kEl.classList.add('bc-s-29');
 
-						const vEl = doc.createElement('span');
+						const vEl = createSpan();
 						if (pk.startsWith('formula.')) vEl.className = 'bc-mono';
 						vEl.textContent = formatted;
 						vEl.style.cssText = `color:${pk.startsWith('formula.') ? 'var(--bc-accent)' : 'var(--bc-ink-muted)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;`;
@@ -284,7 +284,7 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 		const colLabel = c === '__title__' ? t('rec_col_title') : c;
 		const sortKey = c === '__title__' ? 'file.name' : c;
 		const isSorted = Boolean(primarySort && primarySort.property === sortKey);
-		const sortDir = isSorted ? primarySort!.direction : null;
+		const sortDir = isSorted && primarySort ? primarySort.direction : null;
 		const th = hRow.createEl('th');
 
 		if (onToggleColumnSort) {
@@ -327,18 +327,18 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 				type: 'button',
 				cls: 'bc-btn bc-btn-ghost bc-mono bc-table-sum-btn',
 			});
-			sumBtn.style.cssText = 'height:24px;min-height:24px;padding:0 6px;font-size:11px;margin:-4px -6px;justify-content:flex-start;';
+			sumBtn.classList.add('bc-s-213');
 			if (summaryType === 'none') {
-				sumBtn.style.color = 'var(--bc-ink-faint)';
+				sumBtn.classList.add('bc-s-31');
 				sumBtn.createSpan({ text: '—' });
 			} else {
-				sumBtn.style.color = 'var(--bc-ink-muted)';
+				sumBtn.classList.add('bc-s-150');
 				const optMeta = SUMMARY_OPTIONS.find(o => o.type === summaryType);
 				const lbl = optMeta ? t(optMeta.key) : summaryType;
 				sumBtn.createSpan({ text: `${lbl} ${val}` });
 			}
 			const chev = createIcon(sumBtn, 'chevron-down', 11);
-			chev.style.opacity = '0.45';
+			chev.classList.add('bc-s-214');
 
 			sumBtn.onclick = (e) => {
 				e.stopPropagation();
@@ -355,7 +355,7 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 					item.createSpan({ text: t(opt.key) });
 					if (previewVal) {
 						const meta = item.createSpan({ text: previewVal });
-						meta.style.cssText = 'opacity:0.55;font-size:11px;';
+						meta.classList.add('bc-s-204');
 					}
 					item.onclick = () => {
 						pop.close();
@@ -381,10 +381,10 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 		rootMargin: '420px',
 		registerObserver,
 		onRenderBatch: (start, end) => {
-			const frag = doc.createDocumentFragment();
+			const frag = createFragment();
 			for (let i = start; i < end; i++) {
 				const rec = items[i];
-				const tr = doc.createElement('tr');
+				const tr = createEl('tr');
 
 				let openTimer: number | null = null;
 				const cancelPendingOpen = () => {
@@ -416,17 +416,17 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 				};
 
 				for (const c of cols) {
-					const td = doc.createElement('td');
+					const td = createEl('td');
 					if (c === '__title__') {
 						td.className = 'bc-display';
 						td.textContent = rec.title;
-						td.style.cssText = 'color:var(--bc-ink);font-size:14px;';
+						td.classList.add('bc-s-215');
 					} else {
 						const raw = FormulaEngine.getRecordValue(rec, c, space.formulas);
 						const fmt = resolvePropertyFormat(space, c);
 						td.className = 'bc-mono';
 						td.textContent = formatRecordCellValue(raw, fmt);
-						if (c.startsWith('formula.')) td.style.color = 'var(--bc-accent)';
+						if (c.startsWith('formula.')) td.classList.add('bc-text-accent');
 
 						if (onInlineEdit && isWritableField(c)) {
 							td.classList.add('bc-td-editable');
@@ -435,7 +435,7 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 							// 1-click inline toggle for boolean properties (no typing "true"/"false").
 							if (schemaTypeLookup(c) === 'boolean') {
 								let boolState = Boolean(raw);
-								td.style.cursor = 'pointer';
+								td.classList.add('bc-s-97');
 								td.onclick = (e) => {
 									e.stopPropagation();
 									cancelPendingOpen();
@@ -478,7 +478,7 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 								td.classList.add('is-editing');
 								td.textContent = '';
 
-								const input = doc.createElement('input');
+								const input = createEl('input');
 								input.type = 'text';
 								input.className = 'bc-inline-cell-input';
 								input.value = formatInputPrefill(currentRaw, propType);

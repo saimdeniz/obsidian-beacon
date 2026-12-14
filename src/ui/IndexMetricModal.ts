@@ -74,13 +74,10 @@ export function openIndexMetricModal<T extends string = string>(params: {
 
 	const foot = box.createDiv('bc-modal-foot');
 	const footHint = foot.createSpan({ cls: 'bc-mono' });
-	footHint.style.fontSize = '11px';
-	footHint.style.color = 'var(--bc-ink-faint)';
+	footHint.classList.add('bc-s-74');
 
 	const footBtns = foot.createDiv();
-	footBtns.style.display = 'flex';
-	footBtns.style.alignItems = 'center';
-	footBtns.style.gap = '8px';
+	footBtns.classList.add('bc-s-86');
 
 	const cBtn = footBtns.createEl('button', { type: 'button', text: t('cancel'), cls: 'bc-btn' });
 	cBtn.onclick = close;
@@ -157,7 +154,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 
 		const previewTop = host.createDiv('bc-wb-preview-head');
 		const lbl = previewTop.createSpan({ text: t('wb_preview'), cls: 'bc-mono bc-wb-field-lbl' });
-		lbl.style.marginBottom = '0';
+		lbl.classList.add('bc-s-68');
 
 		if (smartCards && selectedKind !== 'custom') {
 			const p = smartCards.presets.find(x => x.id === selectedKind);
@@ -179,7 +176,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 
 			if (resolved.isBio) {
 				const bioEl = card.createDiv({ text: resolved.value, cls: 'bc-bento-bio' });
-				if (!resolved.hasBioText) bioEl.style.color = 'var(--bc-ink-faint)';
+				if (!resolved.hasBioText) bioEl.classList.add('bc-text-faint');
 			} else {
 				card.createDiv({ text: resolved.value, cls: 'bc-display bc-ix-preview-val', attr: { title: resolved.value } });
 			}
@@ -273,7 +270,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 
 		const headRow = formCol.createDiv('bc-wb-picker-head');
 		const heading = headRow.createSpan({ text: modalTitle, cls: 'bc-mono bc-wb-field-lbl' });
-		heading.style.marginBottom = '0';
+		heading.classList.add('bc-s-68');
 
 		if (hasPickedOnce) {
 			const backBtn = headRow.createEl('button', { type: 'button', cls: 'bc-btn bc-wb-back-btn' });
@@ -447,7 +444,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 					placeholder: p.textEditor.placeholder,
 					value: presetTexts.get(p.id) ?? p.textEditor.value,
 				});
-				inp.style.width = '100%';
+				inp.classList.add('bc-w-full');
 				inp.oninput = () => {
 					presetTexts.set(p.id, inp.value);
 					renderPreview();
@@ -538,7 +535,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 				placeholder: t('ix_label_placeholder'),
 				value: label,
 			});
-			lInAddon.style.width = '100%';
+			lInAddon.classList.add('bc-w-full');
 			lInAddon.oninput = () => {
 				label = lInAddon.value;
 				if (previewLabelEl) previewLabelEl.setText(label.trim() || addonMetrics.find(x => x.id === addonMetricId)?.label || space.name);
@@ -557,7 +554,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 			placeholder: t('ix_label_placeholder'),
 			value: label,
 		});
-		lIn.style.width = '100%';
+		lIn.classList.add('bc-w-full');
 		lIn.oninput = () => {
 			label = lIn.value;
 			if (previewLabelEl) {
@@ -618,7 +615,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 			placeholder: t('wb_unit_placeholder'),
 			value: unit,
 		});
-		uIn.style.width = '100%';
+		uIn.classList.add('bc-w-full');
 		uIn.oninput = () => { unit = uIn.value; schedulePreview(); };
 
 		if (agg === 'formula') {
@@ -630,7 +627,7 @@ export function openIndexMetricModal<T extends string = string>(params: {
 				placeholder: t('wb_formula_placeholder'),
 				value: formulaExpr,
 			});
-			fIn.style.width = '100%';
+			fIn.classList.add('bc-w-full');
 			fIn.oninput = () => {
 				formulaExpr = fIn.value;
 				sBtn.disabled = agg === 'formula' && !FormulaEngine.validateSyntax(formulaExpr).valid;
@@ -641,8 +638,8 @@ export function openIndexMetricModal<T extends string = string>(params: {
 		if (!smartCards) {
 			const cmpRow = formCol.createDiv('bc-wb-toggle-row');
 			const cmpLbl = cmpRow.createDiv();
-			cmpLbl.createDiv({ text: t('wb_compare_prev') }).style.fontSize = '12px';
-			cmpLbl.createDiv({ text: t('wb_compare_prev_desc'), cls: 'bc-mono' }).style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+			cmpLbl.createDiv({ text: t('wb_compare_prev') }).classList.add('bc-s-70');
+			cmpLbl.createDiv({ text: t('wb_compare_prev_desc'), cls: 'bc-mono' }).classList.add('bc-s-19');
 			createEditorialToggle({
 				parent: cmpRow,
 				checked: showComparison,

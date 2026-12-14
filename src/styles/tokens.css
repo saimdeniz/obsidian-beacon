@@ -117,14 +117,13 @@
 	border: none;
 	background: transparent;
 	box-shadow: none;
-	text-indent: 0;
 }
 
-.beacon-root h1::before,
-.beacon-root h2::before,
-.beacon-root h3::before {
-	content: none !important;
-	display: none !important;
+.beacon-root.beacon-root h1::before,
+.beacon-root.beacon-root h2::before,
+.beacon-root.beacon-root h3::before {
+	content: none;
+	display: none;
 }
 
 .beacon-root button {

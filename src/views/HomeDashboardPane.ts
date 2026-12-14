@@ -385,7 +385,7 @@ export class HomeDashboardPane {
 				title: string;
 				meta?: string;
 				actionLabel?: string;
-				onAction?: () => void;
+				onAction?: () => void | Promise<void>;
 				items: { rec: VaultRecord; badge?: string; meta?: string; showRating?: boolean }[];
 			},
 		) => {
@@ -410,20 +410,21 @@ export class HomeDashboardPane {
 					const link = linkSlot.createEl('button', { type: 'button', cls: 'bc-home-sec-link bc-mono' });
 					link.createSpan({ text: data.actionLabel });
 					createIcon(link, 'arrow-right', 12);
-					link.onclick = data.onAction;
+					const actionFn = data.onAction;
+					link.onclick = () => { void actionFn(); };
 				}
 
 				bodyHost.empty();
 				if (!data.items.length) {
-					if (!editMode) { sec.style.display = 'none'; return; }
-					sec.style.display = '';
+					if (!editMode) { sec.classList.add('bc-hidden'); return; }
+					sec.classList.remove('bc-hidden');
 					const emptyText = getEffectiveRuleMode(block) === 'date_on_this_day'
 						? t('otd_empty')
 						: t('empty_records');
 					bodyHost.createDiv({ text: emptyText, cls: 'bc-fav-empty bc-mono' });
 					return;
 				}
-				sec.style.display = '';
+				sec.classList.remove('bc-hidden');
 
 				const limit = block.limit ?? 10;
 				const grid = bodyHost.createDiv('bc-home-shelf-grid');
@@ -626,7 +627,7 @@ export class HomeDashboardPane {
 			const alreadyAdded = !opt.repeatable && existingTypes.has(opt.type);
 			const btn = pop.createEl('button', { type: 'button', cls: 'bc-flyout-item' });
 			btn.disabled = alreadyAdded;
-			if (alreadyAdded) btn.style.opacity = '0.45';
+			if (alreadyAdded) btn.classList.add('bc-dim-45');
 			const l = btn.createSpan('bc-flyout-item-l');
 			createIcon(l, opt.icon, 13);
 			l.createSpan({ text: opt.label });

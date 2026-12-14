@@ -217,7 +217,7 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 				spBtn.dataset.active = String(safeSpan === sp);
 				spBtn.onclick = async (e) => {
 					e.stopPropagation();
-					await onSpanChange(sp as WidgetSpan);
+					await onSpanChange(sp);
 				};
 			}
 		}

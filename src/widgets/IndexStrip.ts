@@ -9,6 +9,7 @@ import { Aggregator } from '../core/Aggregator';
 import { beaconExtensions } from '../core/ExtensionRegistry';
 import { FormulaEngine } from '../core/FormulaEngine';
 import { resolvePropertyFormat } from '../core/NumberFormat';
+import { safeStr } from '../core/utils';
 import { attachListDragReorder, createIcon } from '../ui/primitives';
 import { openIndexMetricModal, type SmartCardOption } from '../ui/IndexMetricModal';
 import { formatLocaleNumber, t } from '../i18n';
@@ -69,7 +70,7 @@ export function renderIndexStrip(params: {
 		const addonExt = isAddonMetric ? beaconExtensions.getIndexMetricById(ix.addonMetricId) : undefined;
 		if (isAddonMetric && !addonExt && !editMode) return;
 
-		let displayVal = '—';
+		let displayVal: string;
 		let numericVal = 0;
 		let addonSub: string | undefined;
 		let addonAccent = false;
@@ -156,7 +157,7 @@ export function renderIndexStrip(params: {
 				attr: { 'aria-label': t('ix_edit_btn') },
 			});
 			createIcon(editBtn, 'pencil', 12);
-			editBtn.style.border = 'none';
+			editBtn.classList.add('bc-s-208');
 			editBtn.onclick = (e) => {
 				e.stopPropagation();
 				openEdit();
@@ -168,7 +169,7 @@ export function renderIndexStrip(params: {
 				attr: { 'aria-label': t('remove_widget') },
 			});
 			createIcon(delBtn, 'x', 12);
-			delBtn.style.border = 'none';
+			delBtn.classList.add('bc-s-208');
 			delBtn.onclick = async (e) => {
 				e.stopPropagation();
 				const idx = items.findIndex(x => x.id === ix.id);
@@ -226,14 +227,14 @@ export function renderIndexStrip(params: {
 
 		// Editorial property/aggregation subtitle + hover Filter hint
 		const subRow = cell.createDiv('bc-index-sub bc-mono');
-		let subLabel = '';
+		let subLabel: string;
 		if (isAddonMetric) {
 			subLabel = addonSub ?? addonExt?.addonName ?? '';
 		} else if (ix.aggregation === 'percent_true' && ix.field) {
 			let trueCnt = 0;
 			for (const r of records) {
 				const v = FormulaEngine.getRecordValue(r, ix.field, space.formulas);
-				if (v === true || String(v ?? '').toLowerCase() === 'true') trueCnt++;
+				if (v === true || safeStr(v).toLowerCase() === 'true') trueCnt++;
 			}
 			subLabel = `${ix.field} · ${formatLocaleNumber(trueCnt)} / ${formatLocaleNumber(records.length)}`;
 		} else if (ix.aggregation === 'formula') {

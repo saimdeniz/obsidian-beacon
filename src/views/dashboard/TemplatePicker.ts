@@ -50,7 +50,7 @@ export function renderEmptyTemplateGallery(params: {
 	if (saved.length > 0) {
 		const savedSec = wrap.createDiv();
 		const sLbl = savedSec.createDiv({ text: t('tpl_saved_heading'), cls: 'bc-mono bc-tpl-section-lbl' });
-		sLbl.style.marginBottom = '10px';
+		sLbl.classList.add('bc-s-187');
 		const savedGrid = savedSec.createDiv('bc-tpl-grid');
 		for (const ct of saved) {
 			renderCustomTemplateCard(savedGrid, ct, onApplyTemplate, onDeleteCustomTemplate);
@@ -103,15 +103,15 @@ export function openTemplatePickerModal(params: {
 		ariaLabel: t('tpl_modal_title'),
 		headerExtra: (head) => {
 			const hTitle = head.createDiv();
-			hTitle.style.cssText = 'display:flex;align-items:center;gap:8px;';
+			hTitle.classList.add('bc-s-86');
 			createIcon(hTitle, 'sparkles', 16);
-			hTitle.createSpan({ text: t('tpl_modal_title'), cls: 'bc-display' }).style.fontSize = '18px';
+			hTitle.createSpan({ text: t('tpl_modal_title'), cls: 'bc-display' }).classList.add('bc-s-189');
 		},
 	});
 	const { box, close } = modal;
 
 	const body = box.createDiv('bc-scroll');
-	body.style.cssText = 'padding:18px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;';
+	body.classList.add('bc-s-188');
 
 	const drawBody = () => {
 		body.empty();
@@ -120,18 +120,18 @@ export function openTemplatePickerModal(params: {
 		if (currentWidgets.length > 0) {
 			const saveBar = body.createDiv('bc-tpl-save-bar');
 			const saveLeft = saveBar.createDiv();
-			saveLeft.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
-			saveLeft.createSpan({ text: t('tpl_save_current'), cls: 'bc-mono' }).style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+			saveLeft.classList.add('bc-s-191');
+			saveLeft.createSpan({ text: t('tpl_save_current'), cls: 'bc-mono' }).classList.add('bc-s-177');
 
 			const formRow = saveBar.createDiv();
-			formRow.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;';
+			formRow.classList.add('bc-s-192');
 			const nameIn = formRow.createEl('input', {
 				type: 'text',
 				cls: 'bc-input',
 				placeholder: t('tpl_save_name_ph'),
 				value: activeTabName ? `${space.name} · ${activeTabName}` : `${space.name} ${t('tpl_layout_suffix')}`,
 			});
-			nameIn.style.cssText = 'flex:1;min-width:0;';
+			nameIn.classList.add('bc-flex-1');
 
 			const saveBtn = formRow.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent bc-mono' });
 			setButtonContent(saveBtn, 'bookmark-plus', t('tpl_save_btn'), 13);
@@ -153,7 +153,7 @@ export function openTemplatePickerModal(params: {
 		const saved = settings.customTemplates ?? [];
 		if (saved.length > 0) {
 			const sSec = body.createDiv();
-			sSec.createDiv({ text: t('tpl_saved_heading'), cls: 'bc-mono bc-tpl-section-lbl' }).style.marginBottom = '8px';
+			sSec.createDiv({ text: t('tpl_saved_heading'), cls: 'bc-mono bc-tpl-section-lbl' }).classList.add('bc-s-6');
 			const sGrid = sSec.createDiv('bc-tpl-grid');
 			for (const ct of saved) {
 				renderCustomTemplateCard(
@@ -168,12 +168,12 @@ export function openTemplatePickerModal(params: {
 		// 3. Auto Schema-Aware Starter Templates
 		const autoSec = body.createDiv();
 		const autoHead = autoSec.createDiv();
-		autoHead.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;';
+		autoHead.classList.add('bc-s-190');
 		autoHead.createSpan({ text: t('tpl_auto_heading'), cls: 'bc-mono bc-tpl-section-lbl' });
 		autoHead.createSpan({
 			text: currentWidgets.length > 0 ? t('tpl_replace_warn') : t('tpl_starter_sub'),
 			cls: 'bc-mono',
-		}).style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+		}).classList.add('bc-s-19');
 
 		const grid = autoSec.createDiv('bc-tpl-grid');
 		for (const tpl of templates) {
@@ -219,7 +219,7 @@ function renderCustomTemplateCard(
 	foot.createSpan({
 		text: t('tpl_widget_count', { count: tpl.widgets.filter(x => !x.isSection).length }),
 		cls: 'bc-mono',
-	}).style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+	}).classList.add('bc-s-74');
 
 	const applyBtn = foot.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent bc-mono' });
 	setButtonContent(applyBtn, 'check', t('tpl_apply'), 13);
@@ -261,7 +261,7 @@ function renderAutoTemplateCard(
 	foot.createSpan({
 		text: t('tpl_widget_count', { count: tpl.widgets.length }),
 		cls: 'bc-mono',
-	}).style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+	}).classList.add('bc-s-74');
 
 	const applyBtn = foot.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent bc-mono' });
 	setButtonContent(applyBtn, 'check', t('tpl_apply'), 13);

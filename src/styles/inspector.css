@@ -648,7 +648,7 @@
 
 /* ── Narrow Drawer & Touch Target Refinements ────────────────────────────── */
 @container beacon (max-width: 860px) {
-	.bc-inspector-drawer { width: min(400px, 94cqi) !important; }
+	.beacon-root.beacon-root .bc-inspector-drawer.bc-inspector-drawer { width: min(400px, 94cqi); }
 }
 
 @container beacon (max-width: 580px) {
@@ -656,7 +656,7 @@
 }
 
 @container beacon (max-width: 480px) {
-	.bc-inspector-drawer { width: 100% !important; max-width: 100%; border-left: none; }
+	.beacon-root.beacon-root .bc-inspector-drawer.bc-inspector-drawer { width: 100%; max-width: 100%; border-left: none; }
 }
 
 @container beacon (max-width: 440px) {
@@ -990,8 +990,8 @@
 	gap: 6px;
 }
 
-.bc-insp-quick-cols-seg {
-	height: 24px !important;
+.beacon-root.beacon-root .bc-insp-quick-cols-seg.bc-seg {
+	height: 24px;
 }
 
 .beacon-root.beacon-root .bc-insp-quick-cols-seg button.bc-seg-item {

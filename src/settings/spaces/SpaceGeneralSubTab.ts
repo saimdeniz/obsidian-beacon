@@ -46,7 +46,7 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 	srcLbl.createSpan({ text: t('set_source') });
 
 	const srcControls = srcBlock.createDiv();
-	srcControls.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+	srcControls.classList.add('bc-s-32');
 
 	createEditorialSegmented<SpaceSourceMode>({
 		parent: srcControls,
@@ -71,7 +71,7 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 			placeholder: t('set_source_prop_key_ph'),
 			value: activeSpace.source.propertyKey ?? '',
 		});
-		pkInput.style.cssText = 'flex:1;min-width:110px;';
+		pkInput.classList.add('bc-s-35');
 		const commitKey = async (val: string) => {
 			activeSpace.source.propertyKey = val.trim();
 			spaceIndex.invalidate(activeSpace.id);
@@ -92,7 +92,7 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 			placeholder: t('set_source_prop_val_ph'),
 			value: activeSpace.source.propertyValue ?? '',
 		});
-		pvInput.style.cssText = 'flex:1;min-width:110px;';
+		pvInput.classList.add('bc-s-35');
 		const commitVal = async (val: string) => {
 			activeSpace.source.propertyValue = val.trim();
 			spaceIndex.invalidate(activeSpace.id);
@@ -113,7 +113,7 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 			placeholder: activeSpace.source.mode === 'folder' ? t('set_source_folder_ph') : t('set_source_tag_ph'),
 			value: activeSpace.source.value,
 		});
-		valInput.style.cssText = 'flex:1;min-width:140px;';
+		valInput.classList.add('bc-s-36');
 		const commitSrc = async (val: string) => {
 			activeSpace.source.value = val.trim();
 			spaceIndex.invalidate(activeSpace.id);
@@ -242,18 +242,18 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 	});
 	scaleInput.min = '1';
 	scaleInput.max = '1000';
-	scaleInput.style.width = '100%';
-	scaleInput.addEventListener('change', async () => {
+	scaleInput.classList.add('bc-w-full');
+	scaleInput.addEventListener('change', () => {
 		const parsedScale = Number(scaleInput.value);
 		activeSpace.features.diaryRatingScale = Number.isFinite(parsedScale) && parsedScale > 0 ? parsedScale : 10;
-		await onSave(false);
+		void onSave(false);
 	});
 
 	// Period Inclusion Rule
 	const pfBlock = rolesBlock.createDiv();
 	mkSubLabel(pfBlock, t('set_role_period_filter'));
 	const pfRow = pfBlock.createDiv('bc-filter-row');
-	pfRow.style.flexWrap = 'wrap';
+	pfRow.classList.add('bc-s-33');
 	const curRule = activeSpace.roles.periodFilter ?? { id: uid('pf'), property: '', operator: 'is' as FilterOperator, value: '' };
 
 	createEditorialDropdown({
@@ -271,7 +271,7 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 	});
 
 	const isSpan = pfRow.createSpan({ text: t('op_is'), cls: 'bc-mono' });
-	isSpan.style.cssText = 'font-size:12px;color:var(--bc-accent);padding:0 4px;';
+	isSpan.classList.add('bc-s-34');
 
 	const pfValInput = pfRow.createEl('input', {
 		type: 'text',
@@ -279,13 +279,13 @@ export function renderSpaceGeneralSubTab(ctx: SpaceGeneralSubTabContext): void {
 		placeholder: t('base_val_placeholder'),
 		value: curRule.value,
 	});
-	pfValInput.style.cssText = 'flex:1;min-width:110px;';
+	pfValInput.classList.add('bc-s-35');
 	pfValInput.disabled = !curRule.property;
-	if (!curRule.property) pfValInput.style.opacity = '0.5';
-	pfValInput.addEventListener('change', async () => {
+	if (!curRule.property) pfValInput.classList.add('bc-dim-50');
+	pfValInput.addEventListener('change', () => {
 		if (curRule.property) {
 			activeSpace.roles.periodFilter = { ...curRule, value: pfValInput.value.trim() };
-			await onSave(false);
+			void onSave(false);
 		}
 	});
 }

@@ -12,6 +12,7 @@ import { beaconExtensions } from './ExtensionRegistry';
 import { evaluateFormula, FormulaEngine } from './FormulaEngine';
 import { QueryEngine } from './QueryEngine';
 import { lookupWikilinkProperty } from './WikilinkResolver';
+import { safeStr } from './utils';
 
 const IMAGE_EXT_RE = /\.(png|jpg|jpeg|webp|gif|avif|svg)$/i;
 const MD_EXT_RE = /\.md$/i;
@@ -202,7 +203,7 @@ export class SpaceIndex {
 			return files.length;
 		}
 		const linkCounts = buildLinkCounts(this.app);
-		const rawRecords: VaultRecord[] = new Array(files.length);
+		const rawRecords = new Array<VaultRecord>(files.length);
 		for (let i = 0; i < files.length; i++) {
 			const file = files[i];
 			const fileCache = this.app.metadataCache.getFileCache(file);
@@ -483,7 +484,7 @@ export class SpaceIndex {
 							const stat = addonStats.get(k);
 							if (stat) {
 								stat.nonEmpty++;
-								const str = String(v).trim();
+								const str = safeStr(v).trim();
 								if (str && !stat.uniq.has(str)) {
 									stat.uniq.add(str);
 									if (stat.samples.length < 8) stat.samples.push(str);
@@ -597,11 +598,11 @@ export class SpaceIndex {
 			const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
 			if (!fm || !(pKey in fm)) return false;
 			if (!pVal) return fm[pKey] !== null && fm[pKey] !== undefined && fm[pKey] !== '';
-			const actual = fm[pKey];
+			const actual: unknown = fm[pKey];
 			if (Array.isArray(actual)) {
-				return actual.some(v => String(v ?? '').trim().toLowerCase() === pVal);
+				return actual.some(v => safeStr(v).trim().toLowerCase() === pVal);
 			}
-			return String(actual ?? '').trim().toLowerCase() === pVal;
+			return safeStr(actual).trim().toLowerCase() === pVal;
 		});
 	}
 

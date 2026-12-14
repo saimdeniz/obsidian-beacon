@@ -3,6 +3,7 @@ import type { InspectorSortMode, PropertyDescriptor, PropertyType, SpaceConfig, 
 import { extractDate, formatDateUTC, toFiniteNumber } from '../../core/DateUtils';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { formatScaledNumber, resolvePropertyFormat } from '../../core/NumberFormat';
+import { safeStr } from '../../core/utils';
 import { attachListDragReorder, createEditorialDropdown, createEditorialSegmented, createIcon } from '../primitives';
 import { renderInspectorFieldEditor } from '../InspectorEditors';
 import { MAX_PINNED_LINKS, normalizePinnedLinks } from '../InspectorLinksBar';
@@ -44,7 +45,7 @@ export function buildSpaceValuePool(records: VaultRecord[]): Map<string, string[
 					if (s) map.set(s, (map.get(s) ?? 0) + 1);
 				}
 			} else {
-				const s = String(raw).trim();
+				const s = safeStr(raw).trim();
 				if (s) map.set(s, (map.get(s) ?? 0) + 1);
 			}
 		}
@@ -255,7 +256,7 @@ export function renderOrganizeFieldsPanel(params: OrganizeFieldsPanelParams): HT
 		attr: { 'aria-label': t('dp_clear') },
 	});
 	createIcon(orgClearBtn, 'x', 11);
-	orgClearBtn.style.display = getSearch() ? '' : 'none';
+	orgClearBtn.classList.toggle('bc-hidden', !getSearch());
 
 	const orgList = orgPanel.createDiv('bc-insp-org-list bc-scroll');
 	orgList.addEventListener('scroll', () => {
@@ -306,13 +307,9 @@ export function renderOrganizeFieldsPanel(params: OrganizeFieldsPanelParams): HT
 				],
 				onChange: (next) => applyTierChange(propKey, next),
 			});
-			seg.style.height = '22px';
-			seg.style.flexShrink = '0';
+			seg.classList.add('bc-s-87');
 			seg.querySelectorAll<HTMLElement>('.bc-seg-item').forEach(b => {
-				b.style.height = '20px';
-				b.style.minHeight = '20px';
-				b.style.padding = '0 6px';
-				b.style.fontSize = '10px';
+				b.classList.add('bc-s-79');
 			});
 		}
 	};
@@ -321,7 +318,7 @@ export function renderOrganizeFieldsPanel(params: OrganizeFieldsPanelParams): HT
 		const next = orgSearchInput.value;
 		setSearch(next);
 		setScrollTop(0);
-		orgClearBtn.style.display = next ? '' : 'none';
+		orgClearBtn.classList.toggle('bc-hidden', !next);
 		renderOrgRows();
 		orgList.scrollTop = 0;
 	});
@@ -330,7 +327,7 @@ export function renderOrganizeFieldsPanel(params: OrganizeFieldsPanelParams): HT
 		setSearch('');
 		setScrollTop(0);
 		orgSearchInput.value = '';
-		orgClearBtn.style.display = 'none';
+		orgClearBtn.classList.add('bc-hidden');
 		renderOrgRows();
 		orgList.scrollTop = 0;
 		orgSearchInput.focus({ preventScroll: true });
@@ -395,15 +392,13 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 
 		const card = quickGrid.createDiv('bc-insp-quick-card');
 		if (propType === 'list') {
-			card.style.gridColumn = '1 / -1';
+			card.classList.add('bc-s-90');
 		} else if (propType === 'date') {
 			card.addClass('is-date');
 		}
 
 		const cardHead = card.createDiv('bc-insp-quick-lbl');
-		cardHead.style.display = 'flex';
-		cardHead.style.alignItems = 'center';
-		cardHead.style.gap = '5px';
+		cardHead.classList.add('bc-s-88');
 
 		if (canDragQuick) {
 			createIcon(cardHead, 'grip-vertical', 11, 'bc-drag-grip bc-insp-quick-grip');
@@ -411,11 +406,7 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 		const typeIco = createIcon(cardHead, TYPE_ICONS[propType], 12, 'bc-insp-type-icon');
 		typeIco.title = propType;
 		const kLbl = cardHead.createSpan({ text: key, attr: { title: key } });
-		kLbl.style.overflow = 'hidden';
-		kLbl.style.textOverflow = 'ellipsis';
-		kLbl.style.whiteSpace = 'nowrap';
-		kLbl.style.flex = '1';
-		kLbl.style.minWidth = '0';
+		kLbl.classList.add('bc-s-89');
 
 		if (propType === 'number') {
 			const fmt = resolvePropertyFormat(space, key);
@@ -483,8 +474,7 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 		if (propType === 'number') {
 			const numInp = valCol.querySelector<HTMLInputElement>('input[type="number"]');
 			if (numInp) {
-				numInp.style.width = '100%';
-				numInp.style.textAlign = 'left';
+				numInp.classList.add('bc-s-91');
 			}
 		}
 		bindListChipDrill(valCol, key, propType);
@@ -577,7 +567,7 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 			if (!lbl || lbl.classList.contains('bc-wikilink-chip')) return;
 			const tagVal = lbl.textContent?.trim();
 			if (tagVal) {
-				lbl.style.cursor = 'pointer';
+				lbl.classList.add('bc-s-97');
 				lbl.title = t('chart_click_filter');
 				lbl.addEventListener('click', (e) => {
 					e.stopPropagation();
@@ -608,7 +598,7 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 		const typeIco = createIcon(keyWrap, TYPE_ICONS[propType], 13, 'bc-insp-type-icon');
 		typeIco.title = propType;
 		const kText = keyWrap.createSpan({ text: key, attr: { title: key } });
-		kText.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		kText.classList.add('bc-s-98');
 
 		const valCol = row.createDiv('bc-insp-val-col');
 		const isLinkPinned = normalizedPins.some(p => p.property === key);
@@ -635,7 +625,7 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 	const quickHead = quickSec.createDiv('bc-insp-sec-head');
 
 	const quickLbl = quickHead.createSpan({ text: t('insp_quick_fields'), cls: 'bc-mono' });
-	quickLbl.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--bc-ink-faint);';
+	quickLbl.classList.add('bc-s-92');
 
 	const quickTools = quickHead.createDiv('bc-insp-quick-tools');
 	const curCols: 2 | 3 | 4 = space.inspectorQuickCols === 3 || space.inspectorQuickCols === 4
@@ -667,10 +657,9 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 	});
 	createIcon(orgBtn, 'sliders-horizontal', 12);
 	orgBtn.createSpan({ text: t('insp_organize') });
-	orgBtn.style.cssText = 'height:24px;min-height:24px;font-size:11px;padding:0 8px;';
+	orgBtn.classList.add('bc-s-93');
 	if (organizeOpen) {
-		orgBtn.style.color = 'var(--bc-accent)';
-		orgBtn.style.borderColor = 'var(--bc-accent)';
+		orgBtn.classList.add('bc-s-99');
 	}
 	orgBtn.onclick = onToggleOrganize;
 
@@ -711,13 +700,13 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 	// ── LAYER 3: Clean Details + Collapsible Technical & Links ─────────────
 	const propsSec = body.createDiv('bc-insp-details-section');
 	const secHead = propsSec.createDiv();
-	secHead.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:8px;border-bottom:1.5px solid var(--bc-border-strong);';
+	secHead.classList.add('bc-s-94');
 
 	const secLbl = secHead.createSpan({ text: t('insp_details'), cls: 'bc-mono' });
-	secLbl.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--bc-ink-faint);';
+	secLbl.classList.add('bc-s-92');
 
 	const secTools = secHead.createDiv();
-	secTools.style.cssText = 'display:flex;align-items:center;gap:6px;';
+	secTools.classList.add('bc-s-95');
 
 	const sortSeg = createEditorialSegmented<InspectorSortMode>({
 		parent: secTools,
@@ -729,9 +718,9 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 		],
 		onChange: onChangeSortMode,
 	});
-	sortSeg.style.height = '24px';
+	sortSeg.classList.add('bc-s-96');
 	sortSeg.querySelectorAll<HTMLElement>('.bc-seg-item').forEach(b => {
-		b.style.cssText = 'height:22px;min-height:22px;padding:0 7px;font-size:10px;';
+		b.classList.add('bc-s-100');
 	});
 
 	const missingSpaceProps = schema.filter(
@@ -762,7 +751,7 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 				}
 			},
 		});
-		addDd.button.style.cssText = 'height:24px;min-height:24px;font-size:11px;';
+		addDd.button.classList.add('bc-s-101');
 	}
 
 	for (const key of detailKeys) renderPropRow(propsSec, key);
@@ -771,8 +760,8 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 		const fKey = `formula.${fName}`;
 		const val = FormulaEngine.getRecordValue(rec, fKey, space.formulas);
 		const row = propsSec.createDiv('bc-inspector-prop-row');
-		row.createSpan({ text: `ƒ ${fKey}`, cls: 'bc-mono' }).style.cssText = 'font-size:12px;color:var(--bc-accent);';
-		row.createSpan({ text: String(val ?? '—'), cls: 'bc-mono' }).style.cssText = 'font-size:12px;color:var(--bc-accent);';
+		row.createSpan({ text: `ƒ ${fKey}`, cls: 'bc-mono' }).classList.add('bc-s-102');
+		row.createSpan({ text: val !== null && val !== undefined ? safeStr(val) : '—', cls: 'bc-mono' }).classList.add('bc-s-102');
 	}
 
 	if (technicalKeys.length > 0) {
@@ -785,7 +774,7 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 		});
 		techToggle.createSpan({ text: `${t('insp_technical')} (${technicalKeys.length})` });
 		const chevWrap = techToggle.createSpan();
-		chevWrap.style.cssText = 'display:inline-flex;align-items:center;';
+		chevWrap.classList.add('bc-s-103');
 		createIcon(chevWrap, expanded ? 'chevron-down' : 'chevron-right', 13);
 
 		const techBody = techWrap.createDiv('bc-insp-tech-body');

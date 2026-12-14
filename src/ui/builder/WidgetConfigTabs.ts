@@ -9,7 +9,6 @@ import type {
 	ThemeMode,
 	VaultRecord,
 	WidgetConfig,
-	WidgetSpan,
 	WidgetType,
 } from '../../types';
 import { Aggregator } from '../../core/Aggregator';
@@ -108,7 +107,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 		placeholder: t('wb_title_placeholder'),
 		value: draft.title,
 	});
-	titleInput.style.width = '100%';
+	titleInput.classList.add('bc-w-full');
 	titleInput.addEventListener('input', () => {
 		onTitleInput(titleInput.value);
 	});
@@ -125,8 +124,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 
 		if (!compatible.length) {
 			const noneEl = propSec.createDiv({ text: t('wb_property_none'), cls: 'bc-mono' });
-			noneEl.style.fontSize = '12px';
-			noneEl.style.color = 'var(--bc-danger)';
+			noneEl.classList.add('bc-s-65');
 		} else {
 			createEditorialDropdown({
 				parent: propSec,
@@ -157,8 +155,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 		makeLabel(secSec, t('wb_secondary_field'));
 		if (!secondary.length) {
 			const noneEl = secSec.createDiv({ text: t('wb_no_compat_props'), cls: 'bc-mono' });
-			noneEl.style.fontSize = '12px';
-			noneEl.style.color = 'var(--bc-danger)';
+			noneEl.classList.add('bc-s-65');
 		} else {
 			createEditorialDropdown({
 				parent: secSec,
@@ -220,8 +217,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			makeLabel(fieldWrap, t('wb_measure_field'));
 			if (!numericProps.length) {
 				const noneEl = fieldWrap.createDiv({ text: t('wb_property_none'), cls: 'bc-mono' });
-				noneEl.style.fontSize = '11.5px';
-				noneEl.style.color = 'var(--bc-danger)';
+				noneEl.classList.add('bc-s-66');
 			} else {
 				createEditorialDropdown({
 					parent: fieldWrap,
@@ -254,7 +250,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			const selected = draft.alternateFields ?? [];
 			if (selected.length > 0) {
 				const selRow = altSec.createDiv('bc-schema-chips');
-				selRow.style.marginBottom = '6px';
+				selRow.classList.add('bc-s-22');
 				for (const key of selected) {
 					const pill = selRow.createEl('button', {
 						type: 'button',
@@ -262,9 +258,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 						attr: { title: t('remove_widget') },
 					});
 					pill.dataset.active = 'true';
-					pill.style.display = 'inline-flex';
-					pill.style.alignItems = 'center';
-					pill.style.gap = '4px';
+					pill.classList.add('bc-s-45');
 					pill.createSpan({ text: key });
 					createIcon(pill, 'x', 11);
 					pill.onclick = () => {
@@ -316,7 +310,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			value: draft.aggregation ?? allowedAggs[0],
 			options: allowedAggs.map(a => ({ value: a, label: t(`agg_${a}` as I18nKey) })),
 			onChange: (v) => {
-				draft.aggregation = v as MetricAggregation;
+				draft.aggregation = v;
 				onRenderForm();
 				onRenderPreview();
 			},
@@ -330,7 +324,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			placeholder: t('wb_unit_placeholder'),
 			value: draft.unit ?? '',
 		});
-		unitIn.style.width = '100%';
+		unitIn.classList.add('bc-w-full');
 		unitIn.oninput = () => { draft.unit = unitIn.value.trim() || undefined; onSchedulePreview(); };
 	}
 
@@ -343,7 +337,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			placeholder: t('wb_formula_placeholder'),
 			value: draft.formulaExpr ?? '',
 		});
-		fIn.style.width = '100%';
+		fIn.classList.add('bc-w-full');
 		fIn.oninput = () => {
 			draft.formulaExpr = fIn.value;
 			onSyncSaveState();
@@ -353,7 +347,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 		const numVars = schema.filter(p => p.kind === 'note' && (p.type === 'number' || p.type === 'date'));
 		if (numVars.length) {
 			const chips = fSec.createDiv('bc-schema-chips');
-			chips.style.marginTop = '6px';
+			chips.classList.add('bc-s-67');
 			for (const nv of numVars.slice(0, 10)) {
 				const c = chips.createEl('button', { type: 'button', text: nv.key, cls: 'bc-span-chip' });
 				c.onclick = () => {
@@ -377,7 +371,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 					value: a,
 					label: t(`agg_${a}` as I18nKey),
 				})),
-				onChange: (v) => { draft.aggregation = v as MetricAggregation; onRenderPreview(); },
+				onChange: (v) => { draft.aggregation = v; onRenderPreview(); },
 			});
 
 			const uCol = row.createDiv();
@@ -388,7 +382,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				placeholder: t('wb_unit_placeholder'),
 				value: draft.unit ?? '',
 			});
-			uIn.style.width = '100%';
+			uIn.classList.add('bc-w-full');
 			uIn.oninput = () => { draft.unit = uIn.value.trim() || undefined; onSchedulePreview(); };
 		}
 	}
@@ -448,7 +442,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				placeholder: t('wb_target_ph'),
 				value: curTarget,
 			});
-			pIn.style.width = '100%';
+			pIn.classList.add('bc-w-full');
 			pIn.oninput = () => { draft.targetValue = pIn.value.trim() || 'true'; onSchedulePreview(); };
 		}
 	}
@@ -462,7 +456,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 			placeholder: t('wb_stages_ph'),
 			value: (draft.funnelStages ?? []).join(', '),
 		});
-		fIn.style.width = '100%';
+		fIn.classList.add('bc-w-full');
 		fIn.oninput = () => {
 			const list = fIn.value.split(',').map(s => s.trim()).filter(Boolean);
 			draft.funnelStages = list.length ? list : undefined;
@@ -745,13 +739,12 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 	if (rule) {
 		const spanSec = formCol.createDiv();
 		const sHead = spanSec.createDiv('bc-wb-span-head');
-		sHead.createSpan({ text: t('wb_span'), cls: 'bc-mono bc-wb-field-lbl' }).style.marginBottom = '0';
+		sHead.createSpan({ text: t('wb_span'), cls: 'bc-mono bc-wb-field-lbl' }).classList.add('bc-s-68');
 		const sRule = sHead.createSpan({
 			text: t('allowed_spans', { spans: rule.allowedSpans.join(' · ') }),
 			cls: 'bc-mono',
 		});
-		sRule.style.fontSize = '10.5px';
-		sRule.style.color = 'var(--bc-accent)';
+		sRule.classList.add('bc-s-69');
 
 		const spanRow = spanSec.createDiv('bc-wb-span-row');
 		for (const sp of rule.allowedSpans) {
@@ -762,7 +755,7 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 			});
 			btn.dataset.active = String(draft.span === sp);
 			btn.onclick = () => {
-				draft.span = sp as WidgetSpan;
+				draft.span = sp;
 				onRenderForm();
 				onRenderPreview();
 			};
@@ -832,9 +825,9 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 	if (supportsSummaryStrip(draft.type)) {
 		const sumRow = formCol.createDiv('bc-wb-toggle-row');
 		const sumLbl = sumRow.createDiv();
-		sumLbl.createDiv({ text: t('wb_show_summary') }).style.fontSize = '12px';
+		sumLbl.createDiv({ text: t('wb_show_summary') }).classList.add('bc-s-70');
 		const sumSub = sumLbl.createDiv({ text: t('wb_show_summary_desc'), cls: 'bc-mono' });
-		sumSub.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+		sumSub.classList.add('bc-s-19');
 		createEditorialToggle({
 			parent: sumRow,
 			checked: shouldShowSummary(draft),
@@ -918,7 +911,7 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 			placeholder: t('wb_goal_ph'),
 			value: draft.goalTarget ? String(draft.goalTarget) : '',
 		});
-		goalIn.style.width = '100%';
+		goalIn.classList.add('bc-w-full');
 		goalIn.oninput = () => {
 			const n = Number(goalIn.value);
 			draft.goalTarget = n > 0 ? n : undefined;
@@ -945,8 +938,8 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 		if (draft.type === 'metric') {
 			const cmpRow = formCol.createDiv('bc-wb-toggle-row');
 			const cmpLbl = cmpRow.createDiv();
-			cmpLbl.createDiv({ text: t('wb_compare_prev') }).style.fontSize = '12px';
-			cmpLbl.createDiv({ text: t('wb_compare_prev_desc'), cls: 'bc-mono' }).style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+			cmpLbl.createDiv({ text: t('wb_compare_prev') }).classList.add('bc-s-70');
+			cmpLbl.createDiv({ text: t('wb_compare_prev_desc'), cls: 'bc-mono' }).classList.add('bc-s-19');
 			createEditorialToggle({
 				parent: cmpRow,
 				checked: Boolean(draft.showComparison),
@@ -977,9 +970,9 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 
 		const trimRow = formCol.createDiv('bc-wb-toggle-row');
 		const trimLbl = trimRow.createDiv();
-		trimLbl.createDiv({ text: t('wb_trim_outliers') }).style.fontSize = '12px';
+		trimLbl.createDiv({ text: t('wb_trim_outliers') }).classList.add('bc-s-70');
 		const trimSub = trimLbl.createDiv({ text: t('wb_trim_outliers_desc'), cls: 'bc-mono' });
-		trimSub.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+		trimSub.classList.add('bc-s-19');
 		createEditorialToggle({
 			parent: trimRow,
 			checked: Boolean(draft.trimOutliers),

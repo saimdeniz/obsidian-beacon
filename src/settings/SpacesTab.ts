@@ -40,7 +40,7 @@ export function renderSpacesTab(params: SpacesTabParams): void {
 	const head = sec.createDiv('bc-settings-head');
 	const headLeft = head.createDiv('bc-settings-head-left');
 	const h2 = headLeft.createDiv({ text: t('set_spaces_heading'), cls: 'bc-display' });
-	h2.style.cssText = 'margin:0;font-size:21px;line-height:1.2;';
+	h2.classList.add('bc-s-1');
 	headLeft.createDiv({ text: t('set_spaces_sub'), cls: 'bc-settings-sub' });
 
 	const addBtn = head.createEl('button', {
@@ -48,9 +48,9 @@ export function renderSpacesTab(params: SpacesTabParams): void {
 		text: t('set_new_space'),
 		cls: 'bc-btn bc-btn-accent',
 	});
-	addBtn.style.cssText = 'height:30px;min-height:30px;';
+	addBtn.classList.add('bc-s-55');
 	addBtn.onclick = () => {
-		const studioRoot = (parent.closest('.beacon-root') as HTMLElement | null) ?? parent.ownerDocument.body;
+		const studioRoot = parent.closest<HTMLElement>('.beacon-root') ?? parent.ownerDocument.body;
 		openSpaceWizardModal({ studioRoot, app, settings, spaceIndex, onSelectSpace, rerender, onSave });
 	};
 
@@ -60,9 +60,9 @@ export function renderSpacesTab(params: SpacesTabParams): void {
 
 	if (!settings.spaces.length) {
 		const empty = listCol.createDiv({ text: t('set_no_spaces'), cls: 'bc-mono' });
-		empty.style.cssText = 'padding:16px;border:1px dashed var(--bc-border);color:var(--bc-ink-faint);font-size:12px;';
+		empty.classList.add('bc-s-56');
 		const hint = editorCard.createDiv({ text: t('set_select_space'), cls: 'bc-mono' });
-		hint.style.cssText = 'padding:32px 16px;text-align:center;color:var(--bc-ink-faint);font-size:12px;';
+		hint.classList.add('bc-s-57');
 		return;
 	}
 
@@ -76,15 +76,15 @@ export function renderSpacesTab(params: SpacesTabParams): void {
 		item.dataset.active = String(sp.id === activeSpace.id);
 
 		const left = item.createDiv();
-		left.style.minWidth = '0';
+		left.classList.add('bc-s-8');
 		const nameEl = left.createDiv({ text: sp.name });
-		nameEl.style.cssText = 'font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		nameEl.classList.add('bc-s-9');
 
 		const srcSummary = sp.source.mode === 'property'
 			? `${sp.source.propertyKey ?? ''}=${sp.source.propertyValue ?? ''}`
 			: (sp.source.value || '—');
 		const metaEl = left.createDiv({ text: `${sp.source.mode}: ${srcSummary}`, cls: 'bc-mono' });
-		metaEl.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;';
+		metaEl.classList.add('bc-s-10');
 
 		item.createSpan({ text: formatLocaleNumber(count), cls: 'bc-space-item-cnt' });
 		item.onclick = () => { onSelectSpace(sp.id); rerender(); };
@@ -127,11 +127,11 @@ function renderSpaceDetailCard(params: {
 	const matchedCount = baseRecords.length;
 	const noteProps = schema.filter(p => p.kind === 'note');
 	const dateProps = schema.filter(p => p.type === 'date');
-	const studioRoot = (editorCard.closest('.beacon-root') as HTMLElement | null) ?? editorCard.ownerDocument.body;
+	const studioRoot = editorCard.closest<HTMLElement>('.beacon-root') ?? editorCard.ownerDocument.body;
 
 	const mkSubLabel = (parent: HTMLElement, text: string) => {
 		const el = parent.createDiv({ text });
-		el.style.cssText = 'font-size:11.5px;color:var(--bc-ink-muted);margin-bottom:5px;';
+		el.classList.add('bc-s-62');
 		return el;
 	};
 
@@ -139,10 +139,10 @@ function renderSpaceDetailCard(params: {
 	const cardHead = editorCard.createDiv('bc-set-card-head bc-set-card-head-col');
 
 	const topRow = cardHead.createDiv();
-	topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
+	topRow.classList.add('bc-s-58');
 
 	const titleWrap = topRow.createDiv();
-	titleWrap.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1;min-width:200px;flex-wrap:wrap;';
+	titleWrap.classList.add('bc-s-59');
 
 	const nameInput = titleWrap.createEl('input', {
 		type: 'text',
@@ -150,11 +150,10 @@ function renderSpaceDetailCard(params: {
 		placeholder: t('set_space_name_ph'),
 		value: activeSpace.name,
 	});
-	nameInput.style.cssText = 'width:210px;max-width:100%;font-size:14px;font-weight:600;';
-	nameInput.addEventListener('change', async () => {
+	nameInput.classList.add('bc-s-60');
+	nameInput.addEventListener('change', () => {
 		activeSpace.name = nameInput.value.trim() || 'Space';
-		await onSave(true);
-		rerender();
+		void onSave(true).then(() => rerender());
 	});
 
 	const livePill = titleWrap.createSpan({
@@ -163,7 +162,7 @@ function renderSpaceDetailCard(params: {
 	});
 
 	const actionRow = topRow.createDiv();
-	actionRow.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;';
+	actionRow.classList.add('bc-s-61');
 
 	const cloneBtn = actionRow.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 	setButtonContent(cloneBtn, 'copy', t('set_clone_space'), 13);
@@ -179,7 +178,7 @@ function renderSpaceDetailCard(params: {
 	};
 
 	const delHost = actionRow.createDiv();
-	delHost.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+	delHost.classList.add('bc-s-49');
 
 	const renderDeleteIdle = () => {
 		delHost.empty();
@@ -195,7 +194,7 @@ function renderSpaceDetailCard(params: {
 			text: t('set_delete_confirm'),
 			cls: 'bc-btn bc-btn-danger bc-mono',
 		});
-		confirmBtn.style.cssText = 'border-color:var(--bc-danger);background-color:var(--bc-danger);color:#fff;';
+		confirmBtn.classList.add('bc-s-63');
 		confirmBtn.onclick = async () => {
 			settings.spaces = settings.spaces.filter(s => s.id !== activeSpace.id);
 			settings.overviewPins = settings.overviewPins.filter(p => p.spaceId !== activeSpace.id);
@@ -235,7 +234,7 @@ function renderSpaceDetailCard(params: {
 		btn.createSpan({ text: st.label });
 		if (st.count) {
 			const c = btn.createSpan({ text: st.count });
-			c.style.cssText = 'font-size:10px;opacity:0.72;';
+			c.classList.add('bc-s-64');
 		}
 		btn.onclick = () => {
 			onSelectSubTab(st.id);

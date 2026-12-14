@@ -134,7 +134,7 @@ export class DiaryPane {
 		subLeft.createEl('h1', { text: `${space.name} · ${t('nav_diary')}`, cls: 'bc-page-title' });
 
 		const pillHost = subLeft.createDiv();
-		pillHost.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+		pillHost.classList.add('bc-s-49');
 
 		if (!startKey && !endKey) {
 			const empty = wrap.createDiv('bc-empty-state');
@@ -185,7 +185,7 @@ export class DiaryPane {
 			value: this.sortMode,
 			options: sortOptions,
 			onChange: (val) => {
-				this.sortMode = val as DiarySortMode;
+				this.sortMode = val;
 				this.currentPage = 1;
 				renderBody();
 			},
@@ -198,7 +198,7 @@ export class DiaryPane {
 			placeholder: t('base_search'),
 			value: this.searchQuery,
 		});
-		searchInput.style.cssText = 'flex:1 1 130px;max-width:180px;min-width:96px;';
+		searchInput.classList.add('bc-s-202');
 		searchInput.addEventListener('input', () => {
 			this.searchQuery = searchInput.value;
 			this.currentPage = 1;
@@ -299,7 +299,7 @@ export class DiaryPane {
 				pill.createSpan({ text: label });
 				createIcon(pill, 'x', 12);
 				pill.dataset.signal = 'true';
-				pill.style.cssText = 'height:24px;min-height:24px;font-size:11px;';
+				pill.classList.add('bc-s-101');
 				pill.onclick = () => {
 					if (this.selectedMonth !== null) this.selectedMonth = null;
 					else this.selectedYear = 'all';
@@ -517,7 +517,7 @@ export class DiaryPane {
 			const forceStampEveryRow = this.sortMode === 'rating-desc' || this.sortMode === 'rating-asc';
 
 			const renderLedgerRange = (sourceEvents: typeof visibleEvents, startIdx: number, endIdx: number) => {
-				const frag = doc.createDocumentFragment();
+				const frag = createFragment();
 				for (let i = startIdx; i < endIdx; i++) {
 					const ev = sourceEvents[i];
 					const yr = ev.anchorDate.getUTCFullYear();
@@ -526,19 +526,19 @@ export class DiaryPane {
 					const isNewMonth = forceStampEveryRow || ym !== lastRenderedYm;
 					lastRenderedYm = ym;
 
-					const row = doc.createElement('div');
+					const row = createDiv();
 					row.className = `bc-diary-ledger-row ${!forceStampEveryRow && isNewMonth && i > 0 ? 'bc-diary-month-break' : ''}`;
 					row.style.gridTemplateColumns = ledgerGridTemplate;
 					row.onclick = () => this.cb.onOpenInspector(space, allOrdered, ev.rec.filePath);
 
 					// 1. Clickable MONTH / YEAR Archival Stamp
-					const monthCell = doc.createElement('div');
+					const monthCell = createDiv();
 					monthCell.className = 'bc-diary-month-cell';
 					if (isNewMonth) {
-						const stamp = doc.createElement('div');
+						const stamp = createDiv();
 						stamp.className = 'bc-diary-stamp';
 
-						const moBtn = doc.createElement('button');
+						const moBtn = createEl('button');
 						moBtn.type = 'button';
 						moBtn.className = 'bc-diary-stamp-mo';
 						moBtn.textContent = monthsShort[mo - 1].toUpperCase();
@@ -552,7 +552,7 @@ export class DiaryPane {
 							rebuildAll();
 						};
 
-						const yrBtn = doc.createElement('button');
+						const yrBtn = createEl('button');
 						yrBtn.type = 'button';
 						yrBtn.className = 'bc-diary-stamp-yr';
 						yrBtn.textContent = String(yr);
@@ -573,12 +573,12 @@ export class DiaryPane {
 					row.appendChild(monthCell);
 
 					// 2. DAY + Weekday
-					const dayCell = doc.createElement('div');
+					const dayCell = createDiv();
 					dayCell.className = 'bc-diary-day-cell';
-					const dayBig = doc.createElement('div');
+					const dayBig = createDiv();
 					dayBig.className = 'bc-diary-day-num';
 					dayBig.textContent = String(ev.anchorDate.getUTCDate()).padStart(2, '0');
-					const wk = doc.createElement('div');
+					const wk = createDiv();
 					wk.className = 'bc-diary-day-wk';
 					wk.textContent = daysShort[getIsoWeekdayIndex(ev.anchorDate)];
 					dayCell.appendChild(dayBig);
@@ -586,12 +586,12 @@ export class DiaryPane {
 					row.appendChild(dayCell);
 
 					// 3. ENTRY
-					const entryCell = doc.createElement('div');
+					const entryCell = createDiv();
 					entryCell.className = 'bc-diary-entry-cell';
 					if (coverKey) {
 						const src = spaceIndex.resolveImageSrc(ev.rec.fields[coverKey]);
 						if (src) {
-							const img = doc.createElement('img');
+							const img = createEl('img');
 							img.className = 'bc-diary-thumb';
 							img.src = src;
 							img.loading = 'lazy';
@@ -599,19 +599,19 @@ export class DiaryPane {
 							entryCell.appendChild(img);
 						}
 					}
-					const titleWrap = doc.createElement('div');
+					const titleWrap = createDiv();
 					titleWrap.className = 'bc-diary-title-wrap';
-					const ttl = doc.createElement('div');
+					const ttl = createDiv();
 					ttl.className = 'bc-diary-entry-title bc-display';
 					ttl.textContent = ev.rec.title;
 					ttl.title = ev.rec.title;
 					titleWrap.appendChild(ttl);
 					if (this.timelineMode === 'both') {
-						const badge = doc.createElement('span');
+						const badge = createSpan();
 						badge.className = ev.kind === 'start' ? 'bc-diary-kind-start' : 'bc-diary-kind-end';
-						badge.style.cssText = 'display:inline-flex;align-items:center;gap:3px;';
+						badge.classList.add('bc-s-203');
 						createIcon(badge, ev.kind === 'start' ? 'play' : 'check', 10);
-						const bTxt = doc.createElement('span');
+						const bTxt = createSpan();
 						bTxt.textContent = ev.kind === 'start' ? t('diary_started_badge') : t('diary_finished_badge');
 						badge.appendChild(bTxt);
 						titleWrap.appendChild(badge);
@@ -621,15 +621,15 @@ export class DiaryPane {
 
 					// 4. SPAN Column
 					if (hasSpanCol) {
-						const spanCell = doc.createElement('div');
+						const spanCell = createDiv();
 						spanCell.className = 'bc-diary-span-cell';
-						const sTxt = doc.createElement('span');
+						const sTxt = createSpan();
 						sTxt.className = 'bc-diary-span-text';
 						if (ev.start && ev.end) {
 							sTxt.textContent = `${fmtShort(ev.start)} → ${fmtShort(ev.end)}`;
 							spanCell.appendChild(sTxt);
 							if (ev.durationDays) {
-								const dur = doc.createElement('span');
+								const dur = createSpan();
 								dur.className = 'bc-diary-dur-pill';
 								dur.textContent = `${ev.durationDays}${t('unit_day_short')}`;
 								spanCell.appendChild(dur);
@@ -637,7 +637,7 @@ export class DiaryPane {
 						} else if (ev.start) {
 							sTxt.textContent = `${fmtShort(ev.start)} → …`;
 							spanCell.appendChild(sTxt);
-							const act = doc.createElement('span');
+							const act = createSpan();
 							act.className = 'bc-diary-dur-pill';
 							act.textContent = t('diary_day_n', { n: daysBetweenInclusive(ev.start, today) });
 							spanCell.appendChild(act);
@@ -650,7 +650,7 @@ export class DiaryPane {
 
 					// 5. Dynamic 5★ Rating Column
 					if (hasRatingCol) {
-						const rCell = doc.createElement('div');
+						const rCell = createDiv();
 						rCell.className = 'bc-diary-rating-cell';
 						appendStarRating(rCell, ev.ratingRaw, ratingScale, 12);
 						row.appendChild(rCell);
@@ -659,9 +659,9 @@ export class DiaryPane {
 					columns.forEach((col, cIdx) => appendDiaryTypedCell(row, col, ev.colRawValues[cIdx]));
 
 					// Open in Vault hover action
-					const actCell = doc.createElement('div');
+					const actCell = createDiv();
 					actCell.className = 'bc-diary-act-cell';
-					const openBtn = doc.createElement('button');
+					const openBtn = createEl('button');
 					openBtn.type = 'button';
 					openBtn.className = 'bc-diary-open-btn';
 					createIcon(openBtn, 'arrow-up-right', 13);

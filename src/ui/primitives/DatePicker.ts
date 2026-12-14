@@ -38,9 +38,7 @@ export function openEditorialDatePicker(params: {
 		const head = wrap.createDiv('bc-dp-head');
 		const prev = head.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-icon' });
 		createIcon(prev, 'chevron-left', 14);
-		prev.style.height = '24px';
-		prev.style.minHeight = '24px';
-		prev.style.width = '24px';
+		prev.classList.add('bc-s-128');
 		prev.onclick = () => {
 			if (viewMonth === 1) { viewMonth = 12; viewYear--; } else viewMonth--;
 			draw();
@@ -50,14 +48,11 @@ export function openEditorialDatePicker(params: {
 			text: `${tList('months_short')[viewMonth - 1]} ${viewYear}`,
 			cls: 'bc-mono',
 		});
-		lbl.style.fontSize = '12px';
-		lbl.style.color = 'var(--bc-ink)';
+		lbl.classList.add('bc-s-132');
 
 		const next = head.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-icon' });
 		createIcon(next, 'chevron-right', 14);
-		next.style.height = '24px';
-		next.style.minHeight = '24px';
-		next.style.width = '24px';
+		next.classList.add('bc-s-128');
 		next.onclick = () => {
 			if (viewMonth === 12) { viewMonth = 1; viewYear++; } else viewMonth++;
 			draw();
@@ -100,9 +95,7 @@ export function openEditorialDatePicker(params: {
 			text: t('cal_today'),
 			cls: 'bc-btn bc-mono',
 		});
-		todayBtn.style.height = '24px';
-		todayBtn.style.minHeight = '24px';
-		todayBtn.style.fontSize = '11px';
+		todayBtn.classList.add('bc-s-101');
 		todayBtn.onclick = () => {
 			pop.close();
 			onSelect(todayIso);
@@ -113,9 +106,7 @@ export function openEditorialDatePicker(params: {
 			text: t('dp_clear'),
 			cls: 'bc-btn bc-btn-ghost bc-mono',
 		});
-		clearBtn.style.height = '24px';
-		clearBtn.style.minHeight = '24px';
-		clearBtn.style.fontSize = '11px';
+		clearBtn.classList.add('bc-s-101');
 		clearBtn.onclick = () => {
 			pop.close();
 			onSelect('');

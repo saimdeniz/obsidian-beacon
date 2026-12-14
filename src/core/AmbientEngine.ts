@@ -113,9 +113,9 @@ export class AmbientEngine {
 	private sunRaySprite: HTMLCanvasElement | null = null;
 
 	constructor(private host: HTMLElement) {
-		this.doc = this.host.ownerDocument ?? document;
+		this.doc = this.host.ownerDocument ?? activeDocument;
 		this.win = this.doc.defaultView ?? window;
-		this.canvas = this.doc.createElement('canvas');
+		this.canvas = createEl('canvas');
 		this.canvas.className = 'bc-ambient-canvas';
 		this.canvas.setAttribute('aria-hidden', 'true');
 		this.host.prepend(this.canvas);
@@ -131,8 +131,6 @@ export class AmbientEngine {
 			};
 			if (typeof mql.addEventListener === 'function') {
 				mql.addEventListener('change', this.reducedMotionHandler);
-			} else if (typeof mql.addListener === 'function') {
-				mql.addListener(this.reducedMotionHandler);
 			}
 		}
 
@@ -187,8 +185,6 @@ export class AmbientEngine {
 		if (this.reducedMotionQuery && this.reducedMotionHandler) {
 			if (typeof this.reducedMotionQuery.removeEventListener === 'function') {
 				this.reducedMotionQuery.removeEventListener('change', this.reducedMotionHandler);
-			} else if (typeof this.reducedMotionQuery.removeListener === 'function') {
-				this.reducedMotionQuery.removeListener(this.reducedMotionHandler);
 			}
 		}
 		this.reducedMotionQuery = null;
@@ -260,7 +256,7 @@ export class AmbientEngine {
 
 	private ensureSnowflakeSprite(): HTMLCanvasElement {
 		if (this.snowflakeSprite) return this.snowflakeSprite;
-		const s = this.doc.createElement('canvas');
+		const s = createEl('canvas');
 		s.width = 32;
 		s.height = 32;
 		const c = s.getContext('2d');
@@ -294,7 +290,7 @@ export class AmbientEngine {
 
 	private ensureSnowBokehSprite(): HTMLCanvasElement {
 		if (this.snowBokehSprite) return this.snowBokehSprite;
-		const s = this.doc.createElement('canvas');
+		const s = createEl('canvas');
 		s.width = 32;
 		s.height = 32;
 		const c = s.getContext('2d');
@@ -312,7 +308,7 @@ export class AmbientEngine {
 	private ensureLeafSprites(): HTMLCanvasElement[] {
 		if (this.leafSprites.length) return this.leafSprites;
 		this.leafSprites = AUTUMN_COLORS.map(hex => {
-			const s = this.doc.createElement('canvas');
+			const s = createEl('canvas');
 			s.width = 36;
 			s.height = 36;
 			const c = s.getContext('2d');
@@ -351,7 +347,7 @@ export class AmbientEngine {
 
 	private ensureRainDropSprite(): HTMLCanvasElement {
 		if (this.rainDropSprite) return this.rainDropSprite;
-		const s = this.doc.createElement('canvas');
+		const s = createEl('canvas');
 		s.width = 8;
 		s.height = 64;
 		const c = s.getContext('2d');
@@ -374,7 +370,7 @@ export class AmbientEngine {
 	private ensureMoteSprites(): HTMLCanvasElement[] {
 		if (this.moteSprites.length) return this.moteSprites;
 		this.moteSprites = MOTE_COLORS.map(coreCol => {
-			const s = this.doc.createElement('canvas');
+			const s = createEl('canvas');
 			s.width = 48;
 			s.height = 48;
 			const c = s.getContext('2d');
@@ -393,7 +389,7 @@ export class AmbientEngine {
 
 	private ensureSunGlowSprite(): HTMLCanvasElement {
 		if (this.sunGlowSprite) return this.sunGlowSprite;
-		const s = this.doc.createElement('canvas');
+		const s = createEl('canvas');
 		s.width = 128;
 		s.height = 128;
 		const c = s.getContext('2d');
@@ -411,7 +407,7 @@ export class AmbientEngine {
 
 	private ensureSunRaySprite(): HTMLCanvasElement {
 		if (this.sunRaySprite) return this.sunRaySprite;
-		const s = this.doc.createElement('canvas');
+		const s = createEl('canvas');
 		s.width = 128;
 		s.height = 128;
 		const c = s.getContext('2d');

@@ -343,8 +343,7 @@
 }
 
 /* ── Calendar v3 (Locked Split, Animated 54px Rail, Focus Box, List/Agenda, DnD) ── */
-.bc-workspace:has(> .bc-pane-slot.bc-cal-slot[data-active="true"]),
-.bc-workspace:has(> .bc-pane-slot[data-active="true"] > .bc-cal-shell) {
+.bc-workspace[data-view="calendar"] {
 	width: 100%;
 	max-width: none;
 	overflow: hidden;
@@ -355,8 +354,7 @@
 	flex-direction: column;
 }
 
-.bc-pane-slot.bc-cal-slot,
-.bc-pane-slot:has(> .bc-cal-shell) {
+.bc-pane-slot.bc-cal-slot {
 	flex: 1;
 	width: 100%;
 	max-width: none;
@@ -971,9 +969,9 @@
 	gap: 10px;
 }
 
-.bc-today-band {
-	background: var(--bc-accent-soft) !important;
-	border-left: 3px solid var(--bc-accent) !important;
+.beacon-root.beacon-root .bc-today-band.bc-today-band {
+	background: var(--bc-accent-soft);
+	border-left: 3px solid var(--bc-accent);
 }
 
 .bc-today-band .bc-cal-day-big {
@@ -1131,10 +1129,10 @@
 	cursor: grabbing;
 }
 
-.bc-drop-target {
+.beacon-root.beacon-root .bc-drop-target.bc-drop-target {
 	outline: 2px dashed var(--bc-accent);
 	outline-offset: -2px;
-	background: var(--bc-accent-soft) !important;
+	background: var(--bc-accent-soft);
 	box-shadow: inset 0 0 0 1px var(--bc-accent);
 }
 
@@ -1230,22 +1228,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.bc-cal-sidebar,
-	.bc-mini-focus-box,
-	.bc-cal-shell .bc-poster-img,
-	.bc-cal-agenda-thumb img,
+	.beacon-root.beacon-root .bc-cal-sidebar,
+	.beacon-root.beacon-root .bc-mini-focus-box,
+	.beacon-root.beacon-root .bc-cal-shell .bc-poster-img,
+	.beacon-root.beacon-root .bc-cal-agenda-thumb img,
 	.beacon-root.beacon-root .bc-cal-shell button.bc-poster-card,
-	.bc-rail-week-fill {
-		transition: none !important;
+	.beacon-root.beacon-root .bc-rail-week-fill {
+		transition: none;
 	}
-	.bc-cal-stage.anim-prev,
-	.bc-cal-stage.anim-next,
-	.bc-cal-stage.anim-rise,
-	.bc-cal-stage.anim-prev .bc-cal-card-enter,
-	.bc-cal-stage.anim-next .bc-cal-card-enter,
-	.bc-cal-stage.anim-rise .bc-cal-card-enter,
-	.bc-day-pulse {
-		animation: none !important;
+	.beacon-root.beacon-root .bc-cal-stage.anim-prev,
+	.beacon-root.beacon-root .bc-cal-stage.anim-next,
+	.beacon-root.beacon-root .bc-cal-stage.anim-rise,
+	.beacon-root.beacon-root .bc-cal-stage.anim-prev .bc-cal-card-enter,
+	.beacon-root.beacon-root .bc-cal-stage.anim-next .bc-cal-card-enter,
+	.beacon-root.beacon-root .bc-cal-stage.anim-rise .bc-cal-card-enter,
+	.beacon-root.beacon-root .bc-day-pulse {
+		animation: none;
 	}
 }
 

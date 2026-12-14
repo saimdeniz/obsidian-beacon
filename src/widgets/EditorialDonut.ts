@@ -38,15 +38,16 @@ export function renderEditorialDonut(params: EditorialDonutParams): HTMLElement 
 	const { parent, entries, totalText } = params;
 	const defaultSub = params.totalSubLabel ?? t('stat_total');
 
+	const doc = parent.ownerDocument;
 	const wrap = parent.createDiv('bc-donut-wrap');
 	wrap.dataset.items = entries.length <= 2 ? String(entries.length) : (entries.length >= 6 ? 'many' : 'mid');
 	const ringBox = wrap.createDiv('bc-donut-ring-box');
 
-	const svg = document.createElementNS(SVG_NS, 'svg');
+	const svg = doc.createElementNS(SVG_NS, 'svg');
 	svg.setAttribute('class', 'bc-donut-svg');
 	svg.setAttribute('viewBox', `0 0 ${VIEW_SIZE} ${VIEW_SIZE}`);
 
-	const bgRing = document.createElementNS(SVG_NS, 'circle');
+	const bgRing = doc.createElementNS(SVG_NS, 'circle');
 	bgRing.setAttribute('cx', String(CENTER));
 	bgRing.setAttribute('cy', String(CENTER));
 	bgRing.setAttribute('r', String(RADIUS));
@@ -55,11 +56,11 @@ export function renderEditorialDonut(params: EditorialDonutParams): HTMLElement 
 	bgRing.setAttribute('stroke-width', String(STROKE_WIDTH));
 	svg.appendChild(bgRing);
 
-	const ringGroup = document.createElementNS(SVG_NS, 'g');
+	const ringGroup = doc.createElementNS(SVG_NS, 'g');
 	ringGroup.setAttribute('transform', `rotate(-90 ${CENTER} ${CENTER})`);
 	svg.appendChild(ringGroup);
 
-	const centerVal = document.createElementNS(SVG_NS, 'text');
+	const centerVal = doc.createElementNS(SVG_NS, 'text');
 	centerVal.setAttribute('class', 'bc-donut-center-val');
 	centerVal.setAttribute('x', String(CENTER));
 	centerVal.setAttribute('y', String(CENTER - 2));
@@ -67,7 +68,7 @@ export function renderEditorialDonut(params: EditorialDonutParams): HTMLElement 
 	centerVal.setAttribute('dominant-baseline', 'central');
 	svg.appendChild(centerVal);
 
-	const centerSub = document.createElementNS(SVG_NS, 'text');
+	const centerSub = doc.createElementNS(SVG_NS, 'text');
 	centerSub.setAttribute('class', 'bc-donut-center-sub');
 	centerSub.setAttribute('x', String(CENTER));
 	centerSub.setAttribute('y', String(CENTER + 17));
@@ -125,7 +126,7 @@ export function renderEditorialDonut(params: EditorialDonutParams): HTMLElement 
 		};
 
 		// SVG arc segment
-		const seg = document.createElementNS(SVG_NS, 'circle');
+		const seg = doc.createElementNS(SVG_NS, 'circle');
 		seg.setAttribute('class', 'bc-donut-seg');
 		seg.setAttribute('cx', String(CENTER));
 		seg.setAttribute('cy', String(CENTER));
@@ -147,7 +148,7 @@ export function renderEditorialDonut(params: EditorialDonutParams): HTMLElement 
 		// Legend row with top label/value + bottom proportional mini-bar
 		const row = legend.createDiv('bc-legend-row');
 		if (entry.onClick) row.onclick = entry.onClick;
-		else row.style.cursor = 'default';
+		else row.classList.add('bc-cursor-default');
 
 		const top = row.createDiv('bc-legend-top');
 		const left = top.createDiv('bc-legend-left');

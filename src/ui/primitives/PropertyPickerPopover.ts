@@ -66,7 +66,7 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 		attr: { 'aria-label': t('dp_clear') },
 	});
 	createIcon(clearBtn, 'x', 11);
-	clearBtn.style.display = 'none';
+	clearBtn.classList.add('bc-hidden');
 
 	const list = pop.createDiv('bc-prop-picker-list bc-scroll');
 	const rowControls = new Map<string, { row: HTMLElement; toggle: HTMLButtonElement }>();
@@ -116,8 +116,7 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 			const row = list.createDiv('bc-prop-picker-row');
 			const lblWrap = row.createDiv('bc-prop-picker-lbl');
 			const ico = createIcon(lblWrap, getPropertyTypeIcon({ type: item.type }), 13, 'bc-prop-type-ico');
-			ico.style.opacity = '0.6';
-			ico.style.flexShrink = '0';
+			ico.classList.add('bc-s-135');
 			lblWrap.createSpan({ text: label, cls: 'bc-mono bc-prop-picker-key', attr: { title: label } });
 			const toggle = createEditorialToggle({
 				parent: row,
@@ -126,8 +125,8 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 				onChange: (nextChecked) => {
 					const res = onToggle(item.key, nextChecked);
 					syncState();
-					if (res && typeof (res as Promise<void>).then === 'function') {
-						void (res as Promise<void>).then(() => {
+					if (res && typeof res.then === 'function') {
+						void res.then(() => {
 							if (pop.isConnected) syncState();
 						});
 					}
@@ -141,13 +140,13 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 	};
 
 	searchInput.addEventListener('input', () => {
-		clearBtn.style.display = searchInput.value ? '' : 'none';
+		clearBtn.classList.toggle('bc-hidden', !searchInput.value);
 		renderList(false);
 	});
 	clearBtn.onclick = (e) => {
 		e.stopPropagation();
 		searchInput.value = '';
-		clearBtn.style.display = 'none';
+		clearBtn.classList.add('bc-hidden');
 		renderList(false);
 		searchInput.focus({ preventScroll: true });
 	};

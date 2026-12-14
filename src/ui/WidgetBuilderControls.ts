@@ -101,18 +101,18 @@ export function renderNumberFormatSection(params: {
 	if (preset === 'custom') {
 		const cur = draft.numberFormat ?? numberFormatFromPreset('custom', effective);
 		const row = sec.createDiv('bc-field-grid-2');
-		row.style.marginTop = '8px';
+		row.classList.add('bc-s-82');
 
 		const divCol = row.createDiv();
 		const divLbl = divCol.createDiv({ text: t('fmt_divisor'), cls: 'bc-mono' });
-		divLbl.style.cssText = 'font-size:10px;color:var(--bc-ink-faint);margin-bottom:4px;';
+		divLbl.classList.add('bc-s-151');
 		const divIn = divCol.createEl('input', {
 			type: 'number',
 			cls: 'bc-input bc-mono',
 			placeholder: '60',
 			value: String(cur.divisor ?? 60),
 		});
-		divIn.style.width = '100%';
+		divIn.classList.add('bc-w-full');
 		divIn.oninput = () => {
 			const n = Number(divIn.value);
 			draft.numberFormat = { ...cur, mode: 'custom_scale', divisor: n && isFinite(n) ? n : 1 };
@@ -121,14 +121,14 @@ export function renderNumberFormatSection(params: {
 
 		const unitCol = row.createDiv();
 		const unitLbl = unitCol.createDiv({ text: t('wb_unit'), cls: 'bc-mono' });
-		unitLbl.style.cssText = 'font-size:10px;color:var(--bc-ink-faint);margin-bottom:4px;';
+		unitLbl.classList.add('bc-s-151');
 		const unitIn = unitCol.createEl('input', {
 			type: 'text',
 			cls: 'bc-input bc-mono',
 			placeholder: t('wb_unit_short_ph'),
 			value: cur.unit ?? '',
 		});
-		unitIn.style.width = '100%';
+		unitIn.classList.add('bc-w-full');
 		unitIn.oninput = () => {
 			draft.numberFormat = { ...cur, mode: 'custom_scale', unit: unitIn.value.trim() };
 			onChange();
@@ -137,9 +137,9 @@ export function renderNumberFormatSection(params: {
 
 	if (draft.field && draft.field !== '__schema__' && draft.field !== 'file.name') {
 		const row = sec.createDiv();
-		row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;';
+		row.classList.add('bc-s-152');
 		const lbl = row.createSpan({ text: t('fmt_apply_space', { field: draft.field }), cls: 'bc-mono' });
-		lbl.style.cssText = 'font-size:11px;color:var(--bc-ink-muted);';
+		lbl.classList.add('bc-s-3');
 		createEditorialToggle({
 			parent: row,
 			checked: applyToSpace,
@@ -251,17 +251,17 @@ export function renderCategoryToolsSection(params: {
 
 	// Anchored Searchable Multi-Select Checklist Trigger (like Records -> Properties)
 	const pickerRow = vfSec.createDiv();
-	pickerRow.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:8px;';
+	pickerRow.classList.add('bc-s-153');
 
 	const popWrap = pickerRow.createDiv('bc-dropdown');
-	popWrap.style.flex = '1';
+	popWrap.classList.add('bc-s-154');
 	const pickBtn = popWrap.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
-	pickBtn.style.cssText = 'width:100%;justify-content:space-between;color:var(--bc-ink);';
+	pickBtn.classList.add('bc-s-155');
 	const pickLbl = pickBtn.createSpan({
 		text: t('wb_val_select_btn', { count: activeList.length, total: fullDist.allEntries.length }),
 	});
-	pickLbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-	createIcon(pickBtn, 'chevron-down', 13).style.opacity = '0.6';
+	pickLbl.classList.add('bc-s-98');
+	createIcon(pickBtn, 'chevron-down', 13).classList.add('bc-s-156');
 
 	pickBtn.onclick = (ev) => {
 		ev.stopPropagation();
@@ -275,7 +275,7 @@ export function renderCategoryToolsSection(params: {
 			cls: 'bc-input',
 			placeholder: t('dir_search_ph'),
 		});
-		searchIn.style.width = '100%';
+		searchIn.classList.add('bc-w-full');
 		const list = sec.createDiv('bc-dropdown-list bc-scroll');
 
 		const drawChecklist = () => {
@@ -289,12 +289,12 @@ export function renderCategoryToolsSection(params: {
 				const checked = curSet.has(entry.label.toLowerCase());
 				const item = list.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
 				const left = item.createSpan();
-				left.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;';
+				left.classList.add('bc-s-157');
 				createEditorialCheckbox({ parent: left, checked });
 				const txt = left.createSpan({ text: entry.label });
-				txt.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+				txt.classList.add('bc-s-98');
 				const cnt = item.createSpan({ text: formatNumberCompact(entry.value, 0) });
-				cnt.style.cssText = 'opacity:0.55;font-size:11px;flex-shrink:0;';
+				cnt.classList.add('bc-s-141');
 
 				item.onclick = (e) => {
 					e.stopPropagation();
@@ -335,10 +335,10 @@ export function renderCategoryToolsSection(params: {
 		tray.empty();
 		const list = getActiveList();
 		if (!list.length) {
-			tray.style.display = 'none';
+			tray.classList.add('bc-hidden');
 			return;
 		}
-		tray.style.display = 'flex';
+		tray.classList.add('bc-s-158');
 		for (const label of list) {
 			const chip = tray.createEl('button', {
 				type: 'button',

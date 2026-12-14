@@ -109,15 +109,15 @@ export function renderDistributionWidget(ctx: WidgetRenderContext): number {
 		dist.entries.forEach((e, i) => {
 			const row = list.createDiv('bc-ranking-row');
 			if (onDrillFilter) row.onclick = () => onDrillFilter(config.field, e.label);
-			else row.style.cursor = 'default';
+			else row.classList.add('bc-cursor-default');
 			const top = row.createDiv('bc-ranking-top');
 			const lbl = top.createSpan({ text: e.label });
-			lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;';
+			lbl.classList.add('bc-s-231');
 			const val = top.createSpan({ text: `${formatNumberCompact(e.value, 1)} · ${e.percent}%`, cls: 'bc-mono' });
-			val.style.cssText = 'color:var(--bc-ink-muted);flex-shrink:0;';
+			val.classList.add('bc-s-229');
 
 			const track = row.createDiv('bc-bar-track');
-			track.style.marginTop = '0';
+			track.classList.add('bc-s-230');
 			const fill = track.createDiv('bc-bar-fill');
 			fill.style.width = `${Math.max(3, Math.round((e.value / max) * 100))}%`;
 			fill.style.background = `var(${SERIES_VARS[i % SERIES_VARS.length]})`;
@@ -145,7 +145,7 @@ export function renderDistributionWidget(ctx: WidgetRenderContext): number {
 		visible.forEach((e, i) => {
 			const col = bars.createDiv('bc-hist-col bc-vbar-col');
 			if (onDrillFilter) col.onclick = () => onDrillFilter(config.field, e.label);
-			else col.style.cursor = 'default';
+			else col.classList.add('bc-cursor-default');
 
 			const track = col.createDiv('bc-vbar-track');
 			const bar = track.createDiv('bc-hist-bar');
@@ -291,7 +291,7 @@ export function renderTreemapWidget(ctx: WidgetRenderContext): number {
 		tile.style.height = `${r.h}%`;
 		const isCompact = r.h <= 24;
 		if (isCompact) tile.classList.add('bc-treemap-tile-compact');
-		else if (r.w < 12) tile.style.padding = '4px 6px';
+		else if (r.w < 12) tile.classList.add('bc-pad-4-6');
 
 		const colorSlot = r.colorIdx % SERIES_VARS.length;
 		const cVar = SERIES_VARS[colorSlot];
@@ -427,17 +427,14 @@ export function renderHistogramWidget(ctx: WidgetRenderContext): number {
 			const col = bars.createDiv('bc-hist-col');
 			const clickFn = makeBucketClick(b);
 			if (clickFn) col.onclick = clickFn;
-			else col.style.cursor = 'default';
+			else col.classList.add('bc-cursor-default');
 			const track = col.createDiv('bc-vbar-track');
 			const bar = track.createDiv('bc-hist-bar');
 			bar.style.height = `${Math.max(4, Math.round((b.count / maxCount) * 100))}%`;
 			bar.style.background = intensityBarColor(b.count, maxCount);
 
 			const lbl = col.createSpan({ text: b.label, cls: 'bc-mono' });
-			lbl.style.fontSize = '11px';
-			lbl.style.color = 'var(--bc-ink-faint)';
-			lbl.style.whiteSpace = 'nowrap';
-			lbl.style.flexShrink = '0';
+			lbl.classList.add('bc-s-232');
 
 			const pct = totalCount > 0 ? Math.round((b.count / totalCount) * 100) : 0;
 			bindChartTooltip(col, {
@@ -491,24 +488,17 @@ export function renderCoverageWidget(ctx: WidgetRenderContext): number {
 		});
 
 		const top = item.createDiv();
-		top.style.display = 'flex';
-		top.style.justifyContent = 'space-between';
-		top.style.gap = '6px';
-		top.style.fontSize = '12px';
+		top.classList.add('bc-s-233');
 		top.addClass('bc-mono');
 
 		const kEl = top.createSpan({ text: e.key });
-		kEl.style.color = 'var(--bc-ink-muted)';
-		kEl.style.overflow = 'hidden';
-		kEl.style.textOverflow = 'ellipsis';
-		kEl.style.whiteSpace = 'nowrap';
+		kEl.classList.add('bc-s-234');
 
 		const pEl = top.createSpan({ text: `${e.percent}%` });
 		pEl.style.color = e.percent < 70 ? 'var(--bc-accent)' : 'var(--bc-ink)';
 
 		const track = item.createDiv('bc-bar-track');
-		track.style.marginTop = '0';
-		track.style.height = '5px';
+		track.classList.add('bc-s-235');
 		const fill = track.createDiv('bc-bar-fill');
 		const lvl = e.percent === 100 ? 4 : e.percent >= 80 ? 3 : e.percent >= 60 ? 2 : 1;
 		fill.style.width = `${e.percent}%`;

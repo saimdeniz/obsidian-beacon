@@ -29,7 +29,7 @@ export function renderBackupTab(params: BackupTabParams): void {
 	const head = sec.createDiv('bc-settings-head');
 	const headLeft = head.createDiv('bc-settings-head-left');
 	const h2 = headLeft.createDiv({ text: t('set_backup'), cls: 'bc-display' });
-	h2.style.cssText = 'margin:0;font-size:21px;line-height:1.2;';
+	h2.classList.add('bc-s-1');
 	headLeft.createDiv({ text: t('set_backup_sub'), cls: 'bc-settings-sub' });
 
 	const badge = head.createSpan({ cls: 'bc-set-pill bc-set-pill-green' });
@@ -90,10 +90,10 @@ export function renderBackupTab(params: BackupTabParams): void {
 
 	const fileBody = fileCard.createDiv('bc-set-card-body');
 	const fileDesc = fileBody.createDiv({ text: t('set_backup_file_body') });
-	fileDesc.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);line-height:1.5;';
+	fileDesc.classList.add('bc-s-16');
 
 	const fileBtns = fileBody.createDiv();
-	fileBtns.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+	fileBtns.classList.add('bc-s-17');
 
 	const dlBtn = fileBtns.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent bc-mono' });
 	setButtonContent(dlBtn, 'download', t('set_backup_download'), 13);
@@ -131,10 +131,10 @@ export function renderBackupTab(params: BackupTabParams): void {
 
 	const clipBody = clipCard.createDiv('bc-set-card-body');
 	const clipDesc = clipBody.createDiv({ text: t('set_backup_clip_body') });
-	clipDesc.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);line-height:1.5;';
+	clipDesc.classList.add('bc-s-16');
 
 	const clipBtns = clipBody.createDiv();
-	clipBtns.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+	clipBtns.classList.add('bc-s-17');
 
 	const expBtn = clipBtns.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 	setButtonContent(expBtn, 'copy', t('set_export_json'), 13);
@@ -157,9 +157,9 @@ export function renderBackupTab(params: BackupTabParams): void {
 	// Footer Safety Notice
 	const safety = sec.createDiv('bc-set-safety');
 	const safetyLeft = safety.createDiv();
-	safetyLeft.style.cssText = 'display:inline-flex;align-items:center;gap:8px;';
+	safetyLeft.classList.add('bc-s-18');
 	createIcon(safetyLeft, 'shield', 14);
 	safetyLeft.createSpan({ text: t('set_backup_safety') });
 	const metaRight = safety.createSpan({ text: t('bak_local_state_meta'), cls: 'bc-mono' });
-	metaRight.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);';
+	metaRight.classList.add('bc-s-19');
 }

@@ -37,26 +37,26 @@ export function renderHorizontalBars(parent: HTMLElement, items: ChartDatum[]): 
 	for (const it of items) {
 		const row = list.createDiv('bc-ranking-row');
 		if (it.onClick) row.onclick = it.onClick;
-		else row.style.cursor = 'default';
+		else row.classList.add('bc-cursor-default');
 
 		const top = row.createDiv('bc-ranking-top');
 		const left = top.createDiv();
-		left.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;';
+		left.classList.add('bc-s-110');
 
 		if (it.rankPrefix) {
 			const numEl = left.createSpan({ text: it.rankPrefix, cls: 'bc-mono' });
 			numEl.style.color = it.isPeak ? 'var(--bc-accent)' : 'var(--bc-ink-faint)';
-			numEl.style.flexShrink = '0';
+			numEl.classList.add('bc-s-107');
 		}
 
 		const lbl = left.createSpan({ text: it.label });
-		lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		lbl.classList.add('bc-s-98');
 
 		const val = top.createSpan({ text: it.valueText, cls: 'bc-mono' });
-		val.style.cssText = 'color:var(--bc-ink-muted);flex-shrink:0;';
+		val.classList.add('bc-s-229');
 
 		const track = row.createDiv('bc-bar-track');
-		track.style.marginTop = '0';
+		track.classList.add('bc-s-230');
 		const fill = track.createDiv('bc-bar-fill');
 		fill.style.width = `${Math.max(3, Math.round((Math.abs(it.value) / max) * 100))}%`;
 		fill.style.background = it.color;
@@ -81,7 +81,7 @@ export function renderVerticalBars(parent: HTMLElement, items: ChartDatum[]): vo
 	for (const it of items) {
 		const col = bars.createDiv('bc-hist-col bc-vbar-col');
 		if (it.onClick) col.onclick = it.onClick;
-		else col.style.cursor = 'default';
+		else col.classList.add('bc-cursor-default');
 
 		const track = col.createDiv('bc-vbar-track');
 		const bar = track.createDiv('bc-hist-bar');

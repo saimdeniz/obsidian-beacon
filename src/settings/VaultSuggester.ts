@@ -1,4 +1,5 @@
 import { TFile, TFolder, getAllTags, type App } from 'obsidian';
+import { safeStr } from '../core/utils';
 
 /** Scans vault metadata cleanly for Settings Note Source auto-suggestions. */
 export function getVaultFolders(app: App): string[] {
@@ -45,14 +46,14 @@ export function getVaultPropertyValues(app: App, propKey: string): string[] {
 	for (const file of app.vault.getMarkdownFiles()) {
 		const fm = app.metadataCache.getFileCache(file)?.frontmatter;
 		if (!fm || !(propKey in fm)) continue;
-		const raw = fm[propKey];
+		const raw: unknown = fm[propKey];
 		if (Array.isArray(raw)) {
 			for (const item of raw) {
-				const s = String(item ?? '').trim();
+				const s = safeStr(item).trim();
 				if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
 			}
 		} else if (raw !== null && raw !== undefined) {
-			const s = String(raw).trim();
+			const s = safeStr(raw).trim();
 			if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
 		}
 	}

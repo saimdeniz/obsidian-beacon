@@ -53,7 +53,7 @@ export function renderCalendarYearView(params: CalendarYearParams): void {
 		mBtn.onclick = () => onSelectMonth(m, 1);
 
 		const cnt = head.createSpan({ text: String(monthTotal), cls: 'bc-mono' });
-		cnt.style.fontSize = '11px';
+		cnt.classList.add('bc-s-167');
 		cnt.style.color = monthTotal > 0 ? 'var(--bc-accent)' : 'var(--bc-ink-faint)';
 		if (secondary && monthSecTotal > 0) {
 			const secCnt = head.createSpan({
@@ -61,7 +61,7 @@ export function renderCalendarYearView(params: CalendarYearParams): void {
 				cls: 'bc-cal-sec-tag',
 				attr: { title: `${secondary.fieldName}: ${monthSecTotal}` },
 			});
-			secCnt.style.marginLeft = '4px';
+			secCnt.classList.add('bc-s-168');
 		}
 
 		const wkRow = card.createDiv('bc-cal-mini-grid');
@@ -83,11 +83,9 @@ export function renderCalendarYearView(params: CalendarYearParams): void {
 			if (iso === todayIso) cell.dataset.today = 'true';
 			if (secCount > 0) {
 				cell.dataset.secondary = 'true';
-				cell.style.position = 'relative';
+				cell.classList.add('bc-s-169');
 				const dot = cell.createSpan({ cls: 'bc-cal-sec-dot' });
-				dot.style.position = 'absolute';
-				dot.style.top = '2px';
-				dot.style.right = '2px';
+				dot.classList.add('bc-s-170');
 			}
 			if (items.length > 0) {
 				const ratio = items.length / maxDay;

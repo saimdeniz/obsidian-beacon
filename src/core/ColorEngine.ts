@@ -19,7 +19,9 @@ export interface DerivedAccentPalette {
 export function hexToHsl(hex: string): HSL | null {
 	if (!hex || typeof hex !== 'string') return null;
 	const clean = hex.trim().replace(/^#/, '');
-	let r = 0, g = 0, b = 0;
+	let r: number;
+	let g: number;
+	let b: number;
 	if (clean.length === 3) {
 		r = parseInt(clean[0] + clean[0], 16);
 		g = parseInt(clean[1] + clean[1], 16);
@@ -194,14 +196,11 @@ export function applyStudioTheme(
 		const intensity = Math.max(0.1, Math.min(0.75, background.intensity ?? 0.35));
 		const cA = hexToRgba(background.colorA || '#3A231B', intensity);
 		const cB = hexToRgba(background.colorB || '#192938', intensity * 0.8);
-		let gradientCss = '';
-		if (background.style === 'diagonal') {
-			gradientCss = `linear-gradient(135deg, ${cA} 0%, ${cB} 100%)`;
-		} else if (background.style === 'radial') {
-			gradientCss = `radial-gradient(circle at 16% 12%, ${cA} 0%, transparent 56%), radial-gradient(circle at 84% 84%, ${cB} 0%, transparent 58%)`;
-		} else {
-			gradientCss = `radial-gradient(ellipse 85% 48% at 50% 0%, ${cA} 0%, transparent 72%), radial-gradient(ellipse 65% 45% at 85% 100%, ${cB} 0%, transparent 70%)`;
-		}
+		const gradientCss = background.style === 'diagonal'
+			? `linear-gradient(135deg, ${cA} 0%, ${cB} 100%)`
+			: background.style === 'radial'
+			? `radial-gradient(circle at 16% 12%, ${cA} 0%, transparent 56%), radial-gradient(circle at 84% 84%, ${cB} 0%, transparent 58%)`
+			: `radial-gradient(ellipse 85% 48% at 50% 0%, ${cA} 0%, transparent 72%), radial-gradient(ellipse 65% 45% at 85% 100%, ${cB} 0%, transparent 70%)`;
 		el.style.setProperty('--bc-canvas-bg', `${gradientCss}, var(--bc-bg)`);
 		const isDark = mode === 'dark';
 		// Subtle translucent studio cells, while overlays/drawers/popovers stay 100% opaque via --bc-panel-solid!

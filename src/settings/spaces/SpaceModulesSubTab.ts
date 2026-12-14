@@ -97,7 +97,7 @@ export function renderSpaceModulesSubTab(ctx: SpaceModulesSubTabContext): void {
 		});
 
 		const histRow2 = histBody.createDiv('bc-field-grid-2');
-		histRow2.style.alignItems = 'end';
+		histRow2.classList.add('bc-s-37');
 
 		// Searchable Ledger Columns Picker (up to 3) via shared openPropertyPickerPopover
 		const metaCol = histRow2.createDiv();
@@ -110,7 +110,7 @@ export function renderSpaceModulesSubTab(ctx: SpaceModulesSubTabContext): void {
 		);
 
 		const pickerBtn = metaCol.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
-		pickerBtn.style.cssText = 'width:100%;justify-content:space-between;height:32px;min-height:32px;';
+		pickerBtn.classList.add('bc-s-38');
 		const updatePickerLabel = () => {
 			const sel = activeSpace.features.diaryDisplayFields ?? [];
 			pickerBtn.empty();
@@ -119,7 +119,7 @@ export function renderSpaceModulesSubTab(ctx: SpaceModulesSubTabContext): void {
 			});
 			txt.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + (sel.length ? 'var(--bc-ink)' : 'var(--bc-ink-faint)');
 			const badge = pickerBtn.createSpan({ text: `${sel.length}/3 ▾`, cls: 'bc-set-pill' });
-			badge.style.cssText = 'padding:1px 6px;font-size:10px;flex-shrink:0;';
+			badge.classList.add('bc-s-41');
 		};
 		updatePickerLabel();
 
@@ -162,10 +162,9 @@ export function renderSpaceModulesSubTab(ctx: SpaceModulesSubTabContext): void {
 
 		// Show "In Progress" section toggle
 		const inProgBox = histRow2.createDiv('bc-set-row-box');
-		inProgBox.style.height = '32px';
-		inProgBox.style.padding = '0 10px';
+		inProgBox.classList.add('bc-s-39');
 		const ipLbl = inProgBox.createSpan({ text: t('set_diary_show_in_progress') });
-		ipLbl.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		ipLbl.classList.add('bc-s-40');
 		createEditorialToggle({
 			parent: inProgBox,
 			checked: activeSpace.features.diaryShowInProgress ?? true,
@@ -218,7 +217,7 @@ export function renderSpaceModulesSubTab(ctx: SpaceModulesSubTabContext): void {
 				placeholder: t('set_notes_heading_ph'),
 				value: activeSpace.features.notesHeading ?? 'Notes',
 			});
-			hInput.style.width = '100%';
+			hInput.classList.add('bc-w-full');
 			const commitHeading = async (val: string) => {
 				activeSpace.features.notesHeading = val.trim() || 'Notes';
 				await onSave(false);

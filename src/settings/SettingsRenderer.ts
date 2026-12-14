@@ -103,7 +103,7 @@ export class SettingsRenderer {
 		const { app, settings, spaceIndex, isEmbeddedInStudio, onSave } = this.cb;
 		if (!settings.background) settings.background = { ...DEFAULT_BACKGROUND };
 
-		const scroller = (container.closest('.bc-workspace') as HTMLElement | null) ?? container;
+		const scroller = container.closest<HTMLElement>('.bc-workspace') ?? container;
 		const prevScroll = scroller.scrollTop;
 		container.empty();
 
@@ -144,7 +144,7 @@ export class SettingsRenderer {
 		if (isEmbeddedInStudio && this.cb.onCloseSettings) {
 			const backBtn = tabBar.createEl('button', { type: 'button', cls: 'bc-btn' });
 			setButtonContent(backBtn, 'arrow-left', t('set_back'), 13);
-			backBtn.style.marginBottom = '6px';
+			backBtn.classList.add('bc-s-22');
 			backBtn.onclick = () => this.cb.onCloseSettings?.();
 		}
 

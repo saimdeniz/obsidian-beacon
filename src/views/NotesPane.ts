@@ -177,7 +177,7 @@ export class NotesPane {
 			value: this.sortMode,
 			options: sortOpts,
 			onChange: (v) => {
-				this.sortMode = v as NotesSortMode;
+				this.sortMode = v;
 				this.currentPage = 1;
 				renderFiltered();
 			},
@@ -190,7 +190,7 @@ export class NotesPane {
 			placeholder: t('notes_search_ph'),
 			value: this.searchQuery,
 		});
-		searchInput.style.cssText = 'flex:1 1 130px;max-width:180px;min-width:96px;';
+		searchInput.classList.add('bc-s-202');
 		searchInput.addEventListener('input', () => {
 			this.searchQuery = searchInput.value;
 			this.clearSearchTimer();
@@ -526,7 +526,7 @@ export class NotesPane {
 					onPageChange: (nextPage) => {
 						this.currentPage = nextPage;
 						renderFiltered();
-						const scrollRoot = wrap.closest('.bc-workspace') as HTMLElement | null;
+						const scrollRoot = wrap.closest<HTMLElement>('.bc-workspace');
 						if (scrollRoot) scrollRoot.scrollTop = 0;
 					},
 				});

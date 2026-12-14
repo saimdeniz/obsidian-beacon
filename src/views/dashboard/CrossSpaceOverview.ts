@@ -120,9 +120,9 @@ export function openOverviewDateSourcesPopover(params: {
 
 	const sec = pop.createDiv('bc-pop-section');
 	const title = sec.createDiv({ text: t('ov_date_sources') });
-	title.style.cssText = 'font-size:12.5px;font-weight:600;color:var(--bc-ink);';
+	title.classList.add('bc-s-172');
 	const desc = sec.createDiv({ text: t('ov_date_sources_desc') });
-	desc.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);line-height:1.4;margin-bottom:4px;';
+	desc.classList.add('bc-s-173');
 
 	for (let i = 0; i < settings.spaces.length; i++) {
 		const sp = settings.spaces[i];
@@ -132,14 +132,14 @@ export function openOverviewDateSourcesPopover(params: {
 		const currentVal = settings.statsOverview?.dateSourceBySpace?.[sp.id] ?? '';
 
 		const row = sec.createDiv();
-		row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;';
+		row.classList.add('bc-s-174');
 
 		const left = row.createDiv();
-		left.style.cssText = 'display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;';
+		left.classList.add('bc-s-175');
 		const dot = left.createSpan('bc-xmix-dot');
 		dot.style.background = `var(${SPACE_HUES[i % SPACE_HUES.length]})`;
 		const spLbl = left.createSpan({ text: sp.name });
-		spLbl.style.cssText = 'font-size:12px;color:var(--bc-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		spLbl.classList.add('bc-s-176');
 
 		const autoLabel = autoKey ? t('ov_date_auto', { field: autoKey }) : t('ov_date_auto_none');
 		const options = [

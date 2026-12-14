@@ -88,8 +88,7 @@ export function renderUnifiedHeatmapPanel(params: UnifiedHeatmapPanelParams): vo
 	monthsShort.forEach((m, idx) => {
 		const ms = monthsRow.createSpan({ text: m });
 		if (timeScope === 'month' && idx + 1 === targetMonth) {
-			ms.style.color = 'var(--bc-accent)';
-			ms.style.fontWeight = '700';
+			ms.classList.add('bc-s-184');
 		}
 	});
 
@@ -111,14 +110,13 @@ export function renderUnifiedHeatmapPanel(params: UnifiedHeatmapPanelParams): vo
 			const inYear = cur.getUTCFullYear() === targetYear;
 			const hCell = col.createDiv('bc-heat-cell');
 			if (!inYear) {
-				hCell.style.opacity = '0';
-				hCell.style.pointerEvents = 'none';
+				hCell.classList.add('bc-s-185');
 			} else {
 				const val = dailyTotals[iso] ?? 0;
 				hCell.style.background = `var(--bc-heat-${heatmapLevelFor(val, maxDaily)})`;
-				hCell.style.cursor = 'default';
+				hCell.classList.add('bc-s-109');
 				if (timeScope === 'month' && cur.getUTCMonth() + 1 !== targetMonth) {
-					hCell.style.opacity = '0.32';
+					hCell.classList.add('bc-s-186');
 				}
 				let sub: string | undefined;
 				if (val > 0 && dailyBySpace[iso]) {
@@ -141,7 +139,7 @@ export function renderUnifiedHeatmapPanel(params: UnifiedHeatmapPanelParams): vo
 	const foot = heatBody.createDiv('bc-heat-footer');
 	foot.createSpan({ text: t('heat_active_days', { days: activeDays, streak: longestStreak }) });
 	const heatLegend = foot.createDiv();
-	heatLegend.style.cssText = 'display:flex;align-items:center;gap:4px;flex-shrink:0;';
+	heatLegend.classList.add('bc-s-183');
 	heatLegend.createSpan({ text: t('heat_less') });
 	for (let lvl = 0; lvl <= 4; lvl++) {
 		const sw = heatLegend.createSpan();

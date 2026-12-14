@@ -1,6 +1,7 @@
 import { FuzzySuggestModal, type App, type FuzzyMatch } from 'obsidian';
 import type { BeaconSettings, SpaceConfig, StudioViewMode, VaultRecord } from '../types';
 import type { SpaceIndex } from '../core/SpaceIndex';
+import { safeStr } from '../core/utils';
 import { t } from '../i18n';
 
 const MAX_TOTAL_QUICK_SWITCHER_RECORDS = 1500;
@@ -106,8 +107,8 @@ export class BeaconQuickSwitcherModal extends FuzzySuggestModal<QuickJumpTarget>
 				if (totalAdded >= MAX_TOTAL_QUICK_SWITCHER_RECORDS) break;
 				const base = this.spaceIndex.getBaseRecords(sp);
 				const sorted = [...base].sort((a, b) => {
-					const ma = String(a.fileFields['file.mtime'] ?? '');
-					const mb = String(b.fileFields['file.mtime'] ?? '');
+					const ma = safeStr(a.fileFields['file.mtime']);
+					const mb = safeStr(b.fileFields['file.mtime']);
 					return mb.localeCompare(ma) || a.title.localeCompare(b.title);
 				});
 				this.recordsBySpace.set(sp.id, { space: sp, records: sorted });
@@ -135,14 +136,9 @@ export class BeaconQuickSwitcherModal extends FuzzySuggestModal<QuickJumpTarget>
 
 	renderSuggestion(match: FuzzyMatch<QuickJumpTarget>, el: HTMLElement): void {
 		const item = match.item;
-		el.style.display = 'flex';
-		el.style.alignItems = 'center';
-		el.style.justifyContent = 'space-between';
-		el.style.gap = '8px';
+		el.classList.add('bc-s-48');
 		const titleSpan = el.createSpan({ text: item.label });
-		titleSpan.style.overflow = 'hidden';
-		titleSpan.style.textOverflow = 'ellipsis';
-		titleSpan.style.whiteSpace = 'nowrap';
+		titleSpan.classList.add('bc-s-98');
 		if (item.badgeText && item.badgeCls) {
 			el.createSpan({ text: item.badgeText, cls: item.badgeCls });
 		}

@@ -46,8 +46,12 @@
 	transition: opacity 0.16s ease;
 }
 
-.bc-l30-bars:has(.bc-l30-col:not(:disabled):hover) .bc-l30-col:not(:hover) {
+.bc-l30-bars:hover .bc-l30-col {
 	opacity: 0.40;
+}
+
+.bc-l30-bars .bc-l30-col:hover {
+	opacity: 1;
 }
 
 .bc-l30-fill {
@@ -111,8 +115,12 @@
 	transition: opacity 0.16s ease;
 }
 
-.bc-score-chart:has(.bc-score-col:not(:disabled):hover) .bc-score-col:not(:hover) {
+.bc-score-chart:hover .bc-score-col {
 	opacity: 0.40;
+}
+
+.bc-score-chart .bc-score-col:hover {
+	opacity: 1;
 }
 
 .bc-score-val { font-size: 10px; color: var(--bc-ink-muted); min-height: 13px; }

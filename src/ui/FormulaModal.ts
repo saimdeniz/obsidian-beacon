@@ -34,47 +34,38 @@ export function openFormulaModal(params: {
 	});
 
 	const body = box.createDiv();
-	body.style.padding = '20px';
-	body.style.display = 'flex';
-	body.style.flexDirection = 'column';
-	body.style.gap = '14px';
+	body.classList.add('bc-s-42');
 
 	// Formula Name
 	const nameWrap = body.createDiv();
 	const nLbl = nameWrap.createDiv({ text: t('fm_name'), cls: 'bc-mono' });
-	nLbl.style.fontSize = '11px';
-	nLbl.style.textTransform = 'uppercase';
-	nLbl.style.color = 'var(--bc-ink-faint)';
-	nLbl.style.marginBottom = '5px';
+	nLbl.classList.add('bc-s-46');
 	const nameInput = nameWrap.createEl('input', {
 		type: 'text',
 		cls: 'bc-input bc-mono',
 		placeholder: t('fm_name_placeholder'),
 		value: initialName ?? '',
 	});
-	nameInput.style.width = '100%';
+	nameInput.classList.add('bc-w-full');
 
 	// Expression
 	const exprWrap = body.createDiv();
 	const eLbl = exprWrap.createDiv({ text: t('fm_expr'), cls: 'bc-mono' });
-	eLbl.style.fontSize = '11px';
-	eLbl.style.textTransform = 'uppercase';
-	eLbl.style.color = 'var(--bc-ink-faint)';
-	eLbl.style.marginBottom = '5px';
+	eLbl.classList.add('bc-s-46');
 	const exprInput = exprWrap.createEl('input', {
 		type: 'text',
 		cls: 'bc-input bc-mono',
 		placeholder: t('wb_formula_placeholder'),
 		value: initialExpr ?? '',
 	});
-	exprInput.style.width = '100%';
+	exprInput.classList.add('bc-w-full');
 
 	const funcsHint = exprWrap.createDiv({ text: t('fm_funcs_hint'), cls: 'bc-mono' });
-	funcsHint.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);margin-top:6px;line-height:1.4;';
+	funcsHint.classList.add('bc-s-81');
 
 	// Clickable variable chips from schema properties (numeric/date prioritized, then list/text for len/if)
 	const varChips = exprWrap.createDiv('bc-schema-chips');
-	varChips.style.marginTop = '8px';
+	varChips.classList.add('bc-s-82');
 	const usable = [
 		...schema.filter(p => p.kind === 'note' && (p.type === 'number' || p.type === 'date')),
 		...schema.filter(p => p.kind === 'note' && (p.type === 'list' || p.type === 'text')),
@@ -85,8 +76,7 @@ export function openFormulaModal(params: {
 			text: prop.key,
 			cls: 'bc-btn bc-mono',
 		});
-		chip.style.height = '24px';
-		chip.style.padding = '0 7px';
+		chip.classList.add('bc-s-84');
 		chip.onclick = () => {
 			const start = exprInput.selectionStart ?? exprInput.value.length;
 			const end = exprInput.selectionEnd ?? exprInput.value.length;
@@ -97,8 +87,7 @@ export function openFormulaModal(params: {
 	}
 
 	const statusEl = exprWrap.createDiv('bc-mono');
-	statusEl.style.fontSize = '11px';
-	statusEl.style.marginTop = '8px';
+	statusEl.classList.add('bc-s-83');
 
 	const updateStatus = () => {
 		const raw = exprInput.value.trim();
@@ -108,10 +97,10 @@ export function openFormulaModal(params: {
 		}
 		const check = FormulaEngine.validateSyntax(raw);
 		if (!check.valid) {
-			statusEl.style.color = 'var(--bc-danger)';
+			statusEl.classList.add('bc-s-85');
 			statusEl.setText(`× ${t('fm_invalid')}: ${check.error ?? ''}`);
 		} else {
-			statusEl.style.color = 'var(--bc-s4)';
+			statusEl.classList.add('bc-s-24');
 			const preview = sampleRecord ? FormulaEngine.evaluateSafe(raw, sampleRecord) : null;
 			statusEl.setText(preview !== null ? `✓ ${t('fm_valid')} · ${preview}` : `✓ ${t('fm_valid')}`);
 		}
@@ -122,11 +111,7 @@ export function openFormulaModal(params: {
 
 	// Footer actions
 	const foot = body.createDiv();
-	foot.style.display = 'flex';
-	foot.style.justifyContent = 'flex-end';
-	foot.style.gap = '8px';
-	foot.style.paddingTop = '12px';
-	foot.style.borderTop = '1px solid var(--bc-border)';
+	foot.classList.add('bc-s-51');
 
 	const cancelBtn = foot.createEl('button', { type: 'button', text: t('cancel'), cls: 'bc-btn' });
 	cancelBtn.onclick = close;

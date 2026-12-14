@@ -2,6 +2,7 @@ import type { PropertyDescriptor, SpaceConfig, VaultRecord } from '../../types';
 import { toFiniteNumber } from '../../core/DateUtils';
 import { FormulaEngine } from '../../core/FormulaEngine';
 import { formatScaledNumber, resolvePropertyFormat } from '../../core/NumberFormat';
+import { safeStr } from '../../core/utils';
 import { closePopoverForHost, createAnchoredPopover, createIcon } from '../primitives';
 import { t } from '../../i18n';
 
@@ -65,7 +66,7 @@ function formatReadoutValue(
 	if (typeof raw === 'boolean') {
 		return { display: raw ? '✓' : '—', rawSub: null };
 	}
-	return { display: String(raw), rawSub: null };
+	return { display: safeStr(raw), rawSub: null };
 }
 
 function collectReadoutCandidates(space: SpaceConfig, schema: PropertyDescriptor[], rec: VaultRecord): ReadoutCandidate[] {
@@ -135,7 +136,7 @@ export function renderInspectorReadoutsSection(params: InspectorReadoutsParams):
 	head.style.marginBottom = pinned.length > 0 ? '6px' : '0';
 
 	const titleEl = head.createSpan({ text: t('insp_pinned_readouts'), cls: 'bc-mono' });
-	titleEl.style.cssText = 'font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--bc-ink-faint);';
+	titleEl.classList.add('bc-s-117');
 
 	const pinBtn = head.createEl('button', {
 		type: 'button',
@@ -165,7 +166,7 @@ export function renderInspectorReadoutsSection(params: InspectorReadoutsParams):
 			cls: 'bc-input',
 			placeholder: t('prop_search_ph'),
 		});
-		searchInp.style.cssText = 'height:26px;min-height:26px;font-size:11.5px;margin-bottom:6px;';
+		searchInp.classList.add('bc-s-118');
 
 		const list = pop.createDiv('bc-insp-readout-pop-list bc-scroll');
 		let current = [...(space.inspectorPinnedReadouts ?? []).filter(Boolean)];

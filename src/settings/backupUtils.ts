@@ -14,15 +14,12 @@ import {
 	type CalendarLayoutMode,
 	type DashboardTabConfig,
 	type FilterGroup,
-	type HomeBlockConfig,
-	type HomeHeroMetric,
 	type IndexMetricConfig,
 	type NumberFormatConfig,
 	type OverviewBuiltinCardConfig,
 	type OverviewBuiltinId,
 	type PinnedLinkConfig,
 	type PosterDisplayConfig,
-	type ProfileBentoItem,
 	type ProfileConfig,
 	type SeasonTheme,
 	type SpaceConfig,
@@ -60,7 +57,7 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
 }
 
 function safeJsonParse(rawJson: string): unknown {
-	return JSON.parse(rawJson, (key, value) => {
+	return JSON.parse(rawJson, (key, value: unknown): unknown => {
 		if (FORBIDDEN_KEYS.has(key)) return undefined;
 		return value;
 	});
@@ -400,13 +397,13 @@ export function sanitizeImportedSettings(rawJson: string): BeaconSettings {
 		if (!isPlainObject(sp.source)) continue;
 
 		const homeHeroMetrics = Array.isArray(sp.homeHeroMetrics)
-			? (sp.homeHeroMetrics.filter(isPlainObject) as unknown as HomeHeroMetric[]).map(m =>
+			? sp.homeHeroMetrics.filter(isPlainObject).map(m =>
 					m.metric ? { ...m, metric: sanitizeWidgetFormula(m.metric) } : m,
 				)
 			: undefined;
 
 		const profileBentoItems = Array.isArray(sp.profileBentoItems)
-			? (sp.profileBentoItems.filter(isPlainObject) as unknown as ProfileBentoItem[]).map(m =>
+			? sp.profileBentoItems.filter(isPlainObject).map(m =>
 					m.metric ? { ...m, metric: sanitizeWidgetFormula(m.metric) } : m,
 				)
 			: undefined;
@@ -430,7 +427,7 @@ export function sanitizeImportedSettings(rawJson: string): BeaconSettings {
 			widgets: sanitizeWidgets(sp.widgets),
 			dashboardTabs: sanitizeDashboardTabs(sp.dashboardTabs),
 			activeDashboardTabId: typeof sp.activeDashboardTabId === 'string' ? sp.activeDashboardTabId : undefined,
-			baseViews: Array.isArray(sp.baseViews) ? sp.baseViews.filter(isPlainObject) as unknown as SpaceConfig['baseViews'] : [],
+			baseViews: Array.isArray(sp.baseViews) ? sp.baseViews.filter(isPlainObject) : [],
 			activeBaseViewId: typeof sp.activeBaseViewId === 'string' ? sp.activeBaseViewId : undefined,
 			calendarDateField: typeof sp.calendarDateField === 'string' ? sp.calendarDateField : undefined,
 			calendarShowCovers: typeof sp.calendarShowCovers === 'boolean' ? sp.calendarShowCovers : undefined,
@@ -444,7 +441,7 @@ export function sanitizeImportedSettings(rawJson: string): BeaconSettings {
 			homePinnedViewIds: sanitizeStringArray(sp.homePinnedViewIds),
 			homeShowYtd: typeof sp.homeShowYtd === 'boolean' ? sp.homeShowYtd : undefined,
 			homeBlocks: Array.isArray(sp.homeBlocks)
-				? (sp.homeBlocks.filter(isPlainObject) as unknown as HomeBlockConfig[])
+				? sp.homeBlocks.filter(isPlainObject)
 				: undefined,
 			homeHeroMetrics,
 			homeWidgets: Array.isArray(sp.homeWidgets) ? sanitizeWidgets(sp.homeWidgets) : undefined,

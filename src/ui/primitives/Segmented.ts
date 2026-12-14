@@ -12,7 +12,7 @@ export function createEditorialSegmented<T extends string>(params: {
 	options: SegmentedOption<T>[];
 	value: T;
 	fullWidth?: boolean;
-	onChange: (value: T) => void;
+	onChange: (value: T) => void | Promise<void>;
 }): HTMLElement {
 	const { parent, options, value, fullWidth = false, onChange } = params;
 	const wrap = parent.createDiv({
@@ -44,7 +44,7 @@ export function createEditorialSegmented<T extends string>(params: {
 			for (const b of buttons) {
 				b.el.dataset.active = String(b.val === current);
 			}
-			onChange(opt.value);
+			void onChange(opt.value);
 		});
 	}
 

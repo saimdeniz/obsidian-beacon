@@ -700,8 +700,7 @@ export class BeaconStudioView extends ItemView {
 		}
 		const { contentEl } = this;
 		contentEl.empty();
-		contentEl.style.padding = '0';
-		contentEl.style.overflow = 'hidden';
+		contentEl.classList.add('bc-s-159');
 
 		const settings = this.viewSettings;
 		this.containerEl.toggleClass('bc-hide-view-header', settings.hideViewHeader ?? true);
@@ -716,9 +715,9 @@ export class BeaconStudioView extends ItemView {
 		this.ambientEngine.update(amb.season, amb.animated !== false);
 
 		this.topbarHostEl = root.createDiv('bc-topbar-host');
-		this.topbarHostEl.style.flexShrink = '0';
+		this.topbarHostEl.classList.add('bc-s-107');
 		this.workspaceEl = root.createDiv('bc-workspace bc-scroll');
-		this.workspaceEl.style.overflowAnchor = 'none';
+		this.workspaceEl.classList.add('bc-s-160');
 		this.archiveBanner = new PersistentArchiveBanner(this.workspaceEl);
 		this.paneSlots.clear();
 	}
@@ -754,6 +753,7 @@ export class BeaconStudioView extends ItemView {
 		}
 		this.syncDashboardTab(activeSpace);
 		root.dataset.edit = String(this.editMode && viewSupportsEditMode(settings.activeView));
+		if (this.workspaceEl) this.workspaceEl.dataset.view = settings.activeView;
 
 		this.renderTopBar(activeSpace);
 		this.renderWorkspaceOnly(forceRerenderActive);

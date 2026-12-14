@@ -48,12 +48,12 @@ export function renderWidgetActionsMenuButton(params: {
 		if (closePopoverForHost(wrap, popKey)) return;
 		const pop = createAnchoredPopover({ host: wrap, key: popKey, align: 'right', width: '204px' });
 		const sec = pop.el.createDiv('bc-pop-section');
-		sec.style.gap = '2px';
+		sec.classList.add('bc-s-193');
 
 		// 1. Duplicate Widget in current tab
 		const dupBtn = sec.createEl('button', { type: 'button', cls: 'bc-dropdown-item' });
 		const dl = dupBtn.createSpan();
-		dl.style.cssText = 'display:inline-flex;align-items:center;gap:8px;';
+		dl.classList.add('bc-s-18');
 		createIcon(dl, 'copy', 13);
 		dl.createSpan({ text: t('wact_duplicate') });
 		dupBtn.onclick = async () => {
@@ -69,17 +69,17 @@ export function renderWidgetActionsMenuButton(params: {
 		if (otherTabs.length > 0) {
 			// 2. Copy to another Dashboard sub-tab
 			const copyDiv = sec.createDiv('bc-pop-divider');
-			copyDiv.style.cssText = 'margin-top:4px;padding-top:6px;display:flex;flex-direction:column;gap:2px;';
+			copyDiv.classList.add('bc-s-194');
 			const copyLbl = copyDiv.createDiv({ text: t('wact_copy_to'), cls: 'bc-mono' });
-			copyLbl.style.cssText = 'font-size:10px;text-transform:uppercase;color:var(--bc-ink-faint);padding:2px 8px;';
+			copyLbl.classList.add('bc-s-195');
 
 			for (const target of otherTabs) {
 				const cpBtn = copyDiv.createEl('button', { type: 'button', cls: 'bc-dropdown-item' });
 				const cl = cpBtn.createSpan();
-				cl.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-width:0;';
+				cl.classList.add('bc-s-196');
 				createIcon(cl, 'copy-plus', 13);
 				const nm = cl.createSpan({ text: target.name });
-				nm.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+				nm.classList.add('bc-s-98');
 				cpBtn.onclick = async () => {
 					target.widgets.push(cloneWidgetConfig(config, false));
 					pop.close();
@@ -89,17 +89,17 @@ export function renderWidgetActionsMenuButton(params: {
 
 			// 3. Move to another Dashboard sub-tab
 			const moveDiv = sec.createDiv('bc-pop-divider');
-			moveDiv.style.cssText = 'margin-top:4px;padding-top:6px;display:flex;flex-direction:column;gap:2px;';
+			moveDiv.classList.add('bc-s-194');
 			const moveLbl = moveDiv.createDiv({ text: t('wact_move_to'), cls: 'bc-mono' });
-			moveLbl.style.cssText = 'font-size:10px;text-transform:uppercase;color:var(--bc-ink-faint);padding:2px 8px;';
+			moveLbl.classList.add('bc-s-195');
 
 			for (const target of otherTabs) {
 				const mvBtn = moveDiv.createEl('button', { type: 'button', cls: 'bc-dropdown-item' });
 				const ml = mvBtn.createSpan();
-				ml.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-width:0;';
+				ml.classList.add('bc-s-196');
 				createIcon(ml, 'arrow-right', 13);
 				const nm = ml.createSpan({ text: target.name });
-				nm.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+				nm.classList.add('bc-s-98');
 				mvBtn.onclick = async () => {
 					ownerTab.widgets = ownerTab.widgets.filter(w => w.id !== config.id);
 					target.widgets.push(config);

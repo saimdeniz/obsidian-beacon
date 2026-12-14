@@ -1,13 +1,12 @@
 function triggerBlobDownload(blob: Blob, filename: string): void {
 	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = filename;
-	a.style.display = 'none';
-	document.body.appendChild(a);
+	const a = activeDocument.body.createEl('a', {
+		attr: { href: url, download: filename },
+	});
+	a.classList.add('bc-hidden');
 	a.click();
 	a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
+	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Triggers a formatted JSON file download via Blob. */
@@ -21,17 +20,18 @@ export function downloadJsonFile(filename: string, data: unknown): void {
 /** Opens a hidden file picker for `.json` files and resolves with the selected file's text, or `null` if cancelled. */
 export function pickJsonFileText(): Promise<string | null> {
 	return new Promise<string | null>((resolve) => {
-		const input = document.createElement('input');
-		input.type = 'file';
-		input.accept = '.json,application/json';
-		input.style.display = 'none';
+		const input = activeDocument.body.createEl('input', {
+			type: 'file',
+			attr: { accept: '.json,application/json' },
+		});
+		input.classList.add('bc-hidden');
 
 		let settled = false;
-		let focusTimer: ReturnType<typeof setTimeout> | null = null;
+		let focusTimer: number | null = null;
 
 		const cleanup = () => {
 			if (focusTimer !== null) {
-				clearTimeout(focusTimer);
+				window.clearTimeout(focusTimer);
 				focusTimer = null;
 			}
 			window.removeEventListener('focus', onWindowFocus);
@@ -47,8 +47,8 @@ export function pickJsonFileText(): Promise<string | null> {
 
 		const onWindowFocus = () => {
 			// Fallback for environments that do not dispatch `cancel` on `<input type="file">`
-			if (focusTimer !== null) clearTimeout(focusTimer);
-			focusTimer = setTimeout(() => {
+			if (focusTimer !== null) window.clearTimeout(focusTimer);
+			focusTimer = window.setTimeout(() => {
 				if (!settled && (!input.files || input.files.length === 0)) {
 					finish(null);
 				}
@@ -77,7 +77,6 @@ export function pickJsonFileText(): Promise<string | null> {
 		input.addEventListener('cancel', () => finish(null));
 		window.addEventListener('focus', onWindowFocus);
 
-		document.body.appendChild(input);
 		input.click();
 	});
 }

@@ -585,8 +585,8 @@
 	.bc-xact-plot {
 		padding-left: 24px;
 	}
-	.bc-xact-cols {
-		gap: 2px !important;
+	.beacon-root.beacon-root .bc-xact-cols.bc-xact-cols {
+		gap: 2px;
 	}
 	.bc-xact-stack {
 		min-width: 4px;
@@ -697,8 +697,7 @@
 	.bc-donut-wrap:not([data-items="1"]):not([data-items="2"]) .bc-donut-legend {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: 18px;
-		row-gap: 6px;
+		gap: 6px 18px;
 		align-content: center;
 	}
 }
@@ -723,13 +722,6 @@
 	min-width: 0;
 	cursor: pointer;
 	border-radius: var(--bc-radius);
-}
-
-.bc-legend-row:not(:has(.bc-legend-top)) {
-	flex-direction: row;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
 }
 
 .bc-legend-row:hover {
@@ -841,11 +833,11 @@
 	flex-shrink: 0;
 }
 
-.bc-treemap:has(.bc-treemap-tile:hover) .bc-treemap-tile:not(:hover) {
+.bc-treemap:hover .bc-treemap-tile {
 	opacity: 0.48;
 }
 
-.bc-treemap-tile:hover {
+.bc-treemap .bc-treemap-tile:hover {
 	opacity: 1;
 	filter: brightness(1.14);
 	border-color: var(--bc-ink);
@@ -910,12 +902,16 @@
 	transition: opacity 0.16s ease;
 }
 
-.bc-hist-bars:has(.bc-hist-col:hover) .bc-hist-col:not(:hover) {
+.bc-hist-bars:hover .bc-hist-col {
 	opacity: 0.40;
 }
 
-.bc-hist-col:hover .bc-hist-bar {
-	opacity: 1 !important;
+.bc-hist-bars .bc-hist-col:hover {
+	opacity: 1;
+}
+
+.beacon-root.beacon-root .bc-hist-col:hover .bc-hist-bar {
+	opacity: 1;
 	filter: brightness(1.14);
 	transform: translateY(-2px);
 }
@@ -1340,8 +1336,12 @@
 	padding-top: 6px;
 }
 
-.bc-act-bars:has(.bc-act-col:not(:disabled):hover) .bc-act-col:not(:hover) {
+.bc-act-bars:hover .bc-act-col {
 	opacity: 0.38;
+}
+
+.bc-act-bars .bc-act-col:hover {
+	opacity: 1;
 }
 
 .beacon-root.beacon-root button.bc-act-col {
@@ -1395,12 +1395,16 @@
 	transition: opacity 0.14s ease, filter 0.14s ease;
 }
 
-.bc-act-col:not(:disabled):hover .bc-act-seg {
-	opacity: 1 !important;
+.beacon-root.beacon-root .bc-act-col:not(:disabled):hover .bc-act-seg {
+	opacity: 1;
 }
 
-.bc-act-bar-stack:has(.bc-act-seg:hover) .bc-act-seg:not(:hover) {
-	opacity: 0.48 !important;
+.beacon-root.beacon-root .bc-act-bar-stack:hover .bc-act-seg {
+	opacity: 0.48;
+}
+
+.beacon-root.beacon-root .bc-act-bar-stack .bc-act-seg:hover {
+	opacity: 1;
 }
 
 .bc-act-xaxis {

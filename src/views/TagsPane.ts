@@ -186,7 +186,7 @@ export class TagsPane {
 			placeholder: t('tags_filter_ph'),
 			value: this.searchQuery,
 		});
-		searchInput.style.cssText = 'flex:1 1 130px;max-width:180px;min-width:96px;';
+		searchInput.classList.add('bc-s-202');
 
 		// 2. Min-Count Compact Dropdown (Min: All | 2+ | 5+ | 10+ | 20+)
 		createEditorialDropdown<MinCountFilter>({
@@ -223,7 +223,7 @@ export class TagsPane {
 			value: this.sortMode,
 			options: sortOptions,
 			onChange: (val) => {
-				this.sortMode = val as TagsSortMode;
+				this.sortMode = val;
 				this.currentPage = 1;
 				renderGrid();
 			},
@@ -399,7 +399,7 @@ export class TagsPane {
 		};
 
 		const scrollToTop = () => {
-			const scrollRoot = wrap.closest('.bc-workspace') as HTMLElement | null;
+			const scrollRoot = wrap.closest<HTMLElement>('.bc-workspace');
 			if (scrollRoot) scrollRoot.scrollTop = 0;
 		};
 
@@ -455,38 +455,38 @@ export class TagsPane {
 				`var(--bc-hue-${(idx % 6) + 1})`;
 
 			const createDenseTile = (item: AggregatedTag, idx: number): HTMLButtonElement => {
-				const tile = doc.createElement('button');
+				const tile = createEl('button');
 				tile.type = 'button';
 				tile.className = 'bc-tag-tile';
 				tile.onclick = () => drillTag(item);
 
-				const leftEl = doc.createElement('div');
+				const leftEl = createDiv();
 				leftEl.className = 'bc-tag-tile-left';
 
-				const nameEl = doc.createElement('span');
+				const nameEl = createSpan();
 				nameEl.className = 'bc-tag-name';
 				nameEl.textContent = item.label;
 				nameEl.title = item.label;
 				leftEl.appendChild(nameEl);
 				tile.appendChild(leftEl);
 
-				const rightEl = doc.createElement('div');
+				const rightEl = createDiv();
 				rightEl.className = 'bc-tag-tile-right';
 
 				if (item.avgRating !== null) {
-					const rEl = doc.createElement('span');
+					const rEl = createSpan();
 					rEl.className = 'bc-tag-rating bc-mono';
 					rEl.textContent = `★ ${formatLocaleNumber(item.avgRating, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 					rightEl.appendChild(rEl);
 				}
 
-				const cntEl = doc.createElement('span');
+				const cntEl = createSpan();
 				cntEl.className = 'bc-tag-count bc-mono';
 				cntEl.textContent = formatLocaleNumber(item.count);
 				rightEl.appendChild(cntEl);
 				tile.appendChild(rightEl);
 
-				const bar = doc.createElement('div');
+				const bar = createDiv();
 				bar.className = 'bc-tag-bar';
 				const pct = Math.max(4, Math.round((item.count / maxCount) * 100));
 				bar.style.width = `${pct}%`;
@@ -497,19 +497,19 @@ export class TagsPane {
 			};
 
 			const createVisualCard = (item: AggregatedTag): HTMLButtonElement => {
-				const card = doc.createElement('button');
+				const card = createEl('button');
 				card.type = 'button';
 				card.className = 'bc-tag-card';
 				card.onclick = () => drillTag(item);
 
-				const collage = doc.createElement('div');
+				const collage = createDiv();
 				const coverCount = item.covers.length;
 				collage.className = `bc-tag-collage${coverCount === 1 ? ' count-1' : coverCount === 2 ? ' count-2' : ''}`;
 				if (coverCount > 0) {
 					for (const cov of item.covers) {
-						const slot = doc.createElement('div');
+						const slot = createDiv();
 						slot.className = 'bc-tag-collage-slot';
-						const img = doc.createElement('img');
+						const img = createEl('img');
 						img.loading = 'lazy';
 						img.decoding = 'async';
 						img.alt = cov.title;
@@ -518,32 +518,32 @@ export class TagsPane {
 						collage.appendChild(slot);
 					}
 				} else {
-					const emptyCollage = doc.createElement('div');
+					const emptyCollage = createDiv();
 					emptyCollage.className = 'bc-tag-collage-empty';
 					createIcon(emptyCollage, 'layers', 22);
 					collage.appendChild(emptyCollage);
 				}
 				card.appendChild(collage);
 
-				const body = doc.createElement('div');
+				const body = createDiv();
 				body.className = 'bc-tag-card-body';
 
-				const topRow = doc.createElement('div');
+				const topRow = createDiv();
 				topRow.className = 'bc-tag-card-top';
-				const nameEl = doc.createElement('span');
+				const nameEl = createSpan();
 				nameEl.className = 'bc-tag-name';
 				nameEl.textContent = item.label;
 				nameEl.title = item.label;
 				topRow.appendChild(nameEl);
 				body.appendChild(topRow);
 
-				const metaRow = doc.createElement('div');
+				const metaRow = createDiv();
 				metaRow.className = 'bc-tag-card-meta';
-				const cntSpan = doc.createElement('span');
+				const cntSpan = createSpan();
 				cntSpan.textContent = t('results_count', { count: item.count });
 				metaRow.appendChild(cntSpan);
 				if (item.avgRating !== null) {
-					const rSpan = doc.createElement('span');
+					const rSpan = createSpan();
 					rSpan.className = 'bc-tag-rating bc-mono';
 					rSpan.textContent = `★ ${formatLocaleNumber(item.avgRating, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 					metaRow.appendChild(rSpan);
@@ -559,7 +559,7 @@ export class TagsPane {
 			const gridEl = gridHost.createDiv(viewMode === 'dense' ? 'bc-tags-dense-grid' : 'bc-tags-cards-grid');
 
 			const appendSlice = (start: number, end: number) => {
-				const frag = doc.createDocumentFragment();
+				const frag = createFragment();
 				for (let i = start; i < end; i++) {
 					frag.appendChild(viewMode === 'dense' ? createDenseTile(filtered[i], i) : createVisualCard(filtered[i]));
 				}

@@ -212,8 +212,8 @@ export function inferWizardRoles(
 		if (nums.length >= 4 && distinct < 2) continue;
 		if (distinct <= 2 && min === 0 && max === 1) continue;
 
-		let scale = 10;
-		let tierBonus = 0;
+		let scale: number;
+		let tierBonus: number;
 		if (max <= 5) {
 			scale = 5;
 			tierBonus = 30;
@@ -283,11 +283,11 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 		ariaLabel: t('set_wizard_title'),
 		headerExtra: (head) => {
 			const headLeft = head.createDiv();
-			headLeft.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
-			headLeft.createDiv({ text: t('set_wizard_title'), cls: 'bc-display' }).style.fontSize = '16px';
+			headLeft.classList.add('bc-s-43');
+			headLeft.createDiv({ text: t('set_wizard_title'), cls: 'bc-display' }).classList.add('bc-s-44');
 
 			const stepsBar = headLeft.createDiv();
-			stepsBar.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+			stepsBar.classList.add('bc-s-45');
 			step1Chip = stepsBar.createSpan({ text: t('set_wizard_step1'), cls: 'bc-span-chip' });
 			step1Chip.dataset.active = 'true';
 			step2Chip = stepsBar.createSpan({ text: t('set_wizard_step2'), cls: 'bc-span-chip' });
@@ -300,7 +300,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 	const { box, close } = modal;
 
 	const body = box.createDiv();
-	body.style.cssText = 'padding:20px;display:flex;flex-direction:column;gap:14px;';
+	body.classList.add('bc-s-42');
 	const defaultSpaceName = () => t('set_space_default_name', { n: settings.spaces.length + 1 });
 	let draftName = defaultSpaceName();
 	let draftMode: SpaceSourceMode = 'folder';
@@ -342,7 +342,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 
 	const mkLbl = (parent: HTMLElement, text: string) => {
 		const el = parent.createDiv({ text, cls: 'bc-mono' });
-		el.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);margin-bottom:5px;';
+		el.classList.add('bc-s-46');
 		return el;
 	};
 
@@ -362,14 +362,14 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 				placeholder: t('set_space_name_ph'),
 				value: draftName,
 			});
-			nameInput.style.width = '100%';
+			nameInput.classList.add('bc-w-full');
 			nameInput.addEventListener('input', () => { draftName = nameInput.value; });
 
 			// Source mode
 			const srcWrap = body.createDiv();
 			mkLbl(srcWrap, t('set_source'));
 			const srcRow = srcWrap.createDiv();
-			srcRow.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+			srcRow.classList.add('bc-s-47');
 
 			createEditorialSegmented<SpaceSourceMode>({
 				parent: srcRow,
@@ -386,12 +386,12 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 			});
 
 			const previewRow = body.createDiv('bc-settings-banner');
-			previewRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+			previewRow.classList.add('bc-s-48');
 			const previewLeft = previewRow.createDiv();
-			previewLeft.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+			previewLeft.classList.add('bc-s-49');
 			createIcon(previewLeft, 'layers', 14);
 			const matchText = previewLeft.createSpan({ cls: 'bc-mono' });
-			matchText.style.color = 'var(--bc-accent)';
+			matchText.classList.add('bc-s-50');
 
 			const computeLiveCount = () => {
 				if (!matchText.isConnected) return;
@@ -420,7 +420,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 					placeholder: t('set_source_prop_key_ph'),
 					value: draftPropKey,
 				});
-				pkIn.style.width = '100%';
+				pkIn.classList.add('bc-w-full');
 				pkIn.addEventListener('input', () => {
 					draftPropKey = pkIn.value;
 					updateLiveCount();
@@ -442,7 +442,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 					placeholder: t('set_source_prop_val_ph'),
 					value: draftPropVal,
 				});
-				pvIn.style.width = '100%';
+				pvIn.classList.add('bc-w-full');
 				pvIn.addEventListener('input', () => {
 					draftPropVal = pvIn.value;
 					updateLiveCount();
@@ -463,7 +463,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 					placeholder: draftMode === 'folder' ? t('set_source_folder_ph') : t('set_source_tag_ph'),
 					value: draftValue,
 				});
-				valIn.style.width = '100%';
+				valIn.classList.add('bc-w-full');
 				valIn.addEventListener('input', () => {
 					draftValue = valIn.value;
 					updateLiveCount();
@@ -483,7 +483,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 			updateLiveCount(true);
 
 			const foot = body.createDiv();
-			foot.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--bc-border);';
+			foot.classList.add('bc-s-51');
 			const cancelBtn = foot.createEl('button', { type: 'button', text: t('cancel'), cls: 'bc-btn' });
 			cancelBtn.onclick = close;
 			const nextBtn = foot.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent' });
@@ -507,13 +507,13 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 			const numProps = noteProps.filter(p => p.type === 'number');
 
 			const summaryBar = body.createDiv('bc-settings-banner');
-			summaryBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-			summaryBar.createSpan({ text: draftName.trim() || defaultSpaceName() }).style.color = 'var(--bc-ink)';
+			summaryBar.classList.add('bc-s-48');
+			summaryBar.createSpan({ text: draftName.trim() || defaultSpaceName() }).classList.add('bc-s-52');
 			const cntSpan = summaryBar.createSpan({
 				text: t('set_live_count', { notes: records.length, props: noteProps.length }),
 				cls: 'bc-mono',
 			});
-			cntSpan.style.color = 'var(--bc-accent)';
+			cntSpan.classList.add('bc-s-50');
 
 			const grid1 = body.createDiv('bc-field-grid-2');
 
@@ -586,7 +586,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 			});
 
 			const foot = body.createDiv();
-			foot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--bc-border);';
+			foot.classList.add('bc-s-53');
 			const backBtn = foot.createEl('button', { type: 'button', cls: 'bc-btn' });
 			setButtonContent(backBtn, 'arrow-left', t('inspector_prev'), 13);
 			backBtn.onclick = () => {
@@ -595,7 +595,7 @@ export function openSpaceWizardModal(params: SpaceWizardModalParams): void {
 			};
 
 			const footRight = foot.createDiv();
-			footRight.style.cssText = 'display:inline-flex;gap:8px;';
+			footRight.classList.add('bc-s-54');
 			const cancelBtn = footRight.createEl('button', { type: 'button', text: t('cancel'), cls: 'bc-btn' });
 			cancelBtn.onclick = close;
 

@@ -27,8 +27,7 @@ export function renderWeekdayWidget(ctx: WidgetRenderContext): number {
 			text: config.stackByField ? `${t('stat_peak')}: ${data.peakLabel}` : `${t('stat_total')}: ${data.total}`,
 			cls: 'bc-mono',
 		});
-		hint.style.fontSize = '11px';
-		hint.style.color = 'var(--bc-ink-faint)';
+		hint.classList.add('bc-s-74');
 
 		const stackBtn = tools.createEl('button', {
 			type: 'button',
@@ -108,19 +107,15 @@ export function renderWeekdayWidget(ctx: WidgetRenderContext): number {
 			const total = data.totals[i];
 
 			const stackWrap = col.createDiv();
-			stackWrap.style.width = '100%';
-			stackWrap.style.flex = '1';
-			stackWrap.style.display = 'flex';
-			stackWrap.style.flexDirection = 'column';
-			stackWrap.style.justifyContent = 'flex-end';
+			stackWrap.classList.add('bc-s-238');
 
 			if (data.stacks.length > 0) {
-				col.style.cursor = 'default';
+				col.classList.add('bc-cursor-default');
 				data.stacks.forEach((st, sIdx) => {
 					const sv = st.values[i] ?? 0;
 					if (sv <= 0) return;
 					const seg = stackWrap.createDiv('bc-wk-seg');
-					seg.style.width = '100%';
+					seg.classList.add('bc-w-full');
 					seg.style.height = `${Math.max(4, Math.round((sv / max) * 100))}%`;
 					seg.style.background = `var(${STACK_VARS[sIdx % STACK_VARS.length]})`;
 					seg.style.cursor = canDrill ? 'pointer' : 'default';
@@ -164,8 +159,7 @@ export function renderWeekdayWidget(ctx: WidgetRenderContext): number {
 			}
 
 			const textEl = col.createSpan({ text: lbl.slice(0, 2), cls: 'bc-mono' });
-			textEl.style.fontSize = '11px';
-			textEl.style.color = 'var(--bc-ink-faint)';
+			textEl.classList.add('bc-s-74');
 		});
 	}
 

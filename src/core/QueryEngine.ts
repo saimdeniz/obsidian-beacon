@@ -1,3 +1,4 @@
+import { safeStr } from './utils';
 import type {
 	FilterGroup,
 	FilterRule,
@@ -145,7 +146,7 @@ function compareSortKeys(ka: SortKey, kb: SortKey): number {
 }
 
 function matchEquality(val: unknown, targetLower: string, targetIso: string | null): boolean {
-	if (String(val ?? '').trim().toLowerCase() === targetLower) return true;
+	if (safeStr(val).trim().toLowerCase() === targetLower) return true;
 	if (targetIso !== null) {
 		const d = extractDate(val);
 		if (d && formatDateUTC(d) === targetIso) return true;
@@ -171,7 +172,7 @@ export function getRecordSearchHaystack(record: VaultRecord): string {
 				if (v !== null && v !== undefined) parts.push(String(v));
 			}
 		} else if (val !== null && val !== undefined) {
-			parts.push(String(val));
+			parts.push(safeStr(val));
 		}
 	}
 	cached = parts.join('\n').toLowerCase();
@@ -349,7 +350,7 @@ export class QueryEngine {
 					}
 					return false;
 				}
-				return String(raw ?? '').toLowerCase().includes(rule.targetLower);
+				return safeStr(raw).toLowerCase().includes(rule.targetLower);
 			}
 			case 'not_contains': {
 				if (!rule.targetLower) return true;
@@ -359,7 +360,7 @@ export class QueryEngine {
 					}
 					return true;
 				}
-				return !String(raw ?? '').toLowerCase().includes(rule.targetLower);
+				return !safeStr(raw).toLowerCase().includes(rule.targetLower);
 			}
 			case 'gt':
 			case 'gte':

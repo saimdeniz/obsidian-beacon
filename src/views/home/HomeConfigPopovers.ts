@@ -2,7 +2,6 @@ import type {
 	BlockWidth,
 	HomeBlockConfig,
 	HomeShelfFilterOp,
-	HomeShelfRuleMode,
 	PropertyDescriptor,
 	SpaceConfig,
 	VaultRecord,
@@ -36,7 +35,7 @@ export function openSpaceBlockConfigurePopover(params: {
 	if (closePopoverForHost(anchor)) return;
 	const { el: pop } = createAnchoredPopover({ host: anchor, align: 'right', width: '280px' });
 	const pad = pop.createDiv();
-	pad.style.cssText = 'padding:12px;display:flex;flex-direction:column;gap:10px;';
+	pad.classList.add('bc-s-205');
 
 	const commitLive = () => {
 		onRefreshBlock();
@@ -51,7 +50,7 @@ export function openSpaceBlockConfigurePopover(params: {
 		placeholder: t('edit_shelf_title'),
 		value: block.title ?? '',
 	});
-	ttlInput.style.width = '100%';
+	ttlInput.classList.add('bc-w-full');
 	ttlInput.addEventListener('input', () => {
 		block.title = ttlInput.value.trim() || undefined;
 		onRefreshBlock();
@@ -72,7 +71,7 @@ export function openSpaceBlockConfigurePopover(params: {
 	});
 
 	const dynamicHost = pad.createDiv();
-	dynamicHost.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+	dynamicHost.classList.add('bc-s-206');
 
 	const isUniversalShelf = block.type === 'custom_shelf' || block.type === 'in_progress' || block.type === 'upcoming' || block.type === 'recent' || block.type === 'on_this_day';
 
@@ -96,7 +95,7 @@ export function openSpaceBlockConfigurePopover(params: {
 					{ value: 'all',              label: t('edit_rule_all') },
 				],
 				onChange: (nextMode) => {
-					const m = nextMode as HomeShelfRuleMode;
+					const m = nextMode;
 					block.ruleMode = m;
 					if (m === 'property_match' && !block.filterProp) {
 						const propOpts = schema.filter(p => p.kind === 'note' && (p.type === 'boolean' || p.type === 'text' || p.type === 'list' || p.type === 'number'));
@@ -201,7 +200,7 @@ export function openSpaceBlockConfigurePopover(params: {
 							{ value: 'not_empty', label: t('op_not_empty') },
 						],
 						onChange: (op) => {
-							block.filterOp = op as HomeShelfFilterOp;
+							block.filterOp = op;
 							renderDynamicFields();
 							commitLive();
 						},
@@ -254,7 +253,7 @@ export function openSpaceBlockConfigurePopover(params: {
 								placeholder: t('edit_shelf_prop_val'),
 								value: block.filterVal ?? '',
 							});
-							valInp.style.width = '100%';
+							valInp.classList.add('bc-w-full');
 							valInp.addEventListener('input', () => {
 								block.filterVal = valInp.value.trim();
 								onRefreshBlock();

@@ -373,10 +373,10 @@ function renderDayEntries(
 			chip.style.setProperty('--stagger', String(Math.min(stagger.idx++, 18)));
 			if (isOverview) {
 				const tag = chip.createSpan({ text: sp.name.slice(0, 3).toUpperCase(), cls: 'bc-mono' });
-				tag.style.cssText = 'font-size:9px;color:var(--bc-accent);flex-shrink:0;';
+				tag.classList.add('bc-s-163');
 			}
 			const ttl = chip.createSpan({ text: r.title });
-			ttl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+			ttl.classList.add('bc-s-98');
 			if (isSecondary && isWeek) {
 				chip.createSpan({ text: secondaryName, cls: 'bc-cal-sec-tag' });
 			}

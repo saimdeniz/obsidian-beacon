@@ -3,7 +3,6 @@ import type {
 	BeaconSettings,
 	GradientStyle,
 	ListPaginationMode,
-	LocaleCode,
 	SeasonTheme,
 	ThemeMode,
 } from '../types';
@@ -43,7 +42,7 @@ export function renderAppearanceTab(params: AppearanceTabParams): void {
 	const head = sec.createDiv('bc-settings-head');
 	const headLeft = head.createDiv('bc-settings-head-left');
 	const h2 = headLeft.createDiv({ text: t('set_appearance'), cls: 'bc-display' });
-	h2.style.cssText = 'margin:0;font-size:21px;line-height:1.2;';
+	h2.classList.add('bc-s-1');
 	headLeft.createDiv({ text: t('set_appearance_sub'), cls: 'bc-settings-sub' });
 
 	// ── Card 1: Interface & Navigation ──────────────────────────────────────
@@ -84,7 +83,7 @@ export function renderAppearanceTab(params: AppearanceTabParams): void {
 		value: settings.locale,
 		options: AVAILABLE_LOCALES.map(loc => ({ value: loc.code, label: loc.nativeName, meta: loc.code })),
 		onChange: async (code) => {
-			settings.locale = code as LocaleCode;
+			settings.locale = code;
 			setLocale(settings.locale);
 			await onSave(true);
 			rerender();
@@ -212,7 +211,7 @@ export function renderAppearanceTab(params: AppearanceTabParams): void {
 		// Single-column stacked controls inside half-width canvas card -> zero button clipping!
 		const styleCol = bgBody.createDiv();
 		const sLbl = styleCol.createDiv({ text: t('set_bg_style'), cls: 'bc-mono' });
-		sLbl.style.cssText = 'font-size:10.5px;text-transform:uppercase;color:var(--bc-ink-faint);margin-bottom:5px;';
+		sLbl.classList.add('bc-s-13');
 		createEditorialSegmented<GradientStyle>({
 			parent: styleCol,
 			fullWidth: true,
@@ -282,9 +281,9 @@ export function renderAppearanceTab(params: AppearanceTabParams): void {
 
 	if (ambient.season !== 'default') {
 		const motionWrap = seasonHead.createDiv();
-		motionWrap.style.cssText = 'display:inline-flex;align-items:center;gap:10px;';
+		motionWrap.classList.add('bc-s-14');
 		const mLbl = motionWrap.createSpan({ text: t('set_season_animated') });
-		mLbl.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);';
+		mLbl.classList.add('bc-s-15');
 		createEditorialToggle({
 			parent: motionWrap,
 			checked: ambient.animated !== false,

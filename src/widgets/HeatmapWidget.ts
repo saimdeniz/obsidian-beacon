@@ -43,7 +43,7 @@ export function renderHeatmapWidget(ctx: WidgetRenderContext): number {
 		const foot = container.createDiv('bc-heat-footer');
 		foot.createSpan({ text: leftText });
 		const legend = foot.createDiv();
-		legend.style.cssText = 'display:flex;align-items:center;gap:4px;flex-shrink:0;';
+		legend.classList.add('bc-s-183');
 		legend.createSpan({ text: t('heat_less') });
 		for (let lvl = 0; lvl <= 4; lvl++) {
 			const sw = legend.createSpan();
@@ -60,18 +60,11 @@ export function renderHeatmapWidget(ctx: WidgetRenderContext): number {
 		const cellH = weekRows >= 6 ? 20 : 24;
 
 		const grid = container.createDiv('bc-heat-month-grid');
-		grid.style.display = 'grid';
-		grid.style.gridTemplateColumns = 'repeat(7, minmax(0, 1fr))';
-		grid.style.gap = '4px';
-		grid.style.width = '100%';
-		grid.style.margin = 'auto 0';
+		grid.classList.add('bc-s-236');
 
 		for (const d of tList('days_short')) {
 			const h = grid.createDiv({ text: d.slice(0, 2), cls: 'bc-mono' });
-			h.style.fontSize = '11px';
-			h.style.lineHeight = '14px';
-			h.style.textAlign = 'center';
-			h.style.color = 'var(--bc-ink-faint)';
+			h.classList.add('bc-s-237');
 		}
 		for (let i = 0; i < firstW; i++) grid.createDiv();
 		let monthActive = 0;
@@ -84,7 +77,7 @@ export function renderHeatmapWidget(ctx: WidgetRenderContext): number {
 			cell.style.cssText = `height:${cellH}px;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--bc-heat-${lvl});color:${lvl >= 3 ? 'var(--bc-accent-fg)' : 'var(--bc-ink-muted)'};`;
 			cell.setText(String(day));
 			if (val > 0 && onDrillFilter) cell.onclick = () => onDrillFilter(config.field, iso);
-			else cell.style.cursor = 'default';
+			else cell.classList.add('bc-cursor-default');
 			bindChartTooltip(cell, {
 				title: iso,
 				value: formatLocaleNumber(val),
@@ -123,15 +116,14 @@ export function renderHeatmapWidget(ctx: WidgetRenderContext): number {
 			const inYear = cur.getUTCFullYear() === targetYear;
 			const cell = col.createDiv('bc-heat-cell');
 			if (!inYear) {
-				cell.style.opacity = '0';
-				cell.style.pointerEvents = 'none';
+				cell.classList.add('bc-heatmap-out');
 			} else {
 				const val = data.daily[iso] ?? 0;
 				cell.style.background = `var(--bc-heat-${heatmapLevelFor(val, data.max)})`;
 				if (val > 0 && onDrillFilter) {
 					cell.onclick = () => onDrillFilter(config.field, iso);
 				} else {
-					cell.style.cursor = 'default';
+					cell.classList.add('bc-cursor-default');
 				}
 				bindChartTooltip(cell, {
 					title: iso,

@@ -1,6 +1,7 @@
 import type { App, TFile } from 'obsidian';
 import type { PropertyType } from '../types';
 import { extractDate, formatDateUTC } from '../core/DateUtils';
+import { safeStr } from '../core/utils';
 import { resolveExistingWikilink } from '../core/WikilinkResolver';
 import {
 	attachEditorialSuggester,
@@ -72,7 +73,7 @@ export function renderInspectorFieldEditor(params: {
 			placeholder: 'YYYY-MM-DD',
 			value: isoVal,
 		});
-		inp.style.cssText = 'flex:1;min-width:104px;height:26px;min-height:26px;';
+		inp.classList.add('bc-s-120');
 		inp.addEventListener('change', () => {
 			const raw = inp.value.trim();
 			if (!raw) { void writeProp(propKey, ''); return; }
@@ -100,7 +101,7 @@ export function renderInspectorFieldEditor(params: {
 			attr: { 'aria-label': t('insp_pick_date') },
 		});
 		createIcon(calBtn, 'calendar', 14);
-		calBtn.style.cssText = 'height:26px;min-height:26px;width:26px;';
+		calBtn.classList.add('bc-s-121');
 		calBtn.onclick = openPicker;
 
 		if (isoVal) {
@@ -109,7 +110,7 @@ export function renderInspectorFieldEditor(params: {
 				cls: 'bc-btn bc-btn-ghost bc-btn-icon',
 			});
 			createIcon(clrBtn, 'x', 13);
-			clrBtn.style.cssText = 'height:26px;min-height:26px;width:24px;';
+			clrBtn.classList.add('bc-s-122');
 			clrBtn.onclick = () => { void writeProp(propKey, ''); };
 		}
 		return;
@@ -117,8 +118,8 @@ export function renderInspectorFieldEditor(params: {
 
 	if (propType === 'list') {
 		const arr = Array.isArray(val)
-			? val.map(v => String(v ?? '').trim()).filter(Boolean)
-			: (val ? [String(val).trim()] : []);
+			? val.map(v => safeStr(v).trim()).filter(Boolean)
+			: (val ? [safeStr(val).trim()] : []);
 		const pool = valuePool.get(propKey) ?? [];
 
 		const listWrap = valCol.createDiv('bc-insp-list-wrap');
@@ -186,10 +187,10 @@ export function renderInspectorFieldEditor(params: {
 		const inp = valCol.createEl('input', {
 			type: 'number',
 			cls: 'bc-input bc-mono',
-			value: val !== null && val !== undefined ? String(val) : '',
+			value: safeStr(val),
 			attr: { step: 'any' },
 		});
-		inp.style.cssText = 'width:120px;height:26px;min-height:26px;text-align:right;';
+		inp.classList.add('bc-s-123');
 		inp.addEventListener('change', () => {
 			const raw = inp.value.trim();
 			if (raw === '') {
@@ -198,7 +199,7 @@ export function renderInspectorFieldEditor(params: {
 			}
 			const n = Number(raw);
 			if (!Number.isFinite(n)) {
-				inp.value = val !== null && val !== undefined ? String(val) : '';
+				inp.value = safeStr(val);
 				return;
 			}
 			void writeProp(propKey, n);
@@ -206,7 +207,7 @@ export function renderInspectorFieldEditor(params: {
 		return;
 	}
 
-	const strVal = val !== null && val !== undefined ? String(val) : '';
+	const strVal = safeStr(val);
 	const isUrl = isExternalLinkValue(strVal) !== null;
 	const resolvedLink = app && sourcePath && onOpenWikilink
 		? resolveExistingWikilink(app, strVal, sourcePath)
@@ -217,7 +218,7 @@ export function renderInspectorFieldEditor(params: {
 		cls: 'bc-input bc-mono',
 		value: strVal,
 	});
-	inp.style.cssText = 'flex:1;min-width:0;height:26px;min-height:26px;';
+	inp.classList.add('bc-s-119');
 	inp.addEventListener('change', () => {
 		const nextVal = inp.value.trim();
 		const nextResolved = app && sourcePath && onOpenWikilink
@@ -253,7 +254,7 @@ export function renderInspectorFieldEditor(params: {
 			cls: 'bc-btn bc-btn-ghost bc-btn-icon',
 			attr: { 'aria-label': tip },
 		});
-		pinBtn.style.cssText = 'height:26px;min-height:26px;width:26px;flex-shrink:0;';
+		pinBtn.classList.add('bc-s-124');
 		pinBtn.disabled = pinLimitReached;
 		pinBtn.dataset.signal = String(isLinkPinned);
 		createIcon(pinBtn, isLinkPinned ? 'pin-off' : 'pin', 13);

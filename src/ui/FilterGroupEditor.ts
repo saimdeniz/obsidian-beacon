@@ -105,13 +105,13 @@ export function renderFilterGroupEditor(params: {
 
 	const sec = host.createDiv(depth === 0 ? 'bc-pop-section' : 'bc-filter-subgroup');
 	const head = sec.createDiv();
-	head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+	head.classList.add('bc-s-48');
 	head.createSpan({ text: title, cls: 'bc-mono' }).style.cssText = depth === 0
 		? 'font-size:12px;'
 		: 'font-size:11px;color:var(--bc-ink-faint);text-transform:uppercase;';
 
 	const headRight = head.createDiv();
-	headRight.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+	headRight.classList.add('bc-s-49');
 
 	const logicBtn = headRight.createEl('button', {
 		type: 'button',
@@ -141,7 +141,7 @@ export function renderFilterGroupEditor(params: {
 
 	const hasAny = group.rules.length > 0 || (group.groups?.length ?? 0) > 0;
 	if (!hasAny) {
-		sec.createDiv({ text: t('base_no_filters'), cls: 'bc-mono' }).style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+		sec.createDiv({ text: t('base_no_filters'), cls: 'bc-mono' }).classList.add('bc-s-74');
 	}
 
 	group.rules.forEach((rule, idx) => {
@@ -150,7 +150,7 @@ export function renderFilterGroupEditor(params: {
 			text: idx === 0 ? t('base_where') : (group.logic === 'and' ? t('base_and') : t('base_or')),
 			cls: 'bc-mono',
 		});
-		prefix.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);width:36px;flex-shrink:0;';
+		prefix.classList.add('bc-s-75');
 
 		const propDesc = schemaMap.get(rule.property);
 		const isBool = propDesc?.type === 'boolean';
@@ -186,7 +186,7 @@ export function renderFilterGroupEditor(params: {
 			value: rule.operator,
 			options: ops.map(op => ({ value: op, label: t(`op_${op}` as I18nKey) })),
 			onChange: async (op) => {
-				rule.operator = op as FilterOperator;
+				rule.operator = op;
 				await onChanged();
 				onRedraw();
 			},
@@ -197,7 +197,7 @@ export function renderFilterGroupEditor(params: {
 				const curBool = rule.value.toLowerCase() === 'false' ? 'false' : 'true';
 				if (rule.value !== curBool) rule.value = curBool;
 				const segHost = row.createDiv();
-				segHost.style.cssText = 'flex:1;min-width:92px;';
+				segHost.classList.add('bc-s-76');
 				createEditorialSegmented<'true' | 'false'>({
 					parent: segHost,
 					fullWidth: true,
@@ -210,15 +210,15 @@ export function renderFilterGroupEditor(params: {
 				});
 			} else if (isDate) {
 				const dateWrap = row.createDiv();
-				dateWrap.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:4px;';
+				dateWrap.classList.add('bc-s-77');
 				const valIn = dateWrap.createEl('input', {
 					type: 'text',
 					cls: 'bc-input bc-mono',
 					placeholder: 'YYYY-MM-DD',
 					value: rule.value,
 				});
-				valIn.style.cssText = 'flex:1;min-width:0;';
-				valIn.addEventListener('change', async () => { rule.value = valIn.value.trim(); await onChanged(); });
+				valIn.classList.add('bc-flex-1');
+				valIn.addEventListener('change', () => { rule.value = valIn.value.trim(); void onChanged(); });
 				const calBtn = dateWrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-icon' });
 				createIcon(calBtn, 'calendar', 14);
 				calBtn.onclick = (ev) => {
@@ -226,10 +226,10 @@ export function renderFilterGroupEditor(params: {
 					openEditorialDatePicker({
 						host: calBtn,
 						value: rule.value,
-						onSelect: async (iso) => {
+						onSelect: (iso) => {
 							rule.value = iso;
 							valIn.value = iso;
-							await onChanged();
+							void onChanged();
 						},
 					});
 				};
@@ -240,15 +240,15 @@ export function renderFilterGroupEditor(params: {
 					placeholder: t('base_val_placeholder'),
 					value: rule.value,
 				});
-				valIn.style.cssText = 'flex:1;min-width:0;';
-				valIn.addEventListener('change', async () => { rule.value = valIn.value; await onChanged(); });
+				valIn.classList.add('bc-flex-1');
+				valIn.addEventListener('change', () => { rule.value = valIn.value; void onChanged(); });
 				attachEditorialSuggester({
 					input: valIn,
 					getCandidates: () => getSuggestions(rule.property),
-					onSelect: async (picked) => {
+					onSelect: (picked) => {
 						valIn.value = picked;
 						rule.value = picked;
-						await onChanged();
+						void onChanged();
 					},
 				});
 			}
@@ -265,7 +265,7 @@ export function renderFilterGroupEditor(params: {
 
 		if (isDate && rule.operator !== 'empty' && rule.operator !== 'not_empty') {
 			const chipRow = sec.createDiv('bc-rel-date-chips');
-			chipRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding-left:42px;margin-top:-2px;';
+			chipRow.classList.add('bc-s-78');
 			const curToken = rule.value.trim().toLowerCase().replace(/^\$/, '');
 			for (const chip of RELATIVE_DATE_CHIPS) {
 				const btn = chipRow.createEl('button', {
@@ -273,7 +273,7 @@ export function renderFilterGroupEditor(params: {
 					text: t(chip.key),
 					cls: 'bc-span-chip bc-mono',
 				});
-				btn.style.cssText = 'height:20px;min-height:20px;padding:0 6px;font-size:10px;';
+				btn.classList.add('bc-s-79');
 				btn.dataset.active = String(curToken === chip.token);
 				btn.onclick = async (ev) => {
 					ev.stopPropagation();
@@ -316,10 +316,10 @@ export function renderFilterGroupEditor(params: {
 	}
 
 	const actions = sec.createDiv();
-	actions.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+	actions.classList.add('bc-s-72');
 
 	const add = actions.createEl('button', { type: 'button', text: t('base_add_filter'), cls: 'bc-btn bc-mono' });
-	add.style.cssText = 'border-style:dashed;width:fit-content;';
+	add.classList.add('bc-s-73');
 	add.onclick = async (e) => {
 		e.stopPropagation();
 		const firstProp = schema[0];
@@ -336,7 +336,7 @@ export function renderFilterGroupEditor(params: {
 
 	if (depth < 1) {
 		const addGrp = actions.createEl('button', { type: 'button', text: t('base_add_filter_group'), cls: 'bc-btn bc-mono' });
-		addGrp.style.cssText = 'border-style:dashed;width:fit-content;color:var(--bc-ink-muted);';
+		addGrp.classList.add('bc-s-80');
 		addGrp.onclick = async (e) => {
 			e.stopPropagation();
 			if (!group.groups) group.groups = [];

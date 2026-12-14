@@ -28,33 +28,29 @@ const elementSources = new WeakMap<Element, ChartTooltipSource>();
 let activeInstance: TooltipInstance | null = null;
 
 function createTooltipInstance(doc: Document): TooltipInstance {
-	const el = doc.createElement('div');
+	const el = createDiv();
 	el.className = 'beacon-root bc-chart-tooltip';
 	el.setAttribute('role', 'tooltip');
 	el.setAttribute('aria-hidden', 'true');
-	el.style.position = 'fixed';
-	el.style.left = '0';
-	el.style.top = '0';
-	el.style.pointerEvents = 'none';
-	el.style.zIndex = '9999';
+	el.classList.add('bc-s-129');
 
-	const titleEl = doc.createElement('div');
+	const titleEl = createDiv();
 	titleEl.className = 'bc-ct-title';
 	el.appendChild(titleEl);
 
-	const rowEl = doc.createElement('div');
+	const rowEl = createDiv();
 	rowEl.className = 'bc-ct-row';
 	el.appendChild(rowEl);
 
-	const valueEl = doc.createElement('span');
+	const valueEl = createSpan();
 	valueEl.className = 'bc-ct-value bc-mono';
 	rowEl.appendChild(valueEl);
 
-	const subEl = doc.createElement('span');
+	const subEl = createSpan();
 	subEl.className = 'bc-ct-sub bc-mono';
 	rowEl.appendChild(subEl);
 
-	const hintEl = doc.createElement('div');
+	const hintEl = createDiv();
 	hintEl.className = 'bc-ct-hint';
 	el.appendChild(hintEl);
 
@@ -173,18 +169,18 @@ function showTooltip(target: Element, info: ChartTooltipInfo, clientX: number, c
 
 	if (info.sub) {
 		inst.subEl.textContent = info.sub;
-		inst.subEl.style.display = '';
+		inst.subEl.classList.remove('bc-hidden');
 	} else {
 		inst.subEl.textContent = '';
-		inst.subEl.style.display = 'none';
+		inst.subEl.classList.add('bc-hidden');
 	}
 
 	if (info.hint) {
 		inst.hintEl.textContent = info.hint;
-		inst.hintEl.style.display = '';
+		inst.hintEl.classList.remove('bc-hidden');
 	} else {
 		inst.hintEl.textContent = '';
-		inst.hintEl.style.display = 'none';
+		inst.hintEl.classList.add('bc-hidden');
 	}
 
 	inst.visible = true;

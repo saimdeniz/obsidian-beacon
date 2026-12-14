@@ -89,12 +89,12 @@ export function renderCrosstabWidget(ctx: WidgetRenderContext): number {
 			td.addEventListener('mouseenter', () => setHl(row, col, true));
 			td.addEventListener('mouseleave', () => setHl(row, col, false));
 			if (count <= 0) {
-				td.style.cursor = 'default';
+				td.classList.add('bc-s-109');
 				continue;
 			}
 
 			const drillable = canDrill && !folded;
-			if (!drillable) td.style.cursor = 'default';
+			if (!drillable) td.classList.add('bc-cursor-default');
 			else {
 				td.addEventListener('click', (e) => {
 					e.stopPropagation();

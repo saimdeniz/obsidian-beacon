@@ -28,14 +28,14 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 	const head = sec.createDiv('bc-settings-head');
 	const headLeft = head.createDiv('bc-settings-head-left');
 	const h2 = headLeft.createDiv({ text: t('set_addons_heading'), cls: 'bc-display' });
-	h2.style.cssText = 'margin:0;font-size:21px;line-height:1.2;';
+	h2.classList.add('bc-s-1');
 	headLeft.createDiv({ text: t('set_addons_sub'), cls: 'bc-settings-sub' });
 
 	const addons = beaconExtensions.getAddons();
 	if (!addons.length) {
 		const empty = sec.createDiv('bc-empty-state');
 		const ico = empty.createDiv();
-		ico.style.cssText = 'color:var(--bc-ink-faint);opacity:0.7;';
+		ico.classList.add('bc-s-7');
 		createIcon(ico, 'puzzle', 22);
 		empty.createDiv({ text: t('set_addons_heading'), cls: 'bc-empty-title' });
 		empty.createDiv({ text: t('set_addons_empty'), cls: 'bc-empty-desc' });
@@ -87,17 +87,17 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 		item.dataset.active = String(addon.id === activeAddon.id);
 
 		const left = item.createDiv();
-		left.style.minWidth = '0';
+		left.classList.add('bc-s-8');
 
 		const nameRow = left.createDiv('bc-addon-rail-name');
 		const dot = nameRow.createSpan('bc-addon-dot');
 		dot.dataset.enabled = String(enabled);
 		const nameEl = nameRow.createSpan({ text: addon.name });
-		nameEl.style.cssText = 'font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		nameEl.classList.add('bc-s-9');
 
 		const subTxt = `${linkedNames.length ? linkedNames.join(', ') : '—'} · v${addon.version}`;
 		const metaEl = left.createDiv({ text: subTxt, cls: 'bc-mono' });
-		metaEl.style.cssText = 'font-size:10.5px;color:var(--bc-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;';
+		metaEl.classList.add('bc-s-10');
 
 		item.createSpan({ text: String(linkedIds.length), cls: 'bc-space-item-cnt' });
 		item.onclick = () => {
@@ -112,7 +112,7 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 
 	const cardHead = editorCard.createDiv('bc-set-card-head bc-set-card-head-col');
 	const topBar = cardHead.createDiv('bc-addon-detail-head');
-	topBar.style.cssText = 'border-bottom:none;padding-bottom:0;';
+	topBar.classList.add('bc-s-2');
 	const topLeft = topBar.createDiv('bc-addon-detail-id');
 	topLeft.createSpan({ text: activeAddon.name, cls: 'bc-addon-detail-title' });
 	const statusText = activeAddon.getStatusText?.();
@@ -120,11 +120,10 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 		? (statusText ? `${t('set_addon_active')} · ${statusText}` : `${t('set_addon_active')} · v${activeAddon.version}`)
 		: t('set_addon_disabled');
 	const statusPill = topLeft.createSpan({ text: pillText, cls: 'bc-set-pill bc-mono' });
-	if (!enabled) statusPill.style.opacity = '0.6';
+	if (!enabled) statusPill.classList.add('bc-dim-60');
 
 	const topRight = topBar.createDiv('bc-addon-detail-toggle');
-	topRight.createSpan({ text: t('set_addon_enabled'), cls: 'bc-mono' })
-		.style.cssText = 'font-size:11px;color:var(--bc-ink-muted);';
+	topRight.createSpan({ text: t('set_addon_enabled'), cls: 'bc-mono' }).classList.add('bc-s-3');
 	createEditorialToggle({
 		parent: topRight,
 		checked: enabled,
@@ -145,11 +144,10 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 
 	// Beacon-Owned Linked Spaces Selector
 	const linkSec = cardBody.createDiv('bc-addon-link-sec');
-	linkSec.style.paddingTop = '0';
+	linkSec.classList.add('bc-s-4');
 	const linkLbl = linkSec.createDiv({ text: t('set_addon_linked_spaces'), cls: 'bc-mono bc-addon-sec-lbl' });
-	linkLbl.style.marginBottom = '3px';
-	linkSec.createDiv({ text: t('set_addon_linked_spaces_desc'), cls: 'bc-settings-sub' })
-		.style.marginBottom = '8px';
+	linkLbl.classList.add('bc-s-5');
+	linkSec.createDiv({ text: t('set_addon_linked_spaces_desc'), cls: 'bc-settings-sub' }).classList.add('bc-s-6');
 
 	const chipsWrap = linkSec.createDiv('bc-addon-space-chips');
 	for (const sp of settings.spaces) {
@@ -178,8 +176,7 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 	// Addon-Provided Settings Body (rendered via Beacon's api.ui primitives!)
 	const bodyHost = cardBody.createDiv('bc-addon-settings-body');
 	if (!enabled) {
-		bodyHost.style.opacity = '0.5';
-		bodyHost.style.pointerEvents = 'none';
+		bodyHost.classList.add('bc-s-11');
 	}
 
 	if (activeAddon.renderSettings) {
@@ -197,7 +194,7 @@ export function renderAddonsTab(params: AddonsTabParams): (() => void) | null {
 		}
 	} else {
 		const noSet = bodyHost.createDiv({ text: t('set_addon_no_settings'), cls: 'bc-mono' });
-		noSet.style.cssText = 'font-size:11.5px;color:var(--bc-ink-faint);padding:12px 0;';
+		noSet.classList.add('bc-s-12');
 	}
 
 	return addonSettingsCleanup;

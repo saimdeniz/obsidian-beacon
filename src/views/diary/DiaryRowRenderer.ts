@@ -1,6 +1,7 @@
 import type { DiaryLayoutMode, SpaceConfig, VaultRecord } from '../../types';
 import type { SpaceIndex } from '../../core/SpaceIndex';
 import { daysBetweenInclusive, getIsoWeekdayIndex } from '../../core/DateUtils';
+import { safeStr } from '../../core/utils';
 import { isValueEmpty } from '../../core/QueryEngine';
 import { appendStarRating, extractRecordRating } from '../../core/RatingUtils';
 import { createIcon } from '../../ui/primitives';
@@ -15,39 +16,39 @@ const ON_THIS_DAY_LEDGER_CAP = 5;
 
 /** Appends a typed Diary ledger cell (boolean, list micro-tag, number, or text). */
 export function appendDiaryTypedCell(parent: HTMLElement, col: DiaryColumnMeta, raw: unknown): void {
-	const cell = document.createElement('div');
+	const cell = createDiv();
 	cell.className = `bc-diary-col-cell bc-diary-col-${col.type}`;
 
 	if (col.type === 'boolean') {
-		const isTrue = raw === true || String(raw ?? '').toLowerCase() === 'true';
+		const isTrue = raw === true || safeStr(raw).toLowerCase() === 'true';
 		if (isTrue) {
 			createIcon(cell, 'check', 13);
-			cell.style.color = 'var(--bc-accent)';
+			cell.classList.add('bc-s-50');
 		} else {
 			cell.textContent = '—';
-			cell.style.color = 'var(--bc-ink-faint)';
+			cell.classList.add('bc-s-31');
 		}
 	} else if (col.type === 'list' && Array.isArray(raw)) {
 		const items = raw.map(v => String(v ?? '').trim()).filter(Boolean);
 		if (!items.length) {
 			cell.textContent = '—';
-			cell.style.color = 'var(--bc-ink-faint)';
+			cell.classList.add('bc-s-31');
 		} else {
-			const chip = document.createElement('span');
+			const chip = createSpan();
 			chip.className = 'bc-diary-micro-tag';
 			chip.textContent = items[0];
 			cell.appendChild(chip);
 			if (items.length > 1) {
-				const more = document.createElement('span');
+				const more = createSpan();
 				more.className = 'bc-mono';
 				more.textContent = `+${items.length - 1}`;
-				more.style.cssText = 'font-size:10px;color:var(--bc-ink-faint);margin-left:4px;';
+				more.classList.add('bc-s-197');
 				cell.appendChild(more);
 			}
 		}
 	} else if (isValueEmpty(raw)) {
 		cell.textContent = '—';
-		cell.style.color = 'var(--bc-ink-faint)';
+		cell.classList.add('bc-s-31');
 	} else {
 		const str = Array.isArray(raw) ? raw.join(', ') : String(raw);
 		cell.textContent = str;
@@ -87,32 +88,32 @@ export function renderDiaryInProgressSection(params: {
 	const sec = parent.createDiv('bc-diary-section');
 	const head = sec.createDiv('bc-diary-month-head bc-diary-active-head');
 	const headLeft = head.createSpan({ cls: 'bc-mono' });
-	headLeft.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-size:12px;text-transform:uppercase;color:var(--bc-accent);';
+	headLeft.classList.add('bc-s-198');
 	createIcon(headLeft, 'circle-dot', 12);
 	headLeft.createSpan({ text: t('diary_in_progress') });
-	head.createSpan({ text: String(inProgress.length), cls: 'bc-mono' }).style.color = 'var(--bc-ink-faint)';
+	head.createSpan({ text: String(inProgress.length), cls: 'bc-mono' }).classList.add('bc-s-31');
 
 	const shown = showAllInProgress ? inProgress : inProgress.slice(0, IN_PROGRESS_INITIAL_CAP);
-	const frag = document.createDocumentFragment();
+	const frag = createFragment();
 
 	for (const item of shown) {
-		const row = document.createElement('div');
+		const row = createDiv();
 		row.className = 'bc-diary-row';
 		row.onclick = () => onOpenInspector(space, allOrdered, item.rec.filePath);
 
-		const left = document.createElement('div');
+		const left = createDiv();
 		left.className = 'bc-diary-row-left';
 
-		const dayCol = document.createElement('div');
+		const dayCol = createDiv();
 		dayCol.className = 'bc-diary-day-col';
-		const dNum = document.createElement('div');
+		const dNum = createDiv();
 		dNum.className = 'bc-mono';
 		dNum.textContent = t('diary_day_n', { n: daysBetweenInclusive(item.start!, today) });
-		dNum.style.cssText = 'font-size:11px;color:var(--bc-accent);';
-		const sLbl = document.createElement('div');
+		dNum.classList.add('bc-s-199');
+		const sLbl = createDiv();
 		sLbl.className = 'bc-mono';
 		sLbl.textContent = fmtShort(item.start!);
-		sLbl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+		sLbl.classList.add('bc-s-74');
 		dayCol.appendChild(dNum);
 		dayCol.appendChild(sLbl);
 		left.appendChild(dayCol);
@@ -120,7 +121,7 @@ export function renderDiaryInProgressSection(params: {
 		if (coverKey) {
 			const src = spaceIndex.resolveImageSrc(item.rec.fields[coverKey]);
 			if (src) {
-				const img = document.createElement('img');
+				const img = createEl('img');
 				img.className = 'bc-diary-thumb';
 				img.src = src;
 				img.loading = 'lazy';
@@ -129,15 +130,15 @@ export function renderDiaryInProgressSection(params: {
 			}
 		}
 
-		const info = document.createElement('div');
-		info.style.minWidth = '0';
-		const ttl = document.createElement('div');
+		const info = createDiv();
+		info.classList.add('bc-s-8');
+		const ttl = createDiv();
 		ttl.className = 'bc-display';
 		ttl.textContent = item.rec.title;
-		ttl.style.cssText = 'font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-		const sub = document.createElement('div');
+		ttl.classList.add('bc-s-200');
+		const sub = createDiv();
 		sub.className = 'bc-diary-span-row';
-		const st = document.createElement('span');
+		const st = createSpan();
 		st.className = 'bc-diary-span-text';
 		st.textContent = t('diary_started', { date: fmtShort(item.start!) });
 		sub.appendChild(st);
@@ -145,9 +146,9 @@ export function renderDiaryInProgressSection(params: {
 		info.appendChild(sub);
 		left.appendChild(info);
 
-		const right = document.createElement('div');
+		const right = createDiv();
 		right.className = 'bc-diary-row-right';
-		const badge = document.createElement('span');
+		const badge = createSpan();
 		badge.className = 'bc-diary-pill';
 		badge.textContent = t('diary_active');
 		right.appendChild(badge);
@@ -229,7 +230,7 @@ export function renderDiaryOnThisDaySection(params: {
 
 		const left = head.createDiv('bc-hist-day-left');
 		const ico = createIcon(left, 'calendar-clock', 14, 'bc-otd-rule-ico');
-		ico.style.alignSelf = 'center';
+		ico.classList.add('bc-s-201');
 		left.createSpan({ text: t('otd_title'), cls: 'bc-otd-poster-title bc-display' });
 		left.createSpan({ text: dateLabel, cls: 'bc-hist-wk bc-mono' });
 		if (dateField) left.createSpan({ text: `· ${dateField}`, cls: 'bc-hist-wk bc-mono' });
@@ -276,22 +277,21 @@ export function renderDiaryOnThisDaySection(params: {
 	const ledgerWrap = sec.createDiv('bc-diary-ledger-scroll bc-scroll');
 	const ledger = ledgerWrap.createDiv('bc-diary-ledger');
 	const rowsHost = ledger.createDiv('bc-diary-ledger-rows');
-	const doc = parent.ownerDocument;
 
 	const shownHits = showAllOnThisDay ? hits : hits.slice(0, ON_THIS_DAY_LEDGER_CAP);
 	for (const hit of shownHits) {
-		const row = doc.createElement('div');
+		const row = createDiv();
 		row.className = 'bc-diary-ledger-row bc-otd-ledger-row';
 		row.style.gridTemplateColumns = ledgerGridTemplate;
 		row.onclick = () => onOpenInspector(space, pool, hit.rec.filePath);
 
 		// 1. Clickable MONTH / YEAR Stamp (identical button structure to Ledger rows below)
-		const monthCell = doc.createElement('div');
+		const monthCell = createDiv();
 		monthCell.className = 'bc-diary-month-cell';
-		const stamp = doc.createElement('div');
+		const stamp = createDiv();
 		stamp.className = 'bc-diary-stamp';
 		const hitMonth = hit.date.getUTCMonth() + 1;
-		const moBtn = doc.createElement('button');
+		const moBtn = createEl('button');
 		moBtn.type = 'button';
 		moBtn.className = 'bc-diary-stamp-mo';
 		moBtn.textContent = ms[hitMonth - 1].toUpperCase();
@@ -300,7 +300,7 @@ export function renderDiaryOnThisDaySection(params: {
 			e.stopPropagation();
 			onFilterMonth(hit.year, hitMonth);
 		};
-		const yrBtn = doc.createElement('button');
+		const yrBtn = createEl('button');
 		yrBtn.type = 'button';
 		yrBtn.className = 'bc-diary-stamp-yr';
 		yrBtn.textContent = String(hit.year);
@@ -315,12 +315,12 @@ export function renderDiaryOnThisDaySection(params: {
 		row.appendChild(monthCell);
 
 		// 2. DAY + Weekday
-		const dayCell = doc.createElement('div');
+		const dayCell = createDiv();
 		dayCell.className = 'bc-diary-day-cell';
-		const dayBig = doc.createElement('div');
+		const dayBig = createDiv();
 		dayBig.className = 'bc-diary-day-num';
 		dayBig.textContent = String(hit.date.getUTCDate()).padStart(2, '0');
-		const wk = doc.createElement('div');
+		const wk = createDiv();
 		wk.className = 'bc-diary-day-wk';
 		wk.textContent = daysShort[getIsoWeekdayIndex(hit.date)];
 		dayCell.appendChild(dayBig);
@@ -328,12 +328,12 @@ export function renderDiaryOnThisDaySection(params: {
 		row.appendChild(dayCell);
 
 		// 3. ENTRY (Thumb + Title + Years-Ago Pill)
-		const entryCell = doc.createElement('div');
+		const entryCell = createDiv();
 		entryCell.className = 'bc-diary-entry-cell';
 		if (coverKey) {
 			const src = spaceIndex.resolveImageSrc(hit.rec.fields[coverKey]);
 			if (src) {
-				const img = doc.createElement('img');
+				const img = createEl('img');
 				img.className = 'bc-diary-thumb';
 				img.src = src;
 				img.loading = 'lazy';
@@ -341,14 +341,14 @@ export function renderDiaryOnThisDaySection(params: {
 				entryCell.appendChild(img);
 			}
 		}
-		const titleWrap = doc.createElement('div');
+		const titleWrap = createDiv();
 		titleWrap.className = 'bc-diary-title-wrap';
-		const ttl = doc.createElement('div');
+		const ttl = createDiv();
 		ttl.className = 'bc-diary-entry-title bc-display';
 		ttl.textContent = hit.rec.title;
 		ttl.title = hit.rec.title;
 		titleWrap.appendChild(ttl);
-		const agoBadge = doc.createElement('span');
+		const agoBadge = createSpan();
 		agoBadge.className = 'bc-otd-yr bc-mono';
 		agoBadge.textContent = t('otd_years_ago', { n: hit.yearsAgo });
 		titleWrap.appendChild(agoBadge);
@@ -357,9 +357,9 @@ export function renderDiaryOnThisDaySection(params: {
 
 		// 4. SPAN column (if present)
 		if (hasSpanCol) {
-			const spanCell = doc.createElement('div');
+			const spanCell = createDiv();
 			spanCell.className = 'bc-diary-span-cell';
-			const sTxt = doc.createElement('span');
+			const sTxt = createSpan();
 			sTxt.className = 'bc-diary-span-text';
 			sTxt.textContent = hit.iso;
 			spanCell.appendChild(sTxt);
@@ -368,14 +368,14 @@ export function renderDiaryOnThisDaySection(params: {
 
 		// 5. RATING column (if present)
 		if (hasRatingCol) {
-			const rCell = doc.createElement('div');
+			const rCell = createDiv();
 			rCell.className = 'bc-diary-rating-cell';
 			const rating = extractRecordRating(hit.rec, space);
 			if (rating) appendStarRating(rCell, rating.stars, 11);
 			else {
-				const dash = doc.createElement('span');
+				const dash = createSpan();
 				dash.className = 'bc-mono';
-				dash.style.color = 'var(--bc-ink-faint)';
+				dash.classList.add('bc-s-31');
 				dash.textContent = '—';
 				rCell.appendChild(dash);
 			}
@@ -388,7 +388,7 @@ export function renderDiaryOnThisDaySection(params: {
 		}
 
 		// 7. Trailing spacer column
-		row.appendChild(doc.createElement('div'));
+		row.appendChild(createDiv());
 		rowsHost.appendChild(row);
 	}
 

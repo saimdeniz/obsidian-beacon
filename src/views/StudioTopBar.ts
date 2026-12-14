@@ -241,7 +241,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 				l.createSpan({ text: item.labelKey() });
 
 				const rightPart = row.createSpan();
-				rightPart.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-shrink:0;';
+				rightPart.classList.add('bc-s-228');
 				rightPart.createSpan({ text: checked ? t('hdr_pinned') : t('hdr_hidden'), cls: 'bc-mono bc-flyout-meta' });
 				if (checked && orderedPinned.length > 1) {
 					const grip = createIcon(rightPart, 'grip-vertical', 12, 'bc-drag-grip');
@@ -450,7 +450,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 			text: t('period_jump_today'),
 			cls: 'bc-btn bc-btn-accent bc-mono',
 		});
-		todayBtn.style.width = '100%';
+		todayBtn.classList.add('bc-w-full');
 		todayBtn.onclick = async () => {
 			const now = new Date();
 			settings.activeYear = now.getUTCFullYear();
@@ -641,7 +641,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 		rafId = win.requestAnimationFrame(syncNavMode);
 	};
 
-	const ResizeObsCtor = (win as Window & typeof globalThis).ResizeObserver
+	const ResizeObsCtor = win.ResizeObserver
 		?? (typeof ResizeObserver !== 'undefined' ? ResizeObserver : null);
 	let observer: ResizeObserver | null = null;
 	if (ResizeObsCtor) {

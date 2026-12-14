@@ -1,3 +1,4 @@
+import { safeStr } from '../../core/utils';
 import type {
 	HomeBlockConfig,
 	HomeShelfFilterOp,
@@ -145,7 +146,7 @@ export function matchShelfProperty(
 		? raw.map(v => String(v ?? '').trim().toLowerCase()).filter(Boolean)
 		: isEmpty
 		? []
-		: [typeof raw === 'boolean' ? String(raw) : String(raw).trim().toLowerCase()];
+		: [typeof raw === 'boolean' ? String(raw) : safeStr(raw).trim().toLowerCase()];
 
 	if (op === 'is') {
 		if (!target) return !isEmpty;
@@ -182,7 +183,7 @@ export function resolveUniversalShelf(params: {
 	const { space, records, block, todayIso, monthsShort } = params;
 	const mode = getEffectiveRuleMode(block);
 	const items: UniversalShelfItem[] = [];
-	let metaLabel = '';
+	let metaLabel: string;
 
 	const mtimeOf = (r: VaultRecord): number => extractDate(r.fileFields['file.mtime'])?.getTime() ?? 0;
 
@@ -258,7 +259,7 @@ export function resolveUniversalShelf(params: {
 						? (raw ? prop : undefined)
 						: Array.isArray(raw)
 						? String(raw[0] ?? '')
-						: raw !== undefined && raw !== null ? String(raw) : undefined;
+						: raw !== undefined && raw !== null ? safeStr(raw) : undefined;
 					items.push({
 						rec,
 						badge: displayBadge && displayBadge.length <= 18 ? displayBadge : undefined,
@@ -307,7 +308,7 @@ export function resolveUniversalShelf(params: {
 			if (da && db) return (da.getTime() - db.getTime()) * mult;
 			if (hasNa || da) return -1;
 			if (hasNb || db) return 1;
-			return String(va ?? '').localeCompare(String(vb ?? '')) * mult;
+			return safeStr(va).localeCompare(safeStr(vb)) * mult;
 		});
 	}
 

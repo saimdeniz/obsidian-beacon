@@ -41,13 +41,13 @@ export function renderViewSwitcherButton(params: {
 
 	const wrap = parent.createDiv('bc-dropdown');
 	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn', attr: { title: activeView.name } });
-	btn.style.cssText = 'color:var(--bc-ink);min-width:112px;max-width:240px;justify-content:space-between;';
+	btn.classList.add('bc-s-216');
 
 	const leftPart = btn.createSpan('bc-view-pick-inner');
 	createIcon(leftPart, activeView.layout === 'cards' ? 'layout-grid' : 'table', 15);
 	leftPart.createSpan({ text: activeView.name, cls: 'bc-view-pick-label' });
 	const chev = createIcon(btn, 'chevron-down', 13);
-	chev.style.cssText = 'opacity:0.6;flex-shrink:0;';
+	chev.classList.add('bc-s-135');
 
 	btn.onclick = (e) => {
 		e.stopPropagation();
@@ -56,7 +56,7 @@ export function renderViewSwitcherButton(params: {
 		pop.el.addClass('bc-views-popover');
 
 		const showList = () => {
-			pop.el.style.width = '268px';
+			pop.el.classList.add('bc-s-217');
 			pop.el.empty();
 			const list = pop.el.createDiv('bc-dropdown-list bc-scroll');
 			for (const sv of space.baseViews) {
@@ -84,7 +84,7 @@ export function renderViewSwitcherButton(params: {
 					attr: { title: t('base_configure_view') },
 				});
 				createIcon(cfgBtn, 'chevron-right', 13);
-				cfgBtn.style.cssText = 'width:26px;height:26px;min-height:26px;padding:0;flex-shrink:0;';
+				cfgBtn.classList.add('bc-s-219');
 				cfgBtn.onclick = (ev) => {
 					ev.stopPropagation();
 					space.activeBaseViewId = sv.id;
@@ -93,9 +93,9 @@ export function renderViewSwitcherButton(params: {
 			}
 
 			const foot = pop.el.createDiv('bc-pop-divider');
-			foot.style.cssText = 'margin-top:6px;padding-top:6px;';
+			foot.classList.add('bc-s-218');
 			const addBtn = foot.createEl('button', { type: 'button', text: t('base_add_view'), cls: 'bc-dropdown-item bc-mono' });
-			addBtn.style.color = 'var(--bc-accent)';
+			addBtn.classList.add('bc-s-50');
 			addBtn.onclick = async () => {
 				const nv = createDefaultBaseView(`${t('rec_view_default')} ${space.baseViews.length + 1}`, space.roles.coverImage ?? '');
 				space.baseViews.push(nv);
@@ -107,19 +107,19 @@ export function renderViewSwitcherButton(params: {
 		};
 
 		const showConfigure = (v: SavedBaseView) => {
-			pop.el.style.width = '268px';
+			pop.el.classList.add('bc-s-217');
 			pop.el.empty();
 			const sec = pop.el.createDiv('bc-pop-section');
 
 			const head = sec.createDiv();
-			head.style.cssText = 'display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--bc-border);';
+			head.classList.add('bc-s-220');
 			const backBtn = head.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-mono' });
 			setButtonContent(backBtn, 'chevron-left', t('base_configure_view'), 13);
-			backBtn.style.cssText = 'height:24px;min-height:24px;padding:0 4px;';
+			backBtn.classList.add('bc-s-221');
 			backBtn.onclick = () => showList();
 
 			const headActions = head.createDiv();
-			headActions.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+			headActions.classList.add('bc-s-45');
 
 			const dupHeadBtn = headActions.createEl('button', {
 				type: 'button',
@@ -127,7 +127,7 @@ export function renderViewSwitcherButton(params: {
 				attr: { title: t('base_duplicate_view') },
 			});
 			createIcon(dupHeadBtn, 'copy', 12);
-			dupHeadBtn.style.cssText = 'width:24px;height:24px;min-height:24px;padding:0;';
+			dupHeadBtn.classList.add('bc-s-222');
 			dupHeadBtn.onclick = async () => {
 				const copy = cloneBaseView(v);
 				space.baseViews.push(copy);
@@ -144,7 +144,7 @@ export function renderViewSwitcherButton(params: {
 					attr: { title: t('base_delete_view') },
 				});
 				createIcon(delBtn, 'trash-2', 13);
-				delBtn.style.cssText = 'width:24px;height:24px;min-height:24px;padding:0;';
+				delBtn.classList.add('bc-s-222');
 				delBtn.onclick = async () => {
 					const idx = space.baseViews.findIndex(x => x.id === v.id);
 					if (idx > -1) space.baseViews.splice(idx, 1);
@@ -156,15 +156,14 @@ export function renderViewSwitcherButton(params: {
 			}
 
 			const nameIn = sec.createEl('input', { type: 'text', cls: 'bc-input', value: v.name });
-			nameIn.style.width = '100%';
-			nameIn.addEventListener('change', async () => {
+			nameIn.classList.add('bc-w-full');
+			nameIn.addEventListener('change', () => {
 				v.name = nameIn.value.trim() || t('rec_view_default');
-				await onSave(false);
-				rerender();
+				void onSave(false).then(() => rerender());
 			});
 
 			const lLbl = sec.createDiv({ text: t('base_layout') });
-			lLbl.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);';
+			lLbl.classList.add('bc-s-15');
 			createEditorialSegmented<BaseLayoutType>({
 				parent: sec,
 				fullWidth: true,
@@ -182,7 +181,7 @@ export function renderViewSwitcherButton(params: {
 			});
 
 			const imgLbl = sec.createDiv({ text: t('base_image_prop') });
-			imgLbl.style.cssText = 'font-size:12px;color:var(--bc-ink-muted);';
+			imgLbl.classList.add('bc-s-15');
 			const textProps = schema.filter(p => p.kind === 'note' && p.type === 'text');
 			createEditorialDropdown({
 				parent: sec,
@@ -195,7 +194,7 @@ export function renderViewSwitcherButton(params: {
 
 			// Inline Display controls directly inside the single Configure View popover (no nested second popup!)
 			const dispDivider = sec.createDiv('bc-pop-divider');
-			dispDivider.style.cssText = 'margin:4px 0 2px;padding-top:8px;';
+			dispDivider.classList.add('bc-s-223');
 
 			createEditorialSlider({
 				parent: dispDivider,
@@ -217,7 +216,7 @@ export function renderViewSwitcherButton(params: {
 			});
 
 			const fitLbl = sec.createDiv({ text: t('base_image_fit') });
-			fitLbl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);text-transform:uppercase;letter-spacing:0.05em;';
+			fitLbl.classList.add('bc-s-224');
 			createEditorialSegmented<'cover' | 'contain'>({
 				parent: sec,
 				fullWidth: true,

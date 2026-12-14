@@ -85,7 +85,7 @@ export function openCategoryDirectoryModal(params: {
 		cls: 'bc-input',
 		placeholder: t('dir_search_ph'),
 	});
-	searchIn.style.cssText = 'flex:1;min-width:0;';
+	searchIn.classList.add('bc-flex-1');
 
 	let sortMode: 'count' | 'alpha' = 'count';
 	createEditorialSegmented<'count' | 'alpha'>({
@@ -124,7 +124,7 @@ export function openCategoryDirectoryModal(params: {
 		}
 
 		const rowsHost = listHost.createDiv();
-		rowsHost.style.cssText = 'display:flex;flex-direction:column;';
+		rowsHost.classList.add('bc-s-71');
 
 		attachBatchLoader({
 			parent: listHost,
@@ -133,10 +133,10 @@ export function openCategoryDirectoryModal(params: {
 			rootMargin: '240px',
 			registerObserver: (obs) => observers.push(obs),
 			onRenderBatch: (start, end) => {
-				const frag = document.createDocumentFragment();
+				const frag = createFragment();
 				for (let idx = start; idx < end; idx++) {
 					const e = sorted[idx];
-					const row = document.createElement('button');
+					const row = createEl('button');
 					row.type = 'button';
 					row.className = 'bc-dir-row';
 					row.onclick = () => {
@@ -144,29 +144,29 @@ export function openCategoryDirectoryModal(params: {
 						onSelectValue(e.label);
 					};
 
-					const top = document.createElement('div');
+					const top = createDiv();
 					top.className = 'bc-dir-row-top';
 
-					const leftWrap = document.createElement('div');
+					const leftWrap = createDiv();
 					leftWrap.className = 'bc-dir-left';
-					const rank = document.createElement('span');
+					const rank = createSpan();
 					rank.className = 'bc-mono bc-dir-rank';
 					rank.textContent = String(idx + 1).padStart(2, '0');
-					if (idx === 0 && sortMode === 'count') rank.style.color = 'var(--bc-accent)';
+					if (idx === 0 && sortMode === 'count') rank.classList.add('bc-text-accent');
 
-					const lbl = document.createElement('span');
+					const lbl = createSpan();
 					lbl.className = 'bc-dir-label';
 					lbl.textContent = e.label;
 					lbl.title = e.label;
 					leftWrap.appendChild(rank);
 					leftWrap.appendChild(lbl);
 
-					const rightWrap = document.createElement('div');
+					const rightWrap = createDiv();
 					rightWrap.className = 'bc-dir-right';
-					const cnt = document.createElement('span');
+					const cnt = createSpan();
 					cnt.className = 'bc-mono bc-dir-val';
 					cnt.textContent = formatNumberCompact(e.value, 1);
-					const pct = document.createElement('span');
+					const pct = createSpan();
 					pct.className = 'bc-mono bc-dir-pct';
 					pct.textContent = `${e.percent}%`;
 					rightWrap.appendChild(cnt);
@@ -176,9 +176,9 @@ export function openCategoryDirectoryModal(params: {
 					top.appendChild(leftWrap);
 					top.appendChild(rightWrap);
 
-					const track = document.createElement('div');
+					const track = createDiv();
 					track.className = 'bc-dir-track';
-					const fill = document.createElement('div');
+					const fill = createDiv();
 					fill.className = 'bc-dir-fill';
 					fill.style.width = `${Math.max(2, Math.round((e.value / maxVal) * 100))}%`;
 					fill.style.background = `var(${SERIES_VARS[idx % SERIES_VARS.length]})`;

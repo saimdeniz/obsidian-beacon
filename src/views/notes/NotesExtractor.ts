@@ -302,7 +302,7 @@ export async function readSingleNoteContent(app: App, file: TFile, space: SpaceC
 		const propKey = (space.features.notesProperty ?? '').trim();
 		if (!propKey) return '';
 		const fc = app.metadataCache.getFileCache(file);
-		const raw = fc?.frontmatter?.[propKey];
+		const raw: unknown = fc?.frontmatter?.[propKey];
 		if (typeof raw === 'string') return cleanExtractedMarkdown(raw);
 		if (Array.isArray(raw)) return cleanExtractedMarkdown(raw.map(String).join('\n'));
 		return '';

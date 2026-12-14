@@ -263,7 +263,7 @@ export class RecordsPane {
 		});
 
 		const countEl = left.createSpan({ text: t('results_count', { count: sorted.length }), cls: 'bc-mono' });
-		countEl.style.cssText = 'font-size:12px;color:var(--bc-ink-faint);margin-left:6px;';
+		countEl.classList.add('bc-s-225');
 
 		if (hasTransientFilter && this.transientFilter) {
 			const pill = left.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-mono' });
@@ -278,7 +278,7 @@ export class RecordsPane {
 
 			const saveDrillBtn = left.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 			setButtonContent(saveDrillBtn, 'bookmark-plus', t('rec_save_drill_view'), 13);
-			saveDrillBtn.style.cssText = 'height:26px;min-height:26px;font-size:11px;color:var(--bc-accent);border-color:var(--bc-accent);';
+			saveDrillBtn.classList.add('bc-s-210');
 			saveDrillBtn.onclick = async () => {
 				const drill = this.transientFilter;
 				if (!drill) return;
@@ -373,10 +373,10 @@ export class RecordsPane {
 			try {
 				await this.cb.app.fileManager.processFrontMatter(af, (fm: Record<string, unknown>) => {
 					if (nextValue === undefined) delete fm[key];
-					else fm[key] = Array.isArray(nextValue) ? [...nextValue] : nextValue;
+					else fm[key] = Array.isArray(nextValue) ? [...(nextValue as unknown[])] : nextValue;
 				});
 				if (nextValue === undefined) delete item.fields[key];
-				else item.fields[key] = Array.isArray(nextValue) ? [...nextValue] : nextValue;
+				else item.fields[key] = Array.isArray(nextValue) ? [...(nextValue as unknown[])] : nextValue;
 				spaceIndex.invalidate(space.id);
 				new Notice(t('inspector_saved'), 1200);
 			} catch (err) {
@@ -441,7 +441,7 @@ export class RecordsPane {
 			for (const grp of displayGroups) {
 				const sec = listWrap.createDiv('bc-group-section');
 				const groupKey = `${activeView.id}|${effectiveGroupBy?.property ?? ''}|${grp.key}`;
-				const bodyHost = document.createElement('div');
+				const bodyHost = createDiv();
 				bodyHost.className = 'bc-group-body';
 
 				const renderGroupBody = () => {
@@ -499,26 +499,26 @@ export class RecordsPane {
 					gh.dataset.collapsed = String(isCollapsed);
 					const tw = gh.createDiv('bc-group-title-wrap');
 					const chev = createIcon(tw, isCollapsed ? 'chevron-right' : 'chevron-down', 14, 'bc-group-chev');
-					tw.createSpan({ text: effectiveGroupBy!.property, cls: 'bc-mono' }).style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
-					tw.createSpan({ text: grp.key, cls: 'bc-display' }).style.fontSize = '17px';
-					gh.createSpan({ text: String(grp.records.length), cls: 'bc-mono' }).style.cssText = 'font-size:12px;color:var(--bc-ink-faint);';
+					tw.createSpan({ text: effectiveGroupBy!.property, cls: 'bc-mono' }).classList.add('bc-s-177');
+					tw.createSpan({ text: grp.key, cls: 'bc-display' }).classList.add('bc-s-226');
+					gh.createSpan({ text: String(grp.records.length), cls: 'bc-mono' }).classList.add('bc-s-227');
 
 					let rendered = false;
 					if (!isCollapsed) {
 						renderGroupBody();
 						rendered = true;
 					} else {
-						bodyHost.style.display = 'none';
+						bodyHost.classList.add('bc-hidden');
 					}
 
 					gh.onclick = () => {
 						const nowCollapsed = !this.collapsedGroups.has(groupKey);
 						if (nowCollapsed) {
 							this.collapsedGroups.add(groupKey);
-							bodyHost.style.display = 'none';
+							bodyHost.classList.add('bc-hidden');
 						} else {
 							this.collapsedGroups.delete(groupKey);
-							bodyHost.style.display = '';
+							bodyHost.classList.remove('bc-hidden');
 							if (!rendered) {
 								renderGroupBody();
 								rendered = true;

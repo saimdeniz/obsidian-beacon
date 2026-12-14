@@ -131,7 +131,7 @@ export function renderStreakWidget(ctx: WidgetRenderContext): number {
 				drillRange(day.iso, day.iso, `${day.iso} · ${field}`);
 			});
 		} else {
-			cell.style.cursor = 'default';
+			cell.classList.add('bc-s-109');
 		}
 		bindChartTooltip(cell, {
 			title: day.iso,

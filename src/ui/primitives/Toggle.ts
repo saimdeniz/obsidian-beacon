@@ -4,7 +4,7 @@ export function createEditorialToggle(params: {
 	parent: HTMLElement;
 	checked: boolean;
 	ariaLabel?: string;
-	onChange: (checked: boolean) => void;
+	onChange: (checked: boolean) => void | Promise<void>;
 }): HTMLButtonElement {
 	const { parent, checked, ariaLabel, onChange } = params;
 	let state = checked;
@@ -23,7 +23,7 @@ export function createEditorialToggle(params: {
 		state = !state;
 		btn.dataset.on = String(state);
 		btn.setAttribute('aria-checked', String(state));
-		onChange(state);
+		void onChange(state);
 	});
 	return btn;
 }

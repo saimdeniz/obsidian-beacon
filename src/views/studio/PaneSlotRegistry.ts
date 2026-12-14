@@ -127,7 +127,7 @@ export class PaneSlotRegistry {
 
 		const keepScroll = isSameView || preserveScroll ? workspace.scrollTop : 0;
 
-		const freshEl = doc.createElement('div');
+		const freshEl = createDiv();
 		freshEl.className = 'bc-pane-slot';
 		freshEl.dataset.active = 'true';
 

@@ -1,4 +1,4 @@
-# Beacon — Editorial Archive & Analytics Studio for Obsidian
+# Beacon Studio — Editorial Archive & Analytics Studio for Obsidian
 
 **Beacon** turns any folder, tag, or YAML property collection in your Obsidian Vault into a **schema-driven analytics studio, visual library, calendar, history ledger, notes feed, and customizable dashboard** — with **zero hardcoded property names** and **100% local Vault data**.
 

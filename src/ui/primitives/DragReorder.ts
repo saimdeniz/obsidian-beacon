@@ -53,13 +53,13 @@ export function attachListDragReorder(opts: ListDragReorderOptions): void {
 		el.classList.remove(targetClass);
 	});
 
-	el.addEventListener('drop', async (e: DragEvent) => {
+	el.addEventListener('drop', (e: DragEvent) => {
 		e.preventDefault();
 		el.classList.remove(targetClass);
 		const src = getDraggedId() || e.dataTransfer?.getData('text/plain') || null;
 		setDraggedId(null);
 		if (src && src !== id) {
-			await onReorder(src, id);
+			void onReorder(src, id);
 		}
 	});
 }

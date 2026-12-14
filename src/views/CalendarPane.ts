@@ -141,13 +141,13 @@ export class CalendarPane {
 	private rerenderKeepingFocus(container: HTMLElement): void {
 		const active = container.ownerDocument.activeElement;
 		const hadFocus = Boolean(active && active !== container.ownerDocument.body && container.contains(active));
-		const isTyping = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+		const isTyping = active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA';
 		this.rerender(container);
 		if (hadFocus && !isTyping) {
 			const canvas = container.querySelector<HTMLElement>('.bc-cal-canvas');
 			if (canvas) {
 				canvas.tabIndex = -1;
-				canvas.style.outline = 'none';
+				canvas.classList.add('bc-s-171');
 				canvas.focus({ preventScroll: true });
 			}
 		}
@@ -652,16 +652,16 @@ export class CalendarPane {
 		}
 
 		// Interactive Obsidian Notice with Undo button restoring original YAML value
-		const frag = doc.createDocumentFragment();
-		const noticeRow = doc.createElement('div');
+		const frag = createFragment();
+		const noticeRow = createDiv();
 		noticeRow.className = 'bc-cal-undo-notice';
 
-		const textEl = doc.createElement('span');
+		const textEl = createSpan();
 		textEl.className = 'bc-cal-undo-text';
 		textEl.textContent = t('cal_moved_notice', { title: payload.title, date: targetIso });
 		noticeRow.appendChild(textEl);
 
-		const undoBtn = doc.createElement('button');
+		const undoBtn = createEl('button');
 		undoBtn.type = 'button';
 		undoBtn.className = 'bc-cal-undo-btn';
 		undoBtn.textContent = t('cal_undo');

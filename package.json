@@ -1,20 +1,25 @@
 {
   "name": "obsidian-beacon",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build --mode production",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
     "test": "vitest run"
   },
   "dependencies": {
     "obsidian": "^1.7.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "typescript": "^5.7.0",
+    "typescript-eslint": "^8.76.0",
     "vite": "^6.0.0",
     "vite-plugin-static-copy": "^2.2.0",
     "vitest": "^2.1.8"

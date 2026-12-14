@@ -135,7 +135,9 @@ export class SideInspector {
 			? (file: TFile) => jumpWith(() => params.onOpenWikilink?.(file))
 			: undefined;
 
-		const activeEl = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+		const activeEl = doc.activeElement && doc.activeElement.nodeType === 1
+			? (doc.activeElement as HTMLElement)
+			: null;
 		this.previousFocus = preservedFocus ?? activeEl;
 
 		const persistSpace = () => {
@@ -428,18 +430,18 @@ export class SideInspector {
 			const foot = drawer.createDiv('bc-inspector-foot');
 			foot.createSpan({ text: `${curIdx + 1} / ${records.length}` });
 			const navBtns = foot.createDiv();
-			navBtns.style.cssText = 'display:flex;gap:6px;';
+			navBtns.classList.add('bc-s-115');
 
 			const prevBtn = navBtns.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 			createIcon(prevBtn, 'chevron-left', 13);
 			prevBtn.createSpan({ text: t('inspector_prev') });
-			prevBtn.style.cssText = 'height:26px;min-height:26px;';
+			prevBtn.classList.add('bc-s-116');
 			prevBtn.onclick = () => stepRecord(-1);
 
 			const nextBtn = navBtns.createEl('button', { type: 'button', cls: 'bc-btn bc-mono' });
 			nextBtn.createSpan({ text: t('inspector_next') });
 			createIcon(nextBtn, 'chevron-right', 13);
-			nextBtn.style.cssText = 'height:26px;min-height:26px;';
+			nextBtn.classList.add('bc-s-116');
 			nextBtn.onclick = () => stepRecord(1);
 
 			if (prevScroll > 0) body.scrollTop = prevScroll;

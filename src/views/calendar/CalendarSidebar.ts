@@ -31,15 +31,15 @@ export interface CalendarSidebarParams {
 	onStepPeriod: (dir: -1 | 1) => void;
 	onJumpToday: () => void;
 	onSelectDay: (iso: string) => void;
-	onChangeLayout: (layout: CalendarLayoutMode) => void;
-	onChangeDateField: (field: string) => void;
+	onChangeLayout: (layout: CalendarLayoutMode) => void | Promise<void>;
+	onChangeDateField: (field: string) => void | Promise<void>;
 	/** Active secondary date layer (`''`/undefined = none). Never equal to `activeDateField`. */
 	secondaryDateField?: string;
-	onChangeSecondaryDateField: (field: string) => void;
+	onChangeSecondaryDateField: (field: string) => void | Promise<void>;
 	onSearchChange: (q: string) => void;
-	onToggleCovers: (show: boolean) => void;
-	onToggleHideEmpty: (hide: boolean) => void;
-	onChangeDimRule: (prop: string, value: string, mode: CalendarDimMode) => void;
+	onToggleCovers: (show: boolean) => void | Promise<void>;
+	onToggleHideEmpty: (hide: boolean) => void | Promise<void>;
+	onChangeDimRule: (prop: string, value: string, mode: CalendarDimMode) => void | Promise<void>;
 	onToggleMetaField: (field: string) => void;
 }
 
@@ -86,8 +86,8 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 	let maxDay = 1;
 	let periodEntries = 0;
 	let periodActiveDays = 0;
-	const weekTotals: number[] = Array(numWeeks).fill(0);
-	const weekFirstIso: string[] = Array(numWeeks).fill('');
+	const weekTotals = new Array<number>(numWeeks).fill(0);
+	const weekFirstIso = new Array<string>(numWeeks).fill('');
 	let todayWeekRow = -1;
 
 	if (viewMode === 'year') {
@@ -243,15 +243,14 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 		});
 		if (activeSecondary) {
 			const legend = secBlock.createDiv('bc-cal-sec-legend');
-			legend.style.marginTop = '6px';
-			legend.style.flexWrap = 'wrap';
+			legend.classList.add('bc-s-164');
 			const primaryItem = legend.createSpan();
-			primaryItem.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+			primaryItem.classList.add('bc-s-45');
 			const pDot = primaryItem.createSpan();
-			pDot.style.cssText = 'display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bc-accent);flex:none;';
+			pDot.classList.add('bc-s-165');
 			primaryItem.createSpan({ text: activeDateField });
 			const secItem = legend.createSpan();
-			secItem.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+			secItem.classList.add('bc-s-45');
 			secItem.createSpan({ cls: 'bc-cal-sec-dot' });
 			secItem.createSpan({ text: activeSecondary });
 		}
@@ -266,7 +265,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 		placeholder: t('cal_filter_search'),
 		value: searchQuery,
 	});
-	srchInput.style.width = '100%';
+	srchInput.classList.add('bc-w-full');
 	srchInput.addEventListener('input', () => onSearchChange(srchInput.value));
 
 	// 6. Dynamic Visibility Rule (Single-Space only)
@@ -293,7 +292,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 			onChange: (prop) => {
 				const picked = dimCandidates.find(p => p.key === prop);
 				const nextVal = picked?.type === 'boolean' ? 'true' : (curRule.value === 'true' ? '' : curRule.value);
-				onChangeDimRule(prop, nextVal, prop ? (curRule.mode === 'show' ? 'fade' : curRule.mode) : 'show');
+				void onChangeDimRule(prop, nextVal, prop ? (curRule.mode === 'show' ? 'fade' : curRule.mode) : 'show');
 			},
 		});
 
@@ -306,14 +305,14 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 					placeholder: t('base_val_placeholder'),
 					value: curRule.value,
 				});
-				valInput.style.cssText = 'width:100%;margin-top:6px;';
+				valInput.classList.add('bc-s-166');
 				valInput.addEventListener('change', () => {
-					onChangeDimRule(curRule.property, valInput.value.trim(), curRule.mode);
+					void onChangeDimRule(curRule.property, valInput.value.trim(), curRule.mode);
 				});
 			}
 
 			const modeWrap = visBlock.createDiv();
-			modeWrap.style.marginTop = '6px';
+			modeWrap.classList.add('bc-s-67');
 			createEditorialSegmented<CalendarDimMode>({
 				parent: modeWrap,
 				fullWidth: true,

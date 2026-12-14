@@ -40,8 +40,7 @@ export class PersistentArchiveBanner {
 	private onOpenProfile: () => void = () => {};
 
 	constructor(parent: HTMLElement) {
-		this.hostEl = parent.createDiv('bc-shared-archive-shell');
-		this.hostEl.style.display = 'none';
+		this.hostEl = parent.createDiv('bc-shared-archive-shell bc-hidden');
 	}
 
 	/** Returns the right-hand actions slot inside `.bc-archive-bar-inner` when an Addon Shell is active. */
@@ -59,11 +58,11 @@ export class PersistentArchiveBanner {
 		this.onOpenProfile = onOpenProfileSettings;
 
 		if (!space || !ARCHIVE_VIEWS.has(activeView)) {
-			this.hostEl.style.display = 'none';
+			this.hostEl.classList.add('bc-hidden');
 			return;
 		}
 
-		this.hostEl.style.display = '';
+		this.hostEl.classList.remove('bc-hidden');
 		const profile = { ...DEFAULT_PROFILE, ...(settings.profile ?? {}) };
 		const showBanner = profile.showBanner !== false;
 		const records = spaceIndex.getBaseRecords(space);
@@ -255,7 +254,7 @@ export class PersistentArchiveBanner {
 							item.createSpan({ text: grp.addonName });
 							if (grp.views.length > 1) {
 								const cnt = item.createSpan({ text: String(grp.views.length), cls: 'bc-mono' });
-								cnt.style.cssText = 'font-size:11px;opacity:0.55;';
+								cnt.classList.add('bc-s-204');
 							}
 							item.onclick = () => {
 								close();
