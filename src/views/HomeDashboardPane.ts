@@ -1,0 +1,647 @@
+import type {
+	BeaconSettings,
+	DrilldownFilter,
+	FilterOperator,
+	FilterRule,
+	HomeBlockConfig,
+	HomeBlockType,
+	HomeShelfFilterOp,
+	PosterDisplayConfig,
+	SpaceConfig,
+	StudioViewMode,
+	VaultRecord,
+	WidgetConfig,
+} from '../types';
+import type { SpaceIndex } from '../core/SpaceIndex';
+import { FormulaEngine } from '../core/FormulaEngine';
+import { QueryEngine } from '../core/QueryEngine';
+import { extractDate, formatDateUTC } from '../core/DateUtils';
+import { extractRecordRating, getSpaceRatingConfig } from '../core/RatingUtils';
+import { renderWidgetGridSection } from '../widgets/WidgetGridSection';
+import { openWidgetBuilderModal } from '../ui/WidgetBuilderModal';
+import {
+	closePopoverForHost,
+	createAnchoredPopover,
+	createEditorialToggle,
+	createIcon,
+} from '../ui/primitives';
+import { t, tList } from '../i18n';
+import { renderPosterCard, resolveSpacePosterStyle } from './calendar/CalendarHelpers';
+import {
+	applyHomePosterCssVars,
+	blockUid,
+	getEffectiveRuleMode,
+	openHomeDisplayPopover,
+	resolveSpaceInProgress,
+	resolveSpaceUpcoming,
+	resolveUniversalShelf,
+	type DatedHit,
+	type InProgressHit,
+} from './home/HomeHelpers';
+import { openSpaceBlockConfigurePopover } from './home/HomeConfigPopovers';
+import { renderSpaceHeroBanner, renderYtdStrip } from './home/HomeHeroBanner';
+
+export interface HomeDashboardCallbacks {
+	studioRoot: HTMLElement;
+	settings: BeaconSettings;
+	spaceIndex: SpaceIndex;
+	editMode: boolean;
+	onToggleEdit: (edit: boolean) => void;
+	onSave: (fullRefresh?: boolean) => Promise<void>;
+	onSwitchSpace: (spaceId: string) => void;
+	onNavigateView: (view: StudioViewMode) => void;
+	onJumpStatsPeriod: (scope: 'library' | 'year' | 'month', year?: number, month?: number) => void;
+	onDrillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void;
+	onDrillRulesToRecords?: (spaceId: string, filter: DrilldownFilter) => void;
+	onOpenInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void;
+	onOpenSettings: () => void;
+}
+
+function ensureHomeBlocks(space: SpaceConfig): HomeBlockConfig[] {
+	if (space.homeBlocks) {
+		// Migrate any legacy `last_30_days` homeBlock into a real Stats `WidgetConfig` in `space.homeWidgets`
+		const legacyL30 = space.homeBlocks.find(b => b.type === 'last_30_days');
+		if (legacyL30 && !space.homeWidgets) {
+			const df = legacyL30.dateField || space.features.diaryEndDate || space.roles.primaryDate;
+			if (df) {
+				space.homeWidgets = [{
+					id: `hw-${Date.now().toString(36)}`,
+					type: 'last_30_days',
+					title: legacyL30.title || t('home_last_30'),
+					field: df,
+					span: 12,
+				}];
+			}
+		}
+		const cleaned = space.homeBlocks.filter(b => b.type !== 'ytd' && b.type !== 'last_30_days' && b.type !== 'pinned_widget');
+		if (cleaned.length !== space.homeBlocks.length) space.homeBlocks = cleaned;
+		return space.homeBlocks;
+	}
+	const blocks: HomeBlockConfig[] = [];
+	if (space.features.diaryStartDate && space.features.diaryEndDate) {
+		blocks.push({ id: blockUid(), type: 'in_progress', limit: 10 });
+	}
+	if (space.features.calendarEnabled && (space.calendarDateField || space.roles.primaryDate)) {
+		blocks.push({ id: blockUid(), type: 'upcoming', limit: 10 });
+	}
+	if (space.features.diaryEndDate || space.roles.primaryDate) {
+		blocks.push({ id: blockUid(), type: 'recent', limit: 10 });
+	}
+	for (const vid of space.homePinnedViewIds ?? []) {
+		blocks.push({ id: blockUid(), type: 'pinned_view', viewId: vid, limit: 10 });
+	}
+	if (blocks.length === 0) {
+		blocks.push({ id: blockUid(), type: 'custom_shelf', ruleMode: 'all', sortField: '__mtime', sortDir: 'desc', limit: 10 });
+	}
+	space.homeBlocks = blocks;
+	// Seed a real Stats Last 30 Days widget if the Space has a date field and homeWidgets hasn't been configured yet
+	if (!space.homeWidgets) {
+		const df = space.features.diaryEndDate || space.roles.primaryDate;
+		space.homeWidgets = df
+			? [{ id: `hw-${Date.now().toString(36)}`, type: 'last_30_days', title: t('home_last_30'), field: df, span: 12 }]
+			: [];
+	}
+	return blocks;
+}
+
+/**
+ * Full-Bleed Customizable Home Dashboard (244px Hero + Frosted Glass KPI Ribbon):
+ * - Supports BOTH single-Space mode AND True Cross-Space "All Spaces" Overview mode with full Edit Mode!
+ * - Live in-place Configure popovers (never closes while editing Date Field / Property Match / Spaces)
+ * - Always-accessible live Display popover (Card Size · Image Fit · Aspect Ratio) at 60fps!
+ */
+export class HomeDashboardPane {
+	private activeStreamEl: HTMLElement | null = null;
+	private activeSpaceRef: SpaceConfig | null = null;
+
+	constructor(private cb: HomeDashboardCallbacks) {}
+
+	/** Opens the live Card Size / Fit / Aspect Ratio popover from Edit Mode bar. */
+	openDisplayPopover(host: HTMLElement): void {
+		const { settings } = this.cb;
+		const sp = this.activeSpaceRef ?? settings.spaces.find(s => s.id === settings.activeSpaceId) ?? settings.spaces[0] ?? null;
+		if (!sp) return;
+		openHomeDisplayPopover({
+			host,
+			space: sp,
+			getOverride: () => sp.homePosterStyle,
+			setOverride: (next: PosterDisplayConfig | undefined) => {
+				sp.homePosterStyle = next;
+			},
+			onApplyLive: (style) => {
+				if (this.activeStreamEl) applyHomePosterCssVars(this.activeStreamEl, style);
+			},
+			onSave: () => this.cb.onSave(false),
+		});
+	}
+
+	render(container: HTMLElement): void {
+		const { settings } = this.cb;
+		this.activeStreamEl = null;
+		this.activeSpaceRef = null;
+
+		if (!settings.spaces.length) {
+			const empty = container.createDiv('bc-empty-state');
+			empty.createDiv({ text: t('empty_spaces_title'), cls: 'bc-empty-title' });
+			empty.createDiv({ text: t('empty_spaces_desc'), cls: 'bc-empty-desc' });
+			const cta = empty.createEl('button', { type: 'button', text: t('empty_spaces_cta'), cls: 'bc-btn bc-btn-accent' });
+			cta.onclick = () => this.cb.onOpenSettings();
+			return;
+		}
+
+		const space = settings.spaces.find(s => s.id === settings.activeSpaceId) ?? settings.spaces[0];
+		this.activeSpaceRef = space;
+		this.renderSpaceHome(container, space);
+	}
+
+	private renderSpaceHome(container: HTMLElement, space: SpaceConfig): void {
+		const { settings, spaceIndex, editMode } = this.cb;
+		const records = spaceIndex.getBaseRecords(space);
+		const schema = spaceIndex.getSchema(space);
+		const blocks = ensureHomeBlocks(space);
+
+		const now = new Date();
+		const curYear = now.getUTCFullYear();
+		const todayIso = formatDateUTC(now);
+
+		const startKey = space.features.diaryStartDate;
+		const endKey = space.features.diaryEndDate;
+		const primaryDateKey = endKey ?? space.roles.primaryDate;
+		const { field: ratingKey, scale: ratingScale } = getSpaceRatingConfig(space);
+
+		let cachedInProgress: InProgressHit[] | null = resolveSpaceInProgress(space, records);
+		let cachedUpcoming: { field?: string; items: DatedHit[] } | null = null;
+		const inProgCount = cachedInProgress.length;
+		let ytdTotal = 0;
+		const ytdMonths = new Array<number>(12).fill(0);
+		let ratingSum = 0;
+		let ratingCount = 0;
+
+		for (const r of records) {
+			const dp = primaryDateKey ? extractDate(FormulaEngine.getRecordValue(r, primaryDateKey, space.formulas)) : null;
+			if (dp && dp.getUTCFullYear() === curYear) {
+				ytdMonths[dp.getUTCMonth()]++;
+				ytdTotal++;
+			}
+			const recRating = extractRecordRating(r, space);
+			if (recRating) { ratingSum += recRating.raw; ratingCount++; }
+		}
+
+		const saveAndRerender = async () => {
+			await this.cb.onSave(false);
+			container.empty();
+			this.render(container);
+		};
+
+		// 1. Tall 300px Full-Bleed Hero Banner + Full-Width Frosted Glass 1–6 KPI Ribbon
+		renderSpaceHeroBanner({
+			container,
+			studioRoot: this.cb.studioRoot,
+			settings,
+			spaceIndex,
+			space,
+			records,
+			schema,
+			editMode,
+			curYear,
+			ytdTotal,
+			inProgCount,
+			primaryDateKey,
+			startKey,
+			endKey,
+			ratingKey,
+			ratingScale,
+			ratingSum,
+			ratingCount,
+			onSaveAndRedraw: saveAndRerender,
+			onNavigateView: this.cb.onNavigateView,
+			onJumpStatsPeriod: this.cb.onJumpStatsPeriod,
+			onDrillToRecords: this.cb.onDrillToRecords,
+			onDrillRulesToRecords: this.cb.onDrillRulesToRecords,
+		});
+
+		// 2. Full-Bleed 12-Month YTD Spectrum Strip
+		if (space.homeShowYtd !== false && primaryDateKey) {
+			renderYtdStrip({
+				container,
+				spaceId: space.id,
+				dateField: primaryDateKey,
+				curYear,
+				ytdTotal,
+				ytdMonths,
+				curMonthIdx: now.getUTCMonth(),
+				onDrillRulesToRecords: this.cb.onDrillRulesToRecords,
+				onJumpStatsPeriod: this.cb.onJumpStatsPeriod,
+			});
+		}
+
+		// 3. Main Content Stream (with live customizable poster card width / aspect / fit!)
+		const wrap = container.createDiv('bc-home-stream');
+		this.activeStreamEl = wrap;
+		applyHomePosterCssVars(wrap, resolveSpacePosterStyle(space, space.homePosterStyle));
+
+		// Edit Mode Toolbar (YTD toggle + Display card sizing + Deduped +Add Block)
+		if (editMode) {
+			const eBar = wrap.createDiv('bc-edit-mode-bar');
+			const eLeft = eBar.createDiv('bc-edit-mode-left');
+			createIcon(eLeft, 'sliders-horizontal', 14);
+			eLeft.createSpan({ text: t('edit_mode_banner'), cls: 'bc-mono' });
+
+			const eRight = eBar.createDiv('bc-edit-mode-right');
+			if (primaryDateKey) {
+				const ytdToggleWrap = eRight.createDiv('bc-edit-inline-toggle');
+				ytdToggleWrap.createSpan({ text: t('edit_block_ytd'), cls: 'bc-mono' });
+				createEditorialToggle({
+					parent: ytdToggleWrap,
+					checked: space.homeShowYtd !== false,
+					onChange: async (on) => {
+						space.homeShowYtd = on;
+						await saveAndRerender();
+					},
+				});
+			}
+
+			const dispBtn = eRight.createEl('button', { type: 'button', cls: 'bc-btn' });
+			createIcon(dispBtn, 'sliders-horizontal', 13);
+			dispBtn.createSpan({ text: t('hist_display_btn') });
+			dispBtn.onclick = () => this.openDisplayPopover(dispBtn);
+
+			if (space.homeHeroMetrics) {
+				const rstHero = eRight.createEl('button', { type: 'button', text: t('hdr_reset'), cls: 'bc-btn bc-btn-ghost bc-mono' });
+				rstHero.onclick = async () => {
+					space.homeHeroMetrics = undefined;
+					await saveAndRerender();
+				};
+			}
+
+			const addBtn = eRight.createEl('button', { type: 'button', text: t('edit_add_block'), cls: 'bc-btn' });
+			addBtn.onclick = () => this.openAddBlockPopover(addBtn, space, saveAndRerender);
+
+			const addWidgetBtn = eRight.createEl('button', {
+				type: 'button',
+				text: t('add_widget'),
+				cls: 'bc-btn bc-btn-accent',
+			});
+			addWidgetBtn.onclick = () => {
+				openWidgetBuilderModal({
+					studioRoot: this.cb.studioRoot,
+					space,
+					records,
+					schema,
+					year: curYear,
+					month: now.getUTCMonth() + 1,
+					timeScope: 'library',
+					onSave: async (newWidget) => {
+						space.homeWidgets = [...(space.homeWidgets ?? []), newWidget];
+						await saveAndRerender();
+					},
+				});
+			};
+
+			const doneBtn = eRight.createEl('button', { type: 'button', text: t('edit_done'), cls: 'bc-btn' });
+			doneBtn.onclick = () => this.cb.onToggleEdit(false);
+		}
+
+		// Shared 12-Column Stats Widget Grid on Dashboard (Full WidgetBuilderModal!)
+		const homeWidgets = space.homeWidgets ?? [];
+		if (homeWidgets.length > 0) {
+			const wHost = wrap.createDiv('bc-home-block');
+			renderWidgetGridSection({
+				container: wHost,
+				studioRoot: this.cb.studioRoot,
+				space,
+				widgets: homeWidgets,
+				records,
+				schema,
+				editMode,
+				year: curYear,
+				month: now.getUTCMonth() + 1,
+				timeScope: 'library',
+				onWidgetsChanged: async (nextWidgets: WidgetConfig[]) => {
+					space.homeWidgets = nextWidgets;
+					await saveAndRerender();
+				},
+				onDrillToRecords: this.cb.onDrillToRecords,
+				onDrillRulesToRecords: this.cb.onDrillRulesToRecords,
+				onOpenInspector: this.cb.onOpenInspector,
+			});
+		}
+
+		const dateProps = schema.filter(p => p.type === 'date').map(p => p.key);
+
+		const attachEditControls = (headRight: HTMLElement, idx: number, block: HomeBlockConfig, refreshBlock: () => void) => {
+			if (!editMode) return;
+			const upBtn = headRight.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-icon', attr: { title: t('edit_move_up') } });
+			createIcon(upBtn, 'arrow-up', 12);
+			upBtn.disabled = idx === 0;
+			upBtn.onclick = async () => {
+				const arr = space.homeBlocks!;
+				[arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+				await saveAndRerender();
+			};
+
+			const dnBtn = headRight.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-icon', attr: { title: t('edit_move_down') } });
+			createIcon(dnBtn, 'arrow-down', 12);
+			dnBtn.disabled = idx === blocks.length - 1;
+			dnBtn.onclick = async () => {
+				const arr = space.homeBlocks!;
+				[arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+				await saveAndRerender();
+			};
+
+			const cfgBtn = headRight.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-icon', attr: { title: t('edit_configure_block') } });
+			createIcon(cfgBtn, 'settings', 12);
+			cfgBtn.onclick = () => openSpaceBlockConfigurePopover({
+				anchor: cfgBtn,
+				space,
+				records,
+				schema,
+				block,
+				dateProps,
+				onRefreshBlock: () => {
+					if (block.type === 'in_progress') cachedInProgress = null;
+					else if (block.type === 'upcoming') cachedUpcoming = null;
+					refreshBlock();
+				},
+				onSave: () => this.cb.onSave(false),
+			});
+
+			const rmBtn = headRight.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-icon', attr: { title: t('edit_remove_block') } });
+			createIcon(rmBtn, 'x', 12);
+			rmBtn.onclick = async () => {
+				space.homeBlocks = blocks.filter(b => b.id !== block.id);
+				await saveAndRerender();
+			};
+		};
+
+		const ms = tList('months_short');
+
+		const mountLiveShelf = (
+			block: HomeBlockConfig,
+			idx: number,
+			compute: () => {
+				title: string;
+				meta?: string;
+				actionLabel?: string;
+				onAction?: () => void;
+				items: { rec: VaultRecord; badge?: string; meta?: string; showRating?: boolean }[];
+			},
+		) => {
+			const sec = wrap.createDiv(`bc-home-block ${editMode ? 'is-editing' : ''}`);
+			const head = sec.createDiv('bc-home-sec-head');
+			const titleWrap = head.createDiv('bc-home-sec-title-wrap');
+			const titleEl = titleWrap.createEl('h2', { cls: 'bc-display bc-home-sec-title' });
+			const metaEl = titleWrap.createSpan({ cls: 'bc-mono bc-home-sec-meta' });
+			const right = head.createDiv('bc-home-sec-actions');
+			const linkSlot = right.createSpan();
+			const bodyHost = sec.createDiv();
+
+			const draw = () => {
+				sec.toggleClass('is-half', block.width === 'half');
+				const data = compute();
+				titleEl.setText(data.title);
+				metaEl.setText(data.meta ?? '');
+				metaEl.style.display = data.meta ? '' : 'none';
+
+				linkSlot.empty();
+				if (!editMode && data.actionLabel && data.onAction) {
+					const link = linkSlot.createEl('button', { type: 'button', cls: 'bc-home-sec-link bc-mono' });
+					link.createSpan({ text: data.actionLabel });
+					createIcon(link, 'arrow-right', 12);
+					link.onclick = data.onAction;
+				}
+
+				bodyHost.empty();
+				if (!data.items.length) {
+					if (!editMode) { sec.style.display = 'none'; return; }
+					sec.style.display = '';
+					const emptyText = getEffectiveRuleMode(block) === 'date_on_this_day'
+						? t('otd_empty')
+						: t('empty_records');
+					bodyHost.createDiv({ text: emptyText, cls: 'bc-fav-empty bc-mono' });
+					return;
+				}
+				sec.style.display = '';
+
+				const limit = block.limit ?? 10;
+				const grid = bodyHost.createDiv('bc-home-shelf-grid');
+				const pool = data.items.map(x => x.rec);
+				for (const item of data.items.slice(0, limit)) {
+					renderPosterCard({
+						parent: grid,
+						record: item.rec,
+						space,
+						spaceIndex,
+						badge: item.badge,
+						metaText: item.meta,
+						showRating: item.showRating,
+						onClick: () => this.cb.onOpenInspector(space, pool, item.rec.filePath),
+					});
+				}
+			};
+
+			attachEditControls(right, idx, block, draw);
+			draw();
+		};
+
+		blocks.forEach((block, idx) => {
+			if (block.type === 'custom_shelf' || block.type === 'in_progress' || block.type === 'upcoming' || block.type === 'recent' || block.type === 'on_this_day') {
+				mountLiveShelf(block, idx, () => {
+					const mode = getEffectiveRuleMode(block);
+					const fallbackTitle = block.type === 'in_progress'
+						? t('home_shelf_in_progress')
+						: block.type === 'upcoming'
+						? t('home_shelf_upcoming')
+						: block.type === 'recent'
+						? t('home_shelf_recent')
+						: block.type === 'on_this_day'
+						? t('otd_title')
+						: t('edit_block_custom_shelf');
+					const actionLabel = mode === 'date_upcoming' && space.features.calendarEnabled
+						? t('nav_calendar')
+						: (mode === 'date_recent' || mode === 'date_on_this_day') && space.features.diaryEnabled
+						? t('nav_diary')
+						: t('nav_records');
+					const onAction = async () => {
+						if (mode === 'date_upcoming' && space.features.calendarEnabled) {
+							if (block.dateField && block.dateField !== space.calendarDateField) {
+								space.calendarDateField = block.dateField;
+								await this.cb.onSave(false);
+							}
+							this.cb.onNavigateView('calendar');
+							return;
+						}
+						if ((mode === 'date_recent' || mode === 'date_on_this_day') && space.features.diaryEnabled) {
+							this.cb.onNavigateView('diary');
+							return;
+						}
+						const rules: FilterRule[] = [];
+						if (mode === 'property_match' && block.filterProp) {
+							const op: HomeShelfFilterOp = block.filterOp ?? 'is';
+							const val = (block.filterVal ?? 'true').trim();
+							if (op === 'not_empty') {
+								rules.push({ id: 'shelf-match', property: block.filterProp, operator: 'not_empty', value: '' });
+							} else if (!val) {
+								rules.push({ id: 'shelf-match', property: block.filterProp, operator: op === 'is_not' ? 'empty' : 'not_empty', value: '' });
+							} else {
+								rules.push({ id: 'shelf-match', property: block.filterProp, operator: op, value: val });
+							}
+						} else if (mode === 'date_span') {
+							const sKey = block.startDateField || space.features.diaryStartDate;
+							const eKey = block.endDateField || space.features.diaryEndDate;
+							if (sKey) {
+								rules.push({ id: 'shelf-start', property: sKey, operator: 'not_empty', value: '' });
+								if (eKey) rules.push({ id: 'shelf-end', property: eKey, operator: 'empty', value: '' });
+							}
+						} else if (mode === 'date_upcoming') {
+							const df = block.dateField || space.calendarDateField || space.roles.primaryDate;
+							if (df) rules.push({ id: 'shelf-upcoming', property: df, operator: 'gte', value: todayIso });
+						} else if (mode === 'date_recent') {
+							const df = block.dateField || space.features.diaryEndDate || space.roles.primaryDate;
+							if (df) rules.push({ id: 'shelf-recent', property: df, operator: 'not_empty', value: '' });
+						}
+
+						if (rules.length > 0 && this.cb.onDrillRulesToRecords) {
+							this.cb.onDrillRulesToRecords(space.id, {
+								rules,
+								label: block.title || fallbackTitle,
+							});
+						} else {
+							this.cb.onNavigateView('records');
+						}
+					};
+
+					// Reuse per-render cached resolveSpaceInProgress / resolveSpaceUpcoming when config matches defaults
+					if (
+						block.type === 'in_progress' &&
+						cachedInProgress &&
+						mode === 'date_span' &&
+						!block.sortField &&
+						(block.sortDir ?? 'desc') === 'desc'
+					) {
+						const sKey = block.startDateField || space.features.diaryStartDate;
+						const eKey = block.endDateField || space.features.diaryEndDate;
+						const metaBase = sKey ? `${sKey}${eKey ? ` → !${eKey}` : ''}` : '';
+						return {
+							title: block.title || fallbackTitle,
+							meta: metaBase ? `${metaBase} · ${cachedInProgress.length}` : String(cachedInProgress.length),
+							actionLabel,
+							onAction,
+							items: cachedInProgress.map(h => ({
+								rec: h.rec,
+								badge: h.meta.slice(5),
+								meta: h.meta,
+								showRating: Boolean(ratingKey),
+							})),
+						};
+					}
+
+					if (
+						block.type === 'upcoming' &&
+						mode === 'date_upcoming' &&
+						!block.sortField &&
+						(block.sortDir ?? 'asc') === 'asc'
+					) {
+						if (!cachedUpcoming) {
+							cachedUpcoming = resolveSpaceUpcoming(space, records, todayIso, block.dateField);
+						}
+						const metaBase = cachedUpcoming.field ?? '';
+						return {
+							title: block.title || fallbackTitle,
+							meta: metaBase ? `${metaBase} · ${cachedUpcoming.items.length}` : String(cachedUpcoming.items.length),
+							actionLabel,
+							onAction,
+							items: cachedUpcoming.items.map(h => ({
+								rec: h.rec,
+								badge: `${ms[h.date.getUTCMonth()].toUpperCase()} ${String(h.date.getUTCDate()).padStart(2, '0')}`,
+								meta: h.iso,
+								showRating: false,
+							})),
+						};
+					}
+
+					const res = resolveUniversalShelf({
+						space,
+						records,
+						block,
+						todayIso,
+						monthsShort: ms,
+					});
+					return {
+						title: block.title || fallbackTitle,
+						meta: res.metaLabel,
+						actionLabel,
+						onAction,
+						items: res.items.map(x => ({
+							rec: x.rec,
+							badge: x.badge,
+							meta: x.meta,
+							showRating: Boolean(ratingKey) && mode !== 'date_upcoming',
+						})),
+					};
+				});
+			} else if (block.type === 'pinned_view') {
+				mountLiveShelf(block, idx, () => {
+					const bv = space.baseViews.find(v => v.id === block.viewId) ?? space.baseViews[0];
+					if (!bv) return { title: block.title || t('home_shelf_pinned'), items: [] };
+					const filtered = QueryEngine.filterRecords(records, { viewFilters: bv.filters, formulas: space.formulas });
+					const sorted = bv.sorts.length ? QueryEngine.sortRecords(filtered, bv.sorts, space.formulas) : filtered;
+					return {
+						title: block.title || bv.name,
+						meta: String(sorted.length),
+						actionLabel: t('nav_records'),
+						onAction: async () => {
+							space.activeBaseViewId = bv.id;
+							await this.cb.onSave(false);
+							this.cb.onNavigateView('records');
+						},
+						items: sorted.map(rec => ({ rec, showRating: Boolean(ratingKey) })),
+					};
+				});
+			}
+		});
+	}
+
+	private openAddBlockPopover(
+		anchor: HTMLElement,
+		space: SpaceConfig,
+		onDone: () => Promise<void>,
+	): void {
+		if (closePopoverForHost(anchor)) return;
+		const { el: pop, close } = createAnchoredPopover({ host: anchor, align: 'right', width: '240px' });
+		const options: { type: HomeBlockType; icon: string; label: string; repeatable?: boolean }[] = [
+			{ type: 'custom_shelf',  icon: 'sparkles',       label: t('edit_block_custom_shelf'),  repeatable: true },
+			{ type: 'in_progress',   icon: 'circle-dot',     label: t('edit_block_in_progress') },
+			{ type: 'upcoming',      icon: 'calendar',       label: t('edit_block_upcoming') },
+			{ type: 'recent',        icon: 'history',        label: t('edit_block_recent') },
+			{ type: 'on_this_day',   icon: 'calendar-clock', label: t('edit_block_on_this_day'),   repeatable: true },
+			{ type: 'pinned_view',   icon: 'layout-grid',    label: t('edit_block_pinned_view'),   repeatable: true },
+		];
+
+		const existingTypes = new Set((space.homeBlocks ?? []).map(b => b.type));
+
+		for (const opt of options) {
+			const alreadyAdded = !opt.repeatable && existingTypes.has(opt.type);
+			const btn = pop.createEl('button', { type: 'button', cls: 'bc-flyout-item' });
+			btn.disabled = alreadyAdded;
+			if (alreadyAdded) btn.style.opacity = '0.45';
+			const l = btn.createSpan('bc-flyout-item-l');
+			createIcon(l, opt.icon, 13);
+			l.createSpan({ text: opt.label });
+			if (alreadyAdded) btn.createSpan({ text: t('edit_already_added'), cls: 'bc-mono bc-flyout-meta' });
+			btn.onclick = async () => {
+				if (alreadyAdded) return;
+				const nb: HomeBlockConfig = { id: blockUid(), type: opt.type, limit: 10 };
+				if (opt.type === 'custom_shelf') {
+					nb.ruleMode = 'all';
+					nb.sortField = '__mtime';
+					nb.sortDir = 'desc';
+				}
+				if (opt.type === 'pinned_view') nb.viewId = space.baseViews[0]?.id;
+				space.homeBlocks = [...(space.homeBlocks ?? []), nb];
+				close();
+				await onDone();
+			};
+		}
+	}
+}

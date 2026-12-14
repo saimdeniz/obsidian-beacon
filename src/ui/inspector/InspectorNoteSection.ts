@@ -1,0 +1,249 @@
+import { Component, MarkdownRenderer, Notice, TFile, type App } from 'obsidian';
+import type { SpaceConfig, VaultRecord } from '../../types';
+import type { SpaceIndex } from '../../core/SpaceIndex';
+import { createIcon } from '../primitives';
+import { readSingleNoteContent, writeNoteContent } from '../../views/notes/NotesExtractor';
+import { t } from '../../i18n';
+
+export interface InspectorNoteSectionParams {
+	app: App;
+	spaceIndex: SpaceIndex;
+	parent: HTMLElement;
+	rec: VaultRecord;
+	space: SpaceConfig;
+	getLoadToken: () => number;
+	setNoteComponent: (comp: Component) => void;
+	unloadNoteComponent: () => void;
+	enqueueFileWrite: (filePath: string, task: () => Promise<void>) => Promise<void>;
+	isEditing: () => boolean;
+	setEditing: (next: boolean) => void;
+	registerCancelEdit: (fn: (() => void) | null) => void;
+	onRecordMutated: () => void;
+}
+
+/** Renders Layer 4: Bottom Note Section (Async Read via MarkdownRenderer + Inline Edit via writeNoteContent). */
+export function renderInspectorNoteSection(params: InspectorNoteSectionParams): void {
+	const {
+		app,
+		spaceIndex,
+		parent,
+		rec,
+		space,
+		getLoadToken,
+		setNoteComponent,
+		unloadNoteComponent,
+		enqueueFileWrite,
+		isEditing,
+		setEditing,
+		registerCancelEdit,
+		onRecordMutated,
+	} = params;
+
+	const section = parent.createDiv('bc-insp-note-section');
+	const noteHead = section.createDiv('bc-insp-note-head');
+
+	const headLeft = noteHead.createDiv();
+	headLeft.style.display = 'flex';
+	headLeft.style.alignItems = 'center';
+	headLeft.style.gap = '8px';
+	headLeft.style.minWidth = '0';
+
+	const headingLbl = headLeft.createSpan({ text: t('insp_note_heading'), cls: 'bc-mono' });
+	headingLbl.style.fontSize = '11px';
+	headingLbl.style.textTransform = 'uppercase';
+	headingLbl.style.letterSpacing = '0.06em';
+	headingLbl.style.color = 'var(--bc-ink-faint)';
+
+	const notesMode = space.features.notesSourceMode ?? 'heading';
+	const sourceBadgeText = notesMode === 'heading'
+		? `## ${(space.features.notesHeading || 'Notes').trim()}`
+		: notesMode === 'property'
+		? ((space.features.notesProperty || '').trim() || t('set_notes_src_property'))
+		: t('set_notes_src_body');
+
+	const sourceBadge = headLeft.createSpan({ text: sourceBadgeText, cls: 'bc-mono bc-insp-note-source' });
+	sourceBadge.style.fontSize = '10.5px';
+	sourceBadge.style.color = 'var(--bc-ink-faint)';
+	sourceBadge.style.padding = '1px 6px';
+	sourceBadge.style.border = '1px solid var(--bc-border)';
+	sourceBadge.style.borderRadius = '2px';
+	sourceBadge.style.overflow = 'hidden';
+	sourceBadge.style.textOverflow = 'ellipsis';
+	sourceBadge.style.whiteSpace = 'nowrap';
+
+	const actionBtn = noteHead.createEl('button', {
+		type: 'button',
+		cls: 'bc-btn bc-btn-ghost bc-mono',
+	});
+	actionBtn.style.height = '24px';
+	actionBtn.style.minHeight = '24px';
+	actionBtn.style.fontSize = '11px';
+	actionBtn.style.padding = '0 8px';
+	actionBtn.style.flexShrink = '0';
+
+	const noteBox = section.createDiv('bc-insp-note-box');
+	const abstract = app.vault.getAbstractFileByPath(rec.filePath);
+	const missingPropTarget = notesMode === 'property' && !space.features.notesProperty?.trim();
+	if (!(abstract instanceof TFile) || missingPropTarget) {
+		actionBtn.style.display = 'none';
+		noteBox.classList.add('is-empty');
+		noteBox.createDiv({ text: t('notes_empty_insp') });
+		return;
+	}
+
+	const file = abstract;
+	const loadToken = getLoadToken();
+	let loadedText = '';
+
+	const paintNoteBox = (markdown: string) => {
+		if (loadToken !== getLoadToken() || !noteBox.isConnected) return;
+		loadedText = markdown;
+		unloadNoteComponent();
+		noteBox.empty();
+		registerCancelEdit(null);
+
+		if (isEditing()) {
+			actionBtn.style.display = 'none';
+			noteBox.classList.remove('is-empty');
+
+			const textarea = noteBox.createEl('textarea', {
+				cls: 'bc-input bc-mono bc-insp-note-textarea',
+				value: loadedText,
+			});
+			textarea.rows = 6;
+			textarea.style.width = '100%';
+			textarea.style.minHeight = '112px';
+			textarea.style.resize = 'vertical';
+			textarea.style.padding = '8px 10px';
+			textarea.style.lineHeight = '1.5';
+			textarea.style.fontSize = '12px';
+
+			const editFoot = noteBox.createDiv();
+			editFoot.style.display = 'flex';
+			editFoot.style.alignItems = 'center';
+			editFoot.style.justifyContent = 'space-between';
+			editFoot.style.flexWrap = 'wrap';
+			editFoot.style.gap = '8px';
+			editFoot.style.marginTop = '8px';
+
+			const hintEl = editFoot.createSpan({ text: t('notes_save_hint'), cls: 'bc-mono' });
+			hintEl.style.fontSize = '10.5px';
+			hintEl.style.color = 'var(--bc-ink-faint)';
+
+			const btnRow = editFoot.createDiv();
+			btnRow.style.display = 'flex';
+			btnRow.style.gap = '6px';
+
+			const cancelBtn = btnRow.createEl('button', {
+				type: 'button',
+				text: t('cancel'),
+				cls: 'bc-btn bc-mono',
+			});
+			cancelBtn.style.height = '26px';
+			cancelBtn.style.minHeight = '26px';
+
+			const saveBtn = btnRow.createEl('button', {
+				type: 'button',
+				text: t('save'),
+				cls: 'bc-btn bc-btn-accent bc-mono',
+			});
+			saveBtn.style.height = '26px';
+			saveBtn.style.minHeight = '26px';
+
+			const doCancel = () => {
+				setEditing(false);
+				paintNoteBox(loadedText);
+			};
+			registerCancelEdit(doCancel);
+
+			let saving = false;
+			const doSave = async () => {
+				if (saving) return;
+				saving = true;
+				saveBtn.disabled = true;
+				const nextMd = textarea.value;
+				const trimmed = nextMd.trim();
+				try {
+					await enqueueFileWrite(rec.filePath, async () => {
+						await writeNoteContent(app, file, space, nextMd);
+					});
+					if (notesMode === 'property' && space.features.notesProperty?.trim()) {
+						const propKey = space.features.notesProperty.trim();
+						if (trimmed) rec.fields[propKey] = trimmed;
+						else delete rec.fields[propKey];
+						spaceIndex.invalidate(space.id);
+					}
+					setEditing(false);
+					new Notice(t('notes_saved_notice'), 1400);
+					onRecordMutated();
+					paintNoteBox(trimmed);
+				} catch (err) {
+					console.error('[Beacon] Failed to save note content:', err);
+					new Notice(t('err_save_note_failed', { err: err instanceof Error ? err.message : String(err) }));
+					saving = false;
+					if (saveBtn.isConnected) saveBtn.disabled = false;
+				}
+			};
+
+			cancelBtn.onclick = (e) => {
+				e.stopPropagation();
+				doCancel();
+			};
+			saveBtn.onclick = (e) => {
+				e.stopPropagation();
+				void doSave();
+			};
+
+			textarea.addEventListener('keydown', (e) => {
+				if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+					e.preventDefault();
+					e.stopPropagation();
+					void doSave();
+				} else if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopImmediatePropagation();
+					e.stopPropagation();
+					doCancel();
+				}
+			});
+
+			textarea.focus();
+			textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+			return;
+		}
+
+		// Read mode
+		actionBtn.style.display = '';
+		actionBtn.empty();
+		const hasContent = loadedText.trim().length > 0;
+		createIcon(actionBtn, hasContent ? 'pencil' : 'plus', 12);
+		actionBtn.createSpan({ text: hasContent ? t('notes_edit_btn') : t('notes_add_btn') });
+		actionBtn.onclick = () => {
+			setEditing(true);
+			paintNoteBox(loadedText);
+		};
+
+		if (hasContent) {
+			noteBox.classList.remove('is-empty');
+			const comp = new Component();
+			comp.load();
+			setNoteComponent(comp);
+			const mdEl = noteBox.createDiv('bc-note-md bc-insp-note-md');
+			void MarkdownRenderer.render(app, loadedText, mdEl, file.path, comp);
+		} else {
+			noteBox.classList.add('is-empty');
+			noteBox.createDiv({ text: t('notes_empty_insp'), cls: 'bc-insp-note-empty' });
+		}
+	};
+
+	// Async load with stale-render token guard
+	actionBtn.style.display = 'none';
+	void readSingleNoteContent(app, file, space).then((text) => {
+		if (loadToken !== getLoadToken() || !noteBox.isConnected) return;
+		paintNoteBox(text ?? '');
+	}).catch((err) => {
+		console.error('[Beacon] Failed to read note content:', err);
+		if (loadToken !== getLoadToken() || !noteBox.isConnected) return;
+		paintNoteBox('');
+	});
+}

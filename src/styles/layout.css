@@ -1,0 +1,669 @@
+/* Beacon — Studio Shell, 48px Command Bar, Scrollable Workspace & Sub-Bar */
+
+/* Optional Full-Bleed Studio Mode: hides Obsidian's native .view-header ONLY on Beacon tab */
+.workspace-leaf-content.bc-hide-view-header > .view-header {
+	display: none !important;
+}
+
+.beacon-studio {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	width: 100%;
+	overflow: hidden;
+	position: relative;
+	container-type: inline-size;
+	container-name: beacon;
+}
+
+/* ── Progressive 5-Tier Editorial Studio Command Bar ───────────────────────── */
+.bc-topbar {
+	height: 48px;
+	min-height: 48px;
+	padding: 0 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	border-bottom: 1px solid var(--bc-border);
+	background: var(--bc-surface);
+	flex-shrink: 0;
+}
+
+.bc-topbar-left {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 100%;
+	min-width: 0;
+	flex: 1;
+}
+
+.bc-topbar-left > .bc-dropdown {
+	flex-shrink: 0;
+	min-width: 0;
+}
+
+.beacon-root.beacon-root button.bc-space-switcher {
+	min-width: 86px;
+	max-width: clamp(104px, 18cqi, 168px);
+}
+
+.beacon-root button.bc-space-switcher > span:first-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-history-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	flex-shrink: 0;
+}
+
+.beacon-root.beacon-root button.bc-hist-btn {
+	width: 26px;
+	height: 26px;
+	min-height: 26px;
+	padding: 0;
+	border-color: transparent;
+	font-size: 13px;
+}
+
+.beacon-root.beacon-root button.bc-hist-btn:disabled {
+	opacity: 0.25;
+	cursor: default;
+}
+
+.bc-topbar-divider {
+	width: 1px;
+	height: 16px;
+	background: var(--bc-border);
+	flex-shrink: 0;
+}
+
+.bc-nav {
+	display: flex;
+	align-items: center;
+	height: 100%;
+	gap: 2px;
+	min-width: 0;
+	flex: 0 1 auto;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+}
+
+.bc-nav::-webkit-scrollbar {
+	display: none;
+}
+
+.beacon-root.beacon-root .bc-nav button.bc-nav-tab {
+	height: 48px;
+	min-height: 48px;
+	padding: 0 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-size: 12px;
+	font-family: var(--bc-font-ui);
+	color: var(--bc-ink-muted);
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	background-color: transparent;
+	cursor: pointer;
+	white-space: nowrap;
+	flex-shrink: 0;
+	box-shadow: none;
+	transition: color 0.14s ease, border-color 0.14s ease, padding 0.14s ease, width 0.14s ease;
+}
+
+/* Tier 1 Default: Text-only Nav Tabs */
+.beacon-root .bc-topbar .bc-nav-tab-ico {
+	display: none;
+}
+
+.bc-nav-tab-lbl {
+	display: inline;
+}
+
+.beacon-root.beacon-root .bc-nav button.bc-nav-tab:hover {
+	color: var(--bc-ink);
+	background: transparent;
+	background-color: transparent;
+	box-shadow: none;
+}
+
+.beacon-root.beacon-root .bc-nav button.bc-nav-tab[data-active="true"] {
+	color: var(--bc-ink);
+	background: transparent;
+	background-color: transparent;
+	border-bottom-color: var(--bc-accent);
+	box-shadow: none;
+}
+
+.bc-topbar-right {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+	margin-left: auto;
+}
+
+.bc-time-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+/* Reclaim ~422px on all non-Stats views and 30px when layout edit is unavailable */
+.bc-topbar[data-has-time="false"] .bc-time-controls,
+.bc-topbar[data-has-time="false"] .bc-time-divider {
+	display: none;
+}
+
+.beacon-root.beacon-root .bc-topbar[data-has-edit="false"] button.bc-edit-layout-btn {
+	display: none;
+}
+
+.beacon-root.beacon-root button.bc-ov-topbar-toggle {
+	height: 28px;
+	min-height: 28px;
+	padding: 0 11px;
+	margin-right: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	font-size: 12px;
+	font-family: var(--bc-font-mono);
+	color: var(--bc-ink-muted);
+	background: var(--bc-surface);
+	background-color: var(--bc-surface);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	box-shadow: none;
+}
+
+/* Tier 1 Default: Text-only Overview Button */
+.beacon-root .bc-topbar .bc-ov-ico {
+	display: none;
+}
+
+.bc-ov-lbl {
+	display: inline;
+}
+
+.beacon-root.beacon-root button.bc-ov-topbar-toggle:hover {
+	border-color: var(--bc-border-strong);
+	color: var(--bc-ink);
+	background-color: var(--bc-surface-elevated);
+}
+
+.beacon-root.beacon-root button.bc-ov-topbar-toggle[data-active="true"] {
+	border-color: var(--bc-accent);
+	background-color: var(--bc-accent-soft);
+	color: var(--bc-ink);
+	font-weight: 600;
+}
+
+.bc-time-seg {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.bc-period-stepper {
+	width: 134px;
+	min-width: 134px;
+	justify-content: space-between !important;
+	padding: 0 4px !important;
+}
+
+.beacon-root.beacon-root button.bc-period-arrow {
+	width: 22px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	border-radius: var(--bc-radius);
+	background: transparent;
+	background-color: transparent;
+	color: inherit;
+	box-shadow: none;
+	cursor: pointer;
+	opacity: 0.65;
+	user-select: none;
+	flex-shrink: 0;
+	transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.beacon-root.beacon-root button.bc-period-arrow:hover {
+	opacity: 1;
+	color: var(--bc-ink);
+	background: transparent;
+	background-color: transparent;
+}
+
+.beacon-root.beacon-root button.bc-period-arrow:disabled,
+.beacon-root.beacon-root button.bc-period-arrow[data-disabled="true"] {
+	opacity: 0.22;
+	cursor: default;
+	pointer-events: none;
+}
+
+.bc-period-label {
+	flex: 1;
+	min-width: 0;
+	text-align: center;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-period-label:hover {
+	color: var(--bc-accent);
+}
+
+.bc-utility-icons {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+/* ── Main Scrollable Workspace ─────────────────────────────────────────────── */
+.bc-workspace {
+	flex: 1;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-gutter: stable;
+	padding: 20px 24px 36px;
+}
+
+/* ── Responsive Sub-Bar (40px on Desktop, Clean Wrap on Narrow Panes) ─────── */
+.bc-subbar {
+	min-height: 40px;
+	height: auto;
+	margin-bottom: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.bc-subbar-left {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	min-width: 0;
+}
+
+.bc-page-title {
+	font-family: var(--bc-font-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1.1;
+	margin: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-subbar-meta {
+	font-family: var(--bc-font-mono);
+	font-size: 12px;
+	color: var(--bc-ink-faint);
+	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-subbar-right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+/* ── Topbar Tier 2: Compact Text (≤1160px Stats / ≤800px Other) ────────────── */
+@container beacon (max-width: 1160px) {
+	.bc-topbar[data-has-time="true"] {
+		padding: 0 14px;
+		gap: 8px;
+	}
+	.bc-topbar[data-has-time="true"] .bc-topbar-left,
+	.bc-topbar[data-has-time="true"] .bc-topbar-right {
+		gap: 8px;
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-controls {
+		gap: 6px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] button.bc-space-switcher {
+		max-width: 140px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab {
+		padding: 0 9px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] button.bc-ov-topbar-toggle {
+		width: 30px;
+		padding: 0;
+		margin-right: 0;
+	}
+	.bc-topbar[data-has-time="true"] .bc-ov-lbl {
+		display: none;
+	}
+	.beacon-root .bc-topbar[data-has-time="true"] .bc-ov-ico {
+		display: inline-flex;
+	}
+	.bc-topbar[data-has-time="true"] .bc-period-stepper {
+		width: auto;
+		min-width: 108px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-time-controls button.bc-seg-item {
+		padding: 0 8px;
+	}
+}
+
+@container beacon (max-width: 800px) {
+	.bc-topbar[data-has-time="false"] {
+		padding: 0 14px;
+		gap: 8px;
+	}
+	.bc-topbar[data-has-time="false"] .bc-topbar-left,
+	.bc-topbar[data-has-time="false"] .bc-topbar-right {
+		gap: 8px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] button.bc-space-switcher {
+		max-width: 140px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab {
+		padding: 0 9px;
+	}
+}
+
+/* ── Topbar Tier 3: Dynamic Icon-Only Nav (Overflow Detector OR ≤960px / ≤640px) */
+.bc-topbar[data-nav-mode="icons"] .bc-nav-tab-lbl {
+	display: none;
+}
+.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav-tab-ico {
+	display: inline-flex;
+}
+.beacon-root.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav button.bc-nav-tab {
+	width: 36px;
+	padding: 0;
+	justify-content: center;
+}
+.beacon-root.beacon-root .bc-topbar[data-nav-mode="icons"] button.bc-ov-topbar-toggle {
+	width: 30px;
+	padding: 0;
+	margin-right: 0;
+}
+.bc-topbar[data-nav-mode="icons"] .bc-ov-lbl {
+	display: none;
+}
+.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-ov-ico {
+	display: inline-flex;
+}
+
+@container beacon (max-width: 960px) {
+	.bc-topbar[data-has-time="true"] .bc-nav-tab-lbl {
+		display: none;
+	}
+	.beacon-root .bc-topbar[data-has-time="true"] .bc-nav-tab-ico {
+		display: inline-flex;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+	}
+}
+
+/* ── Topbar Tier 4: Split-Pane Two-Row (Stats ONLY, ≤740px) ────────────────── */
+@container beacon (max-width: 740px) {
+	.bc-topbar[data-has-time="true"] {
+		height: auto;
+		min-height: 44px;
+		flex-wrap: wrap;
+		padding: 0 12px;
+		row-gap: 0;
+	}
+	.bc-topbar[data-has-time="true"] .bc-topbar-left {
+		height: 44px;
+		flex: 1 1 auto;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab {
+		height: 44px;
+		min-height: 44px;
+	}
+	.bc-topbar[data-has-time="true"] .bc-topbar-right {
+		display: contents;
+	}
+	.bc-topbar[data-has-time="true"] .bc-utility-icons {
+		order: 2;
+		height: 44px;
+		flex-shrink: 0;
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-divider {
+		display: none;
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-controls {
+		order: 3;
+		width: calc(100% + 24px);
+		min-height: 36px;
+		margin: 0 -12px;
+		padding: 4px 12px;
+		border-top: 1px solid var(--bc-border);
+		background: var(--bc-surface-subtle);
+		justify-content: space-between;
+		gap: 6px;
+		flex-wrap: nowrap;
+	}
+	.bc-topbar[data-has-time="false"] {
+		height: 44px;
+		min-height: 44px;
+		padding: 0 12px;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab {
+		height: 44px;
+		min-height: 44px;
+	}
+}
+
+@container beacon (max-width: 640px) {
+	.bc-workspace { padding: 16px 14px 28px; }
+
+	.bc-topbar[data-has-time="false"] .bc-nav-tab-lbl {
+		display: none;
+	}
+	.beacon-root .bc-topbar[data-has-time="false"] .bc-nav-tab-ico {
+		display: inline-flex;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+	}
+}
+
+@container beacon (max-width: 600px) {
+	.bc-subbar {
+		min-height: 40px;
+		height: auto;
+		flex-wrap: wrap;
+		row-gap: 6px;
+	}
+	.bc-subbar-left {
+		flex: 1 1 auto;
+	}
+	.bc-subbar-right {
+		flex-wrap: wrap;
+	}
+}
+
+/* ── Topbar Tier 5: Mobile (≤440px) ────────────────────────────────────────── */
+@container beacon (max-width: 440px) {
+	.bc-history-nav,
+	.bc-hist-divider {
+		display: none;
+	}
+	.bc-topbar,
+	.bc-topbar[data-has-time="true"],
+	.bc-topbar[data-has-time="false"] {
+		padding: 0 10px;
+		gap: 6px;
+	}
+	.bc-topbar .bc-topbar-left,
+	.bc-topbar[data-has-time="true"] .bc-topbar-left,
+	.bc-topbar[data-has-time="false"] .bc-topbar-left {
+		gap: 6px;
+	}
+	.beacon-root.beacon-root .bc-topbar button.bc-space-switcher,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] button.bc-space-switcher,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] button.bc-space-switcher {
+		min-width: 72px;
+		max-width: 110px;
+		padding: 0 7px;
+		font-size: 11.5px;
+	}
+	.beacon-root.beacon-root .bc-topbar .bc-nav button.bc-nav-tab,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab {
+		width: 34px;
+		height: 44px;
+		min-height: 44px;
+	}
+	.bc-nav {
+		mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+		-webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-controls {
+		width: calc(100% + 20px);
+		margin: 0 -10px;
+		padding: 4px 10px;
+		gap: 5px;
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-seg {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.bc-topbar[data-has-time="true"] .bc-time-seg .bc-seg {
+		display: flex;
+		width: 100%;
+	}
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-time-seg button.bc-seg-item {
+		flex: 1 1 0;
+		min-width: 0;
+		padding: 0 4px;
+		font-size: 10.5px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.bc-topbar[data-has-time="true"] .bc-period-stepper {
+		min-width: 96px;
+		font-size: 11px;
+	}
+}
+
+/* ── Touch Pointer Target Ergonomics ───────────────────────────────────────── */
+@media (pointer: coarse) {
+	.beacon-root.beacon-root button.bc-hist-btn {
+		width: 34px;
+		height: 34px;
+		min-height: 34px;
+	}
+	.beacon-root.beacon-root .bc-nav button.bc-nav-tab {
+		min-width: 40px;
+	}
+	.beacon-root.beacon-root button.bc-period-arrow {
+		width: 30px;
+		height: 28px;
+		min-height: 28px;
+	}
+}
+
+/* Keep-Alive Pane Slot inside Workspace (0ms tab switching!) */
+.bc-pane-slot {
+	width: 100%;
+	min-height: 100%;
+}
+
+.bc-pane-slot[data-active="false"] {
+	display: none !important;
+}
+.bc-empty-state {
+	border: 1px dashed var(--bc-border);
+	padding: 48px 24px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.bc-empty-title {
+	font-family: var(--bc-font-display);
+	font-size: 20px;
+	color: var(--bc-ink);
+}
+
+.bc-empty-desc {
+	font-size: 12px;
+	color: var(--bc-ink-muted);
+	max-width: 400px;
+}
+
+
+/* ── Tur D: topbar popovers ──────────────────────────────────── */
+.bc-period-jump-pop,
+.bc-date-role-pop {
+	position: absolute;
+	z-index: 40;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px;
+	background: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-radius: 4px;
+	box-shadow: 0 8px 24px rgba(20, 19, 16, 0.14);
+	color: var(--bc-ink);
+	font-size: 12px;
+}
+.bc-period-jump-pop { min-width: 220px; }
+.bc-date-role-pop { min-width: 170px; gap: 2px; padding: 6px; }
+
+.bc-period-jump-years,
+.bc-period-jump-months { display: grid; gap: 3px; }
+.bc-period-jump-years { grid-template-columns: repeat(4, 1fr); padding-bottom: 8px; border-bottom: 1px solid var(--bc-border); }
+.bc-period-jump-months { grid-template-columns: repeat(4, 1fr); }
+.beacon-root.beacon-root button.bc-period-jump-btn {
+	height: 26px;
+	min-height: 26px;
+	padding: 0 6px;
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 3px;
+	box-shadow: none;
+	cursor: pointer;
+	transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+.beacon-root.beacon-root button.bc-period-jump-btn:hover { color: var(--bc-ink); background: var(--bc-surface-subtle); }
+.beacon-root.beacon-root button.bc-period-jump-btn.is-active { color: var(--bc-accent); background: var(--bc-accent-soft); border-color: var(--bc-accent); }
+.beacon-root.beacon-root button.bc-period-jump-btn.is-empty { opacity: 0.38; }

@@ -1,0 +1,188 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Beacon — Editorial Archive Design Tokens (Scoped strictly to .beacon-root)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.beacon-root[data-mode="light"] {
+	--bc-bg: #F6F3EC;
+	--bc-surface: #F6F3EC;
+	--bc-surface-elevated: #FBF9F4;
+	--bc-panel-solid: #FBF9F4;
+	--bc-surface-subtle: #ECE7DC;
+	--bc-border: #D9D2C4;
+	--bc-border-strong: #1C1B18;
+	--bc-ink: #1A1916;
+	--bc-ink-muted: #656056;
+	--bc-ink-faint: #8C867A;
+	--bc-accent: #C4452B;
+	--bc-accent-soft: rgba(196, 69, 43, 0.11);
+	--bc-accent-fg: #FAF8F3;
+	--bc-s1: #C4452B;
+	--bc-s2: #247BA0;
+	--bc-s3: #C97F1F;
+	--bc-s4: #2D8A5E;
+	--bc-s5: #874FA8;
+	--bc-s6: #CC4B5E;
+	--bc-heat-0: #EAE4D9;
+	--bc-heat-1: #E7BEB2;
+	--bc-heat-2: #DA8F7A;
+	--bc-heat-3: #C96248;
+	--bc-heat-4: #9D321C;
+	--bc-danger: #B42318;
+	--bc-overlay: rgba(20, 19, 16, 0.45);
+	--bc-hue-1: #C96A2B;
+	--bc-hue-2: #2B7A9B;
+	--bc-hue-3: #2E8555;
+	--bc-hue-4: #8452A6;
+	--bc-hue-5: #C44545;
+	--bc-hue-6: #B58E24;
+	--bc-hue-1-soft: rgba(201, 106, 43, 0.11);
+	--bc-hue-2-soft: rgba(43, 122, 155, 0.11);
+	--bc-hue-3-soft: rgba(46, 133, 85, 0.11);
+	--bc-hue-4-soft: rgba(132, 82, 166, 0.11);
+	--bc-hue-5-soft: rgba(196, 69, 69, 0.11);
+	--bc-hue-6-soft: rgba(181, 142, 36, 0.11);
+}
+
+.beacon-root[data-mode="dark"] {
+	--bc-bg: #141311;
+	--bc-surface: #141311;
+	--bc-surface-elevated: #1C1A17;
+	--bc-panel-solid: #1C1A17;
+	--bc-surface-subtle: #22201C;
+	--bc-border: #2E2B25;
+	--bc-border-strong: #EAE4D8;
+	--bc-ink: #EDE8DC;
+	--bc-ink-muted: #A19A8D;
+	--bc-ink-faint: #756F64;
+	--bc-accent: #E26D50;
+	--bc-accent-soft: rgba(226, 109, 80, 0.14);
+	--bc-accent-fg: #141311;
+	--bc-s1: #E26D50;
+	--bc-s2: #54A6DC;
+	--bc-s3: #E69E45;
+	--bc-s4: #52BC88;
+	--bc-s5: #B57CE0;
+	--bc-s6: #E86A74;
+	--bc-heat-0: #23201C;
+	--bc-heat-1: #542D23;
+	--bc-heat-2: #864331;
+	--bc-heat-3: #BC583E;
+	--bc-heat-4: #EA7A5E;
+	--bc-danger: #F06257;
+	--bc-overlay: rgba(0, 0, 0, 0.62);
+	--bc-hue-1: #E59845;
+	--bc-hue-2: #58A8D4;
+	--bc-hue-3: #52B788;
+	--bc-hue-4: #B17ED9;
+	--bc-hue-5: #E66B6B;
+	--bc-hue-6: #D9C34A;
+	--bc-hue-1-soft: rgba(229, 152, 69, 0.12);
+	--bc-hue-2-soft: rgba(88, 168, 212, 0.12);
+	--bc-hue-3-soft: rgba(82, 183, 136, 0.12);
+	--bc-hue-4-soft: rgba(177, 126, 217, 0.12);
+	--bc-hue-5-soft: rgba(230, 107, 107, 0.12);
+	--bc-hue-6-soft: rgba(217, 195, 74, 0.12);
+}
+
+.beacon-root {
+	--bc-font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+	--bc-font-ui: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+	--bc-font-mono: var(--font-monospace, ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
+	--bc-radius: 2px;
+
+	background: var(--bc-canvas-bg, var(--bc-bg));
+	color: var(--bc-ink);
+	font-family: var(--bc-font-ui);
+	font-size: 13px;
+	line-height: 1.45;
+	box-sizing: border-box;
+	position: relative;
+	-webkit-font-smoothing: antialiased;
+}
+
+.beacon-root *,
+.beacon-root *::before,
+.beacon-root *::after {
+	box-sizing: border-box;
+}
+
+/* Strict Obsidian Theme Isolation (prevents community themes like Baseline/Minimal leaking in) */
+.beacon-root h1,
+.beacon-root h2,
+.beacon-root h3,
+.beacon-root h4,
+.beacon-root p {
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	text-indent: 0;
+}
+
+.beacon-root h1::before,
+.beacon-root h2::before,
+.beacon-root h3::before {
+	content: none !important;
+	display: none !important;
+}
+
+.beacon-root button {
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	color: inherit;
+	font-family: var(--bc-font-ui);
+	font-weight: 400;
+	height: auto;
+	min-height: 0;
+	min-width: 0;
+	line-height: 1;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.beacon-root button:hover,
+.beacon-root button:focus,
+.beacon-root button:active {
+	box-shadow: none;
+	background-image: none;
+}
+
+.beacon-root input[type="text"],
+.beacon-root input[type="number"],
+.beacon-root input[type="search"] {
+	margin: 0;
+	min-height: 0;
+	box-shadow: none;
+	background-image: none;
+}
+
+.bc-display {
+	font-family: var(--bc-font-display);
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+}
+
+.bc-mono {
+	font-family: var(--bc-font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.bc-scroll::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+
+.bc-scroll::-webkit-scrollbar-thumb {
+	background: var(--bc-border);
+	border-radius: 2px;
+}
+
+.bc-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}

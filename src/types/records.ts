@@ -1,0 +1,69 @@
+// ─── Property, Record, Filter, Sort & Group Types ─────────────────────────────
+
+export type PropertyKind = 'note' | 'file' | 'formula';
+
+export type PropertyType = 'text' | 'number' | 'date' | 'list' | 'boolean';
+
+export interface PropertyDescriptor {
+	key: string;
+	kind: PropertyKind;
+	type: PropertyType;
+	coverage: number;         // 0.0 – 1.0
+	nonEmptyCount?: number;   // Number of notes where this property is populated
+	distinctCount?: number;   // Number of unique values across notes (for cardinality filtering)
+	sampleValues: string[];   // Up to 8 unique preview values
+	formulaExpr?: string;     // Populated when kind === 'formula'
+}
+
+export interface VaultRecord {
+	filePath: string;
+	basename: string;
+	title: string;
+	fields: Record<string, unknown>;     // Note frontmatter fields
+	fileFields: Record<string, unknown>; // Built-in file.* metadata
+	prorationFactor?: number;            // 0..1 when prorating across a date range
+}
+
+export type FilterOperator =
+	| 'is'
+	| 'is_not'
+	| 'contains'
+	| 'not_contains'
+	| 'gt'
+	| 'gte'
+	| 'lt'
+	| 'lte'
+	| 'empty'
+	| 'not_empty'
+	| 'weekday';
+
+export interface FilterRule {
+	id: string;
+	property: string;
+	operator: FilterOperator;
+	value: string;
+}
+
+export interface DrilldownFilter {
+	rules: FilterRule[];
+	label?: string;
+}
+
+export interface FilterGroup {
+	logic: 'and' | 'or';
+	rules: FilterRule[];
+	groups?: FilterGroup[];
+}
+
+export interface SortRule {
+	id: string;
+	property: string;
+	direction: 'asc' | 'desc';
+}
+
+export interface GroupByConfig {
+	property: string;
+	direction: 'asc' | 'desc';
+}
+
+export type TableSummaryType = 'none' | 'count' | 'sum' | 'avg' | 'min' | 'max' | 'filled' | 'empty';

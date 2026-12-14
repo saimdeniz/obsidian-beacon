@@ -1,0 +1,518 @@
+/* Beacon — Editorial Diary Ledger & History Poster Feed */
+
+/* ── Editorial Diary Ledger (Letterboxd-Inspired Continuous Ledger) ───────── */
+.bc-diary-container {
+	width: 100%;
+	margin: 0 auto;
+}
+
+.bc-diary-ledger-scroll {
+	width: 100%;
+	overflow-x: auto;
+}
+
+.bc-diary-ledger {
+	width: max-content;
+	min-width: 100%;
+	border-top: 1.5px solid var(--bc-border-strong);
+}
+
+.bc-diary-ledger-head {
+	display: grid;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 6px;
+	border-bottom: 1px solid var(--bc-border-strong);
+	background: var(--bc-surface);
+}
+
+.bc-diary-lh-cell {
+	font-family: var(--bc-font-mono);
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--bc-ink-faint);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-diary-lh-center { text-align: center; }
+.bc-diary-lh-right  { text-align: right; }
+
+.bc-diary-ledger-row {
+	display: grid;
+	align-items: center;
+	gap: 12px;
+	padding: 9px 6px;
+	border-bottom: 1px solid var(--bc-border);
+	cursor: pointer;
+	content-visibility: auto;
+	contain-intrinsic-size: 100% 58px;
+	transition: background-color 0.12s ease;
+}
+
+.bc-diary-ledger-row:hover {
+	background: var(--bc-surface-elevated);
+}
+
+.bc-diary-ledger-row.bc-diary-month-break {
+	border-top: 1px solid var(--bc-border-strong);
+}
+
+/* Clickable Left MONTH / YEAR Editorial Archival Stamp */
+.bc-diary-month-cell {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.bc-diary-stamp {
+	width: 52px;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--bc-border);
+	border-top: 2px solid var(--bc-accent);
+	border-radius: var(--bc-radius);
+	background: var(--bc-surface-elevated);
+	overflow: hidden;
+}
+
+.beacon-root.beacon-root button.bc-diary-stamp-mo {
+	width: 100%;
+	height: 20px;
+	min-height: 20px;
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	color: var(--bc-ink);
+	background: transparent;
+	border: none;
+	border-bottom: 1px solid var(--bc-border);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.beacon-root.beacon-root button.bc-diary-stamp-yr {
+	width: 100%;
+	height: 17px;
+	min-height: 17px;
+	font-family: var(--bc-font-mono);
+	font-size: 10px;
+	color: var(--bc-ink-faint);
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.beacon-root.beacon-root button.bc-diary-stamp-mo:hover,
+.beacon-root.beacon-root button.bc-diary-stamp-yr:hover {
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+}
+
+.beacon-root.beacon-root button.bc-diary-stamp-mo[data-active="true"],
+.beacon-root.beacon-root button.bc-diary-stamp-yr[data-active="true"] {
+	background: var(--bc-accent);
+	color: var(--bc-accent-fg);
+}
+
+.bc-diary-day-cell {
+	text-align: center;
+}
+
+.bc-diary-day-num {
+	font-family: var(--bc-font-display);
+	font-variant-numeric: tabular-nums;
+	font-size: 20px;
+	line-height: 1;
+	color: var(--bc-ink);
+}
+
+.bc-diary-day-wk {
+	font-family: var(--bc-font-mono);
+	font-size: 10px;
+	text-transform: uppercase;
+	color: var(--bc-ink-faint);
+	margin-top: 2px;
+}
+
+.bc-diary-entry-cell {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+.bc-diary-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.bc-diary-entry-title {
+	font-size: 15px;
+	color: var(--bc-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-diary-span-cell {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.bc-diary-col-cell {
+	font-family: var(--bc-font-mono);
+	font-size: 12px;
+	color: var(--bc-ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-diary-col-number  { text-align: right; color: var(--bc-ink); }
+.bc-diary-col-boolean { text-align: center; font-size: 13px; }
+.bc-diary-col-list    { display: flex; align-items: center; }
+
+.bc-diary-micro-tag {
+	padding: 1px 6px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: 1px;
+	font-size: 10px;
+	color: var(--bc-ink-muted);
+	max-width: 84px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-diary-act-cell {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.beacon-root.beacon-root button.bc-diary-open-btn {
+	width: 24px;
+	height: 24px;
+	min-height: 24px;
+	font-size: 12px;
+	color: var(--bc-ink-faint);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 1px;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.bc-diary-ledger-row:hover button.bc-diary-open-btn {
+	opacity: 1;
+}
+
+.beacon-root.beacon-root button.bc-diary-open-btn:hover {
+	color: var(--bc-accent);
+	border-color: var(--bc-accent);
+}
+
+.bc-diary-section {
+	margin-bottom: 30px;
+}
+
+.bc-diary-month-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1.5px solid var(--bc-border-strong);
+}
+
+.bc-diary-month-head.bc-diary-active-head {
+	border-bottom-color: var(--bc-accent);
+}
+
+.bc-diary-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 12px 8px;
+	border-bottom: 1px solid var(--bc-border);
+	cursor: pointer;
+	content-visibility: auto;
+	contain-intrinsic-size: 100% 64px;
+	transition: background-color 0.12s ease;
+}
+
+.bc-diary-row:hover {
+	background: var(--bc-surface-elevated);
+}
+
+.bc-diary-row-left {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.bc-diary-day-col {
+	width: 48px;
+	text-align: center;
+	flex-shrink: 0;
+}
+
+.bc-diary-thumb {
+	width: 32px;
+	height: 44px;
+	object-fit: cover;
+	border: 1px solid var(--bc-border);
+	flex-shrink: 0;
+}
+
+.bc-diary-row-right {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-shrink: 0;
+	font-family: var(--bc-font-mono);
+	font-size: 12px;
+	color: var(--bc-ink-muted);
+}
+
+.bc-diary-subbar {
+	height: auto;
+	min-height: 40px;
+	flex-wrap: wrap;
+}
+
+.bc-diary-tools {
+	flex-wrap: wrap;
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.bc-diary-span-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 4px;
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+}
+
+.bc-diary-span-text {
+	color: var(--bc-ink-muted);
+}
+
+.bc-diary-dur-pill {
+	padding: 1px 6px;
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	border-radius: 1px;
+	font-size: 10px;
+}
+
+.bc-diary-pill {
+	padding: 2px 7px;
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	border-radius: 1px;
+	font-size: 11px;
+}
+
+.bc-diary-kind-start {
+	padding: 1px 6px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	color: var(--bc-ink-muted);
+	border-radius: 1px;
+	font-size: 10px;
+}
+
+.bc-diary-kind-end {
+	padding: 1px 6px;
+	background: var(--bc-accent-soft);
+	border: 1px solid var(--bc-accent);
+	color: var(--bc-accent);
+	border-radius: 1px;
+	font-size: 10px;
+}
+
+/* ── History Poster Feed (Trakt History style) ──────────────────────────── */
+.bc-diary-rating-cell { display: flex; align-items: center; }
+
+.bc-hist-groups { display: flex; flex-direction: column; gap: 20px; }
+.bc-hist-day-group { content-visibility: auto; contain-intrinsic-size: 100% 240px; }
+.bc-hist-day-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding-bottom: 6px;
+	margin-bottom: 10px;
+	border-bottom: 1px solid var(--bc-border-strong);
+}
+.bc-hist-day-left { display: inline-flex; align-items: baseline; gap: 8px; }
+.beacon-root.beacon-root button.bc-hist-date-btn {
+	background: transparent; border: none; padding: 0; font-size: 17px; color: var(--bc-ink); cursor: pointer; box-shadow: none;
+}
+.beacon-root.beacon-root button.bc-hist-date-btn:hover { color: var(--bc-accent); }
+.beacon-root.beacon-root button.bc-hist-yr-btn {
+	background: transparent; border: none; padding: 0; font-size: 11px; color: var(--bc-ink-faint); cursor: pointer; box-shadow: none;
+}
+.beacon-root.beacon-root button.bc-hist-yr-btn:hover { color: var(--bc-accent); }
+.bc-hist-wk, .bc-hist-cnt { font-size: 10.5px; color: var(--bc-ink-faint); }
+
+.bc-hist-poster-strip,
+.bc-hist-poster-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(var(--bc-hist-card-w, 136px), 100%), 1fr));
+	gap: 12px;
+}
+
+.bc-hist-poster-strip .bc-poster-frame,
+.bc-hist-poster-grid .bc-poster-frame {
+	aspect-ratio: var(--bc-hist-aspect, 0.6667);
+}
+
+.bc-hist-poster-strip .bc-poster-img,
+.bc-hist-poster-grid .bc-poster-img {
+	object-fit: var(--bc-hist-fit, cover);
+}
+
+/* ── On This Day (Layout-Aware Native History Section) ──────────────────── */
+.bc-otd-poster-group {
+	margin-bottom: 22px;
+}
+.bc-otd-rule-head {
+	border-bottom-color: var(--bc-accent);
+	align-items: center;
+}
+.bc-otd-rule-ico {
+	color: var(--bc-accent);
+}
+.bc-otd-poster-title {
+	font-size: 17px;
+	line-height: 1.1;
+	color: var(--bc-accent);
+}
+.beacon-root.beacon-root button.bc-otd-collapse-btn {
+	height: 22px;
+	min-height: 22px;
+	padding: 0 4px;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+	cursor: pointer;
+}
+.beacon-root.beacon-root button.bc-otd-collapse-btn:hover {
+	color: var(--bc-ink);
+}
+.bc-otd-ledger-sec {
+	margin-bottom: 14px;
+}
+.beacon-root.beacon-root button.bc-otd-ledger-head {
+	width: 100%;
+	height: auto;
+	min-height: 28px;
+	padding: 0 2px 6px;
+	border: none;
+	border-bottom: 1px solid var(--bc-accent);
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	cursor: pointer;
+	color: var(--bc-ink-muted);
+}
+.beacon-root.beacon-root button.bc-otd-ledger-head:hover {
+	color: var(--bc-ink);
+}
+.bc-otd-head-left {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--bc-accent);
+}
+.bc-otd-title { font-weight: 600; }
+.bc-otd-date { color: var(--bc-ink-muted); }
+.bc-otd-cnt {
+	padding: 1px 6px;
+	border-radius: var(--bc-radius);
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	font-size: 10px;
+}
+.bc-otd-head-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+}
+.bc-otd-yr {
+	padding: 1px 6px;
+	border-radius: 2px;
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	font-size: 10px;
+	font-weight: 600;
+	flex-shrink: 0;
+}
+
+@container beacon (max-width: 480px) {
+	.bc-diary-row {
+		flex-wrap: wrap;
+		gap: 8px 12px;
+	}
+
+	.bc-diary-row-left {
+		flex: 1 1 200px;
+	}
+
+	.bc-diary-row-right {
+		margin-left: auto;
+		gap: 10px;
+	}
+}
+
+@media (pointer: coarse), (hover: none) {
+	.beacon-root.beacon-root button.bc-diary-open-btn {
+		opacity: 1;
+		pointer-events: auto;
+		width: 32px;
+		height: 32px;
+		min-height: 32px;
+	}
+
+	.beacon-root.beacon-root button.bc-diary-stamp-mo,
+	.beacon-root.beacon-root button.bc-diary-stamp-yr {
+		height: 24px;
+		min-height: 24px;
+	}
+}

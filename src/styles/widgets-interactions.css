@@ -1,0 +1,318 @@
+/* Beacon — Floating Chart Tooltip, Spotlight Hover Micro-Animations & Reduced Motion */
+
+@keyframes bc-bar-enter-x {
+	from { transform: scaleX(0); }
+	to   { transform: scaleX(1); }
+}
+
+@keyframes bc-bar-enter-y {
+	from { transform: scaleY(0); }
+	to   { transform: scaleY(1); }
+}
+
+/* Zero-lag Floating Editorial Chart Tooltip (mounted on ownerDocument.body) */
+.beacon-root.bc-chart-tooltip {
+	position: fixed;
+	left: 0;
+	top: 0;
+	pointer-events: none;
+	z-index: 9999;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	max-width: 260px;
+	padding: 8px 11px;
+	background: var(--bc-surface-elevated);
+	color: var(--bc-ink);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.18);
+	opacity: 0;
+	visibility: hidden;
+	will-change: transform, opacity;
+	transition: opacity 0.12s ease, visibility 0.12s ease;
+}
+
+.beacon-root.bc-chart-tooltip[data-mode="light"] {
+	box-shadow: 0 8px 22px rgba(26, 25, 22, 0.14), 0 1px 3px rgba(26, 25, 22, 0.08);
+}
+
+.beacon-root.bc-chart-tooltip.is-visible {
+	opacity: 1;
+	visibility: visible;
+}
+
+.bc-ct-title {
+	font-family: var(--bc-font-ui);
+	font-size: 11.5px;
+	font-weight: 500;
+	line-height: 1.25;
+	color: var(--bc-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-ct-row {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.bc-ct-value {
+	font-family: var(--bc-font-mono);
+	font-variant-numeric: tabular-nums;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--bc-ink);
+}
+
+.bc-ct-sub {
+	font-family: var(--bc-font-mono);
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	line-height: 1.2;
+	color: var(--bc-ink-muted);
+}
+
+.bc-ct-hint {
+	margin-top: 2px;
+	padding-top: 4px;
+	border-top: 1px solid var(--bc-border);
+	font-family: var(--bc-font-mono);
+	font-size: 10px;
+	letter-spacing: 0.03em;
+	color: var(--bc-accent);
+}
+
+/* Horizontal Bar & Progress Entrance + Spotlight Hover (Ranking, Distribution H-Bar, Histogram H-Bar, Weekday H-Bar) */
+.bc-bar-fill {
+	transform-origin: left center;
+	transition: filter 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+	animation: bc-bar-enter-x 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.bc-ranking-row {
+	transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-ranking-list:has(.bc-ranking-row:hover) .bc-ranking-row:not(:hover) {
+	opacity: 0.40;
+}
+
+.bc-ranking-row:hover {
+	transform: translateY(-1px);
+}
+
+.bc-ranking-row:hover .bc-bar-fill {
+	filter: brightness(1.14);
+}
+
+/* Funnel Spotlight Hover + Entrance */
+.bc-funnel-row {
+	transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-funnel-fill {
+	transform-origin: center;
+	transition: filter 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+	animation: bc-bar-enter-x 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.bc-funnel-list:has(.bc-funnel-row:hover) .bc-funnel-row:not(:hover) {
+	opacity: 0.40;
+}
+
+.bc-funnel-row:hover {
+	transform: translateY(-1px);
+}
+
+.bc-funnel-row:hover .bc-funnel-fill {
+	filter: brightness(1.14);
+}
+
+/* Activity SVG Area Dot Spotlight Hover */
+.bc-act-dot {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: opacity 0.15s ease, filter 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-svg-chart:has(.bc-act-dot:hover) .bc-act-dot:not(:hover) {
+	opacity: 0.40;
+}
+
+.bc-act-dot:hover {
+	filter: brightness(1.16);
+	transform: scale(1.35);
+}
+
+/* Weekday Stacked Segment Spotlight Hover */
+.bc-wk-seg {
+	transform-origin: bottom center;
+	transition: opacity 0.15s ease, filter 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+	animation: bc-bar-enter-y 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.bc-hist-bars:has(.bc-wk-seg:hover) .bc-wk-seg:not(:hover) {
+	opacity: 0.40;
+}
+
+.bc-wk-seg:hover {
+	filter: brightness(1.14);
+	transform: translateY(-1px);
+}
+
+/* Donut + Legend Cross-Highlight & Spotlight Hover */
+.bc-donut-seg {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+}
+
+.bc-donut-seg.is-dimmed,
+.bc-legend-row.is-dimmed {
+	opacity: 0.35;
+}
+
+.bc-donut-seg.is-active,
+.bc-donut-seg:hover {
+	transform: scale(1.04);
+	filter: brightness(1.14);
+}
+
+.bc-legend-row {
+	transition: opacity 0.15s ease, background-color 0.14s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-legend-row.is-active,
+.bc-legend-row:hover {
+	background: var(--bc-surface-subtle);
+	transform: translateX(2px);
+}
+
+.bc-legend-row.is-active .bc-legend-label {
+	color: var(--bc-accent);
+}
+
+/* Tag Pills Cloud Spotlight */
+.bc-tag-cloud:has(.bc-tag-pill:hover) .bc-tag-pill:not(:hover) {
+	opacity: 0.55;
+}
+
+.beacon-root.beacon-root button.bc-tag-pill {
+	transition: opacity 0.14s ease, border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.beacon-root.beacon-root button.bc-tag-pill[data-clickable="true"]:hover {
+	transform: translateY(-1px);
+}
+
+/* Last 30 Days Category Ribbon Cross-Highlight & KPI Cell Lift */
+.bc-ribbon-seg {
+	transition: opacity 0.15s ease, filter 0.14s ease;
+}
+
+.bc-ribbon-bar:has(.bc-ribbon-seg:hover) .bc-ribbon-seg:not(:hover),
+.bc-ribbon-seg.is-dimmed {
+	opacity: 0.38;
+}
+
+.bc-ribbon-seg.is-active,
+.bc-ribbon-seg:hover {
+	filter: brightness(1.16);
+}
+
+.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell {
+	transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, background-color 0.14s ease, opacity 0.15s ease;
+}
+
+.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell.is-dimmed {
+	opacity: 0.42;
+}
+
+.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell:hover,
+.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell.is-active {
+	transform: translateY(-1px);
+	border-color: var(--bc-accent);
+	background: var(--bc-surface-elevated);
+}
+
+/* Coverage Matrix Cells Subtle Lift */
+.bc-coverage-item {
+	transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease;
+}
+
+.bc-coverage-item.bc-clickable:hover {
+	transform: translateY(-1px);
+}
+
+/* Reduced Motion Accessibility Override */
+@media (prefers-reduced-motion: reduce) {
+	.bc-bar-fill,
+	.bc-hist-bar,
+	.bc-score-bar,
+	.bc-l30-fill,
+	.bc-funnel-fill,
+	.bc-act-bar-stack,
+	.bc-legend-bar-fill,
+	.bc-wk-seg {
+		animation: none !important;
+	}
+
+	.beacon-root.bc-chart-tooltip,
+	.bc-bar-fill,
+	.bc-ranking-row,
+	.bc-hist-col,
+	.bc-hist-bar,
+	.bc-score-col,
+	.bc-score-bar,
+	.bc-l30-col,
+	.bc-l30-fill,
+	.bc-funnel-row,
+	.bc-funnel-fill,
+	.bc-act-dot,
+	.beacon-root.beacon-root button.bc-act-col,
+	.bc-act-bar-stack,
+	.bc-act-seg,
+	.bc-wk-seg,
+	.bc-donut-svg,
+	.bc-donut-seg,
+	.bc-legend-row,
+	.bc-legend-bar-fill,
+	.bc-treemap-tile,
+	.bc-heat-cell,
+	.bc-ribbon-seg,
+	.bc-coverage-item,
+	.beacon-root.beacon-root button.bc-tag-pill,
+	.beacon-root.beacon-root .bc-score-stat,
+	.beacon-root.beacon-root button.bc-score-stat,
+	.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell,
+	.beacon-root.beacon-root button.bc-xact-pill {
+		transition: none !important;
+	}
+
+	.bc-ranking-row:hover,
+	.bc-hist-col:hover .bc-hist-bar,
+	.bc-score-col:not(:disabled):hover .bc-score-bar,
+	.bc-l30-col:not(:disabled):hover .bc-l30-fill,
+	.bc-funnel-row:hover,
+	.bc-act-dot:hover,
+	.bc-act-col:not(:disabled):hover .bc-act-bar-stack,
+	.bc-wk-seg:hover,
+	.bc-donut-seg.is-active,
+	.bc-donut-seg:hover,
+	.bc-legend-row.is-active,
+	.bc-legend-row:hover,
+	.bc-treemap-tile:hover,
+	.bc-heat-cell:hover,
+	.bc-coverage-item.bc-clickable:hover,
+	.beacon-root.beacon-root button.bc-tag-pill[data-clickable="true"]:hover,
+	.beacon-root.beacon-root .bc-score-stat:hover,
+	.beacon-root.beacon-root button.bc-score-stat.is-clickable:hover,
+	.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell:hover,
+	.beacon-root.beacon-root .bc-ribbon-legend button.bc-ribbon-cell.is-active {
+		transform: none !important;
+	}
+}

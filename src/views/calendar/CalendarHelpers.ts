@@ -1,0 +1,147 @@
+import type { CalendarDimRule, PosterDisplayConfig, SpaceConfig, VaultRecord } from '../../types';
+import type { SpaceIndex } from '../../core/SpaceIndex';
+import { FormulaEngine } from '../../core/FormulaEngine';
+import { appendStarRating } from '../../core/RatingUtils';
+import { createIcon } from '../../ui/primitives';
+
+/** Resolves effective poster card dimensions & fit, inheriting Space's primary Library view by default. */
+export function resolveSpacePosterStyle(
+	space: SpaceConfig,
+	override?: PosterDisplayConfig,
+): PosterDisplayConfig {
+	if (override) return override;
+	const base = space.baseViews[0];
+	return {
+		cardSize: base ? Math.max(100, Math.min(220, Math.round(base.cardSize))) : 136,
+		imageFit: base?.imageFit ?? 'cover',
+		aspectRatio: base ? Math.max(0.6, Math.min(2.0, base.aspectRatio)) : 1.5,
+	};
+}
+
+/** Checks whether a record matches a Space's Calendar visibility rule (e.g. `completed = true` or `status = Done`). */
+export function matchesDimRule(
+	record: VaultRecord,
+	space: SpaceConfig,
+	rule?: CalendarDimRule,
+): boolean {
+	if (!rule || !rule.property || rule.mode === 'show') return false;
+	const raw = FormulaEngine.getRecordValue(record, rule.property, space.formulas);
+	if (raw === undefined || raw === null) return false;
+	const target = rule.value.trim().toLowerCase();
+	if (typeof raw === 'boolean') {
+		return String(raw) === (target || 'true');
+	}
+	if (Array.isArray(raw)) {
+		return raw.some(v => String(v ?? '').trim().toLowerCase() === target);
+	}
+	const str = String(raw).trim().toLowerCase();
+	if (!target) return Boolean(str);
+	return str === target;
+}
+
+/** Formats up to 2 compact metadata snippets for a Calendar card or row. */
+export function extractMetaSnippets(
+	record: VaultRecord,
+	space: SpaceConfig,
+	fields: string[],
+): string[] {
+	const out: string[] = [];
+	for (const key of fields.slice(0, 2)) {
+		const raw = FormulaEngine.getRecordValue(record, key, space.formulas);
+		if (raw === undefined || raw === null || raw === '') continue;
+		if (typeof raw === 'boolean') {
+			if (raw) out.push(key);
+		} else if (Array.isArray(raw)) {
+			const first = raw.map(v => String(v ?? '').trim()).filter(Boolean)[0];
+			if (first) out.push(first);
+		} else {
+			out.push(String(raw).trim());
+		}
+	}
+	return out;
+}
+
+/**
+ * Shared 2:3 Editorial Poster Card (`object-fit: contain` over subtle matte frame)
+ * used by Calendar Grid, Calendar Agenda, Home Dashboard shelves, and Poster History.
+ */
+export function renderPosterCard(params: {
+	parent: HTMLElement;
+	record: VaultRecord;
+	space: SpaceConfig;
+	spaceIndex: SpaceIndex;
+	badge?: string;
+	metaText?: string;
+	showRating?: boolean;
+	faded?: boolean;
+	compact?: boolean;
+	imageFit?: 'cover' | 'contain';
+	aspectRatio?: number;
+	onClick: () => void;
+}): HTMLElement {
+	const {
+		parent, record, space, spaceIndex, badge, metaText,
+		showRating, faded, compact, imageFit, aspectRatio, onClick,
+	} = params;
+
+	const card = parent.createEl('button', {
+		type: 'button',
+		cls: `bc-poster-card ${faded ? 'is-faded' : ''} ${compact ? 'is-compact' : ''}`,
+	});
+	card.onclick = (e) => {
+		e.stopPropagation();
+		onClick();
+	};
+
+	const frame = card.createDiv('bc-poster-frame');
+	if (aspectRatio && Number.isFinite(aspectRatio)) {
+		frame.style.aspectRatio = `${(1 / aspectRatio).toFixed(4)}`;
+	}
+	const coverKey = space.roles.coverImage;
+	const src = coverKey ? spaceIndex.resolveImageSrc(record.fields[coverKey]) : null;
+	if (src) {
+		const img = frame.createEl('img', {
+			cls: 'bc-poster-img',
+			attr: { src, loading: 'lazy', decoding: 'async', alt: record.title },
+		});
+		if (imageFit) img.style.objectFit = imageFit;
+	} else {
+		const ph = frame.createDiv('bc-poster-ph');
+		createIcon(ph, 'file-text', compact ? 18 : 22);
+		ph.createSpan({ text: record.title.slice(0, 2).toUpperCase(), cls: 'bc-mono' });
+	}
+
+	if (badge) {
+		frame.createSpan({ text: badge, cls: 'bc-poster-badge bc-mono' });
+	}
+
+	const body = card.createDiv('bc-poster-body');
+	body.createDiv({ text: record.title, cls: 'bc-poster-title', attr: { title: record.title } });
+
+	const ratingField = space.features.diaryRatingField;
+	const ratingScale = space.features.diaryRatingScale ?? 10;
+	const rawRating = showRating && ratingField
+		? FormulaEngine.getRecordValue(record, ratingField, space.formulas)
+		: undefined;
+	const hasRating = Boolean(
+		showRating &&
+		ratingField &&
+		rawRating !== undefined &&
+		rawRating !== null &&
+		rawRating !== '' &&
+		!(typeof rawRating === 'number' && !Number.isFinite(rawRating)),
+	);
+
+	if (metaText || hasRating) {
+		const sub = body.createDiv('bc-poster-sub bc-mono');
+		if (hasRating && ratingField) {
+			appendStarRating(sub, rawRating, ratingScale, compact ? 9 : 11);
+		}
+		if (metaText) {
+			const m = sub.createSpan({ text: metaText });
+			m.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+		}
+	}
+
+	return card;
+}

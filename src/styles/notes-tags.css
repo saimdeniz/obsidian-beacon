@@ -1,0 +1,726 @@
+/* Beacon — Universal Notes Feed, Tags Taxonomy View, Property Picker Popover & Wikilink Chips */
+
+/* ── Universal Notes Feed & Journal Grid (Notes v2) ────────────────────── */
+.bc-notes-container { width: 100%; margin: 0 auto; }
+.bc-notes-feed { display: flex; flex-direction: column; gap: 12px; }
+
+.bc-notes-feed.is-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	align-items: start;
+}
+
+.bc-note-card {
+	display: grid;
+	grid-template-columns: var(--bc-note-cover-w, 78px) minmax(0, 1fr);
+	gap: 16px;
+	padding: 15px 16px;
+	background: var(--bc-surface);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	content-visibility: auto;
+	contain-intrinsic-size: 100% 140px;
+}
+
+.bc-notes-feed.is-grid .bc-note-card {
+	height: 100%;
+	align-content: start;
+}
+
+.bc-note-card.no-cover,
+.bc-notes-feed.no-covers .bc-note-card {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.bc-notes-feed.no-covers .bc-note-cover-btn {
+	display: none;
+}
+
+.beacon-root.beacon-root button.bc-note-cover-btn {
+	width: var(--bc-note-cover-w, 78px);
+	aspect-ratio: var(--bc-note-cover-ar, 0.6667);
+	padding: 0;
+	border: 1px solid var(--bc-border);
+	background: var(--bc-surface-subtle);
+	border-radius: var(--bc-radius);
+	overflow: hidden;
+	cursor: pointer;
+	box-shadow: none;
+	align-self: start;
+}
+
+.beacon-root.beacon-root button.bc-note-cover-btn img {
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: var(--bc-note-cover-fit, cover);
+}
+
+.bc-note-body { min-width: 0; }
+.bc-note-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--bc-border);
+}
+.bc-note-head-left { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.bc-note-head-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.beacon-root.beacon-root button.bc-note-title {
+	background: transparent; border: none; padding: 0; font-size: 18px; line-height: 1.25; color: var(--bc-ink); cursor: pointer; text-align: left; box-shadow: none;
+}
+.beacon-root.beacon-root button.bc-note-title:hover { color: var(--bc-accent); }
+.bc-note-date { font-size: 10.5px; color: var(--bc-ink-faint); }
+.beacon-root.beacon-root button.bc-note-open-btn {
+	height: 24px;
+	min-height: 24px;
+	font-size: 11px;
+}
+
+.bc-note-md {
+	margin-top: 10px;
+	max-width: 78ch;
+	color: var(--bc-ink);
+	font-size: 13.5px;
+	line-height: 1.65;
+}
+.bc-note-md > :first-child { margin-top: 0; }
+.bc-note-md > :last-child { margin-bottom: 0; }
+.bc-note-md h1,
+.bc-note-md h2,
+.bc-note-md h3,
+.bc-note-md h4 {
+	margin: 14px 0 4px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--bc-ink);
+}
+.bc-note-md h1 { font-size: 15.5px; }
+.bc-note-md h2 { font-size: 14px; }
+.bc-note-md h3,
+.bc-note-md h4 { font-size: 13px; color: var(--bc-ink-muted); }
+.bc-note-md hr {
+	margin: 4px 0 10px;
+	height: 0;
+	border: none;
+	border-top: 1px solid var(--bc-border);
+}
+.bc-note-md p { margin: 0 0 10px; }
+.bc-note-md p:last-child { margin-bottom: 0; }
+.bc-note-md ul,
+.bc-note-md ol { margin: 4px 0 10px; padding-left: 20px; }
+.bc-note-md li { margin: 2px 0; }
+.bc-note-md blockquote {
+	margin: 8px 0 10px;
+	padding: 6px 12px;
+	border-left: 2.5px solid var(--bc-accent);
+	background: var(--bc-surface-subtle);
+	color: var(--bc-ink-muted);
+	border-radius: 0 var(--bc-radius) var(--bc-radius) 0;
+}
+.bc-note-md code {
+	font-family: var(--bc-font-mono);
+	font-size: 12px;
+	padding: 1px 5px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: 2px;
+}
+.bc-note-md pre {
+	margin: 8px 0 10px;
+	padding: 10px 12px;
+	background: var(--bc-bg);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	overflow-x: auto;
+}
+.bc-note-md pre code { padding: 0; border: none; background: transparent; }
+.bc-note-md img {
+	max-width: 100%;
+	max-height: 280px;
+	width: auto;
+	height: auto;
+	border-radius: var(--bc-radius);
+	border: 1px solid var(--bc-border);
+	margin: 6px 0;
+}
+.bc-note-md.is-clamped {
+	max-height: 196px;
+	overflow: hidden;
+	mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+.beacon-root.beacon-root button.bc-note-more-btn {
+	margin-top: 10px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0 9px;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	font-size: 11px;
+	color: var(--bc-accent);
+	cursor: pointer;
+	box-shadow: none;
+	transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.beacon-root.beacon-root button.bc-note-more-btn:hover {
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+}
+
+/* Inline Note Editor (Shared by NotesPane & SideInspector v2) */
+.bc-note-inline-editor {
+	margin-top: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.beacon-root .bc-note-inline-editor textarea,
+.beacon-root textarea.bc-note-textarea {
+	width: 100%;
+	min-height: 120px;
+	padding: 10px 12px;
+	resize: vertical;
+	background: var(--bc-bg);
+	border: 1px solid var(--bc-border-strong);
+	border-radius: var(--bc-radius);
+	color: var(--bc-ink);
+	font-family: var(--bc-font-mono);
+	font-size: 12.5px;
+	line-height: 1.55;
+	outline: none;
+	box-shadow: none;
+}
+
+.beacon-root .bc-note-inline-editor textarea:focus,
+.beacon-root textarea.bc-note-textarea:focus {
+	border-color: var(--bc-accent);
+}
+
+.bc-note-editor-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.bc-note-editor-hint {
+	font-family: var(--bc-font-mono);
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+}
+
+.bc-note-editor-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* ── Tags / Taxonomy View v1 (Dense Index + Visual Cards) ───────────────── */
+.bc-tags-container {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.bc-tax-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--bc-border);
+}
+
+.beacon-root.beacon-root button.bc-tax-chip {
+	height: 26px;
+	min-height: 26px;
+	padding: 0 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	background-color: var(--bc-surface);
+	color: var(--bc-ink-muted);
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	cursor: pointer;
+	box-shadow: none;
+	transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-tax-chip:hover {
+	border-color: var(--bc-border-strong);
+	color: var(--bc-ink);
+}
+
+.beacon-root.beacon-root button.bc-tax-chip.is-active,
+.beacon-root.beacon-root button.bc-tax-chip[data-active="true"] {
+	border-color: var(--bc-accent);
+	background-color: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	font-weight: 500;
+}
+
+/* Shared Searchable Property Picker Popover (Tags & Calendar) */
+.beacon-root .bc-popover.bc-prop-picker-pop {
+	padding: 0;
+	gap: 0;
+	overflow: hidden;
+}
+
+.bc-prop-picker-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 8px 6px 12px;
+	border-bottom: 1px solid var(--bc-border);
+	flex-shrink: 0;
+}
+
+.bc-prop-picker-head-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.bc-prop-picker-title {
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: var(--bc-ink-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-prop-picker-count {
+	font-size: 10px;
+	padding: 1px 5px;
+	border-radius: var(--bc-radius);
+	border: 1px solid var(--bc-border);
+	background: var(--bc-surface-subtle);
+	color: var(--bc-ink-faint);
+}
+
+.bc-prop-picker-count[data-active="true"] {
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+}
+
+.beacon-root.beacon-root button.bc-prop-picker-reset {
+	height: 22px;
+	min-height: 22px;
+	padding: 0 8px;
+	font-size: 10.5px;
+}
+
+.beacon-root.beacon-root button.bc-prop-picker-reset:disabled {
+	opacity: 0.4;
+	cursor: default;
+	pointer-events: none;
+}
+
+.bc-prop-picker-search-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.bc-prop-picker-search-wrap {
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--bc-border);
+	flex-shrink: 0;
+}
+
+.beacon-root input.bc-prop-picker-search {
+	width: 100%;
+	height: 26px;
+	min-height: 26px;
+	padding: 0 24px 0 8px;
+	font-size: 11.5px;
+}
+
+.beacon-root.beacon-root button.bc-prop-picker-clear {
+	position: absolute;
+	right: 12px;
+	width: 18px;
+	min-width: 18px;
+	height: 18px;
+	min-height: 18px;
+	padding: 0;
+	border: none;
+	border-radius: var(--bc-radius);
+	background: transparent;
+	color: var(--bc-ink-faint);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.beacon-root.beacon-root button.bc-prop-picker-clear:hover {
+	color: var(--bc-ink);
+	background: var(--bc-surface-subtle);
+}
+
+.bc-prop-picker-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 6px 8px;
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: 260px;
+	overflow-y: auto;
+	overflow-x: hidden;
+}
+
+.bc-prop-picker-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 4px;
+	border-radius: var(--bc-radius);
+	flex-shrink: 0;
+	transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.bc-prop-picker-row:hover {
+	background: var(--bc-surface-subtle);
+}
+
+.bc-prop-picker-row.is-disabled {
+	opacity: 0.45;
+}
+
+.bc-prop-picker-row.is-disabled .bc-toggle {
+	cursor: not-allowed;
+}
+
+.bc-prop-picker-lbl {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	flex: 1;
+}
+
+.bc-prop-picker-key {
+	font-size: 11.5px;
+	color: var(--bc-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-prop-picker-type {
+	font-size: 10px;
+	color: var(--bc-ink-faint);
+	flex-shrink: 0;
+}
+
+.bc-prop-picker-empty {
+	padding: 10px 6px;
+	text-align: center;
+	font-size: 11.5px;
+	color: var(--bc-ink-faint);
+}
+
+.bc-tags-dense-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+	gap: 8px;
+}
+
+.beacon-root.beacon-root button.bc-tag-tile {
+	position: relative;
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	padding: 10px 12px 12px;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	text-align: left;
+	background-color: var(--bc-surface);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	color: var(--bc-ink);
+	cursor: pointer;
+	box-shadow: none;
+	transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+	content-visibility: auto;
+	contain-intrinsic-size: 220px 44px;
+	contain: layout style paint;
+}
+
+.beacon-root.beacon-root button.bc-tag-tile:hover {
+	border-color: var(--bc-accent);
+	background-color: var(--bc-surface-elevated);
+	transform: translateY(-1px);
+}
+
+.bc-tag-tile-left {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	flex: 1;
+}
+
+.bc-tag-name {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--bc-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-tag-tile-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.bc-tag-rating {
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	color: var(--bc-hue-1);
+}
+
+.bc-tag-count {
+	font-family: var(--bc-font-mono);
+	font-size: 11.5px;
+	color: var(--bc-ink-muted);
+}
+
+.bc-tag-bar {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 2.5px;
+	background: var(--bc-tag-hue, var(--bc-accent));
+	opacity: 0.72;
+	pointer-events: none;
+	transition: opacity 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-tag-tile:hover .bc-tag-bar {
+	opacity: 1;
+}
+
+.bc-tags-cards-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 14px;
+}
+
+.beacon-root.beacon-root button.bc-tag-card {
+	width: 100%;
+	height: auto;
+	padding: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: flex-start;
+	text-align: left;
+	background-color: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	color: var(--bc-ink);
+	cursor: pointer;
+	box-shadow: none;
+	transition: border-color 0.16s ease, transform 0.14s ease;
+	contain: layout style paint;
+}
+
+.beacon-root.beacon-root button.bc-tag-card:hover {
+	border-color: var(--bc-accent);
+	transform: translateY(-1px);
+}
+
+.bc-tag-collage {
+	width: 100%;
+	height: 118px;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px;
+	background: var(--bc-surface-subtle);
+	border-bottom: 1px solid var(--bc-border);
+	overflow: hidden;
+}
+
+.bc-tag-collage.count-1 {
+	grid-template-columns: 1fr;
+}
+
+.bc-tag-collage.count-2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bc-tag-collage img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.bc-tag-collage-slot {
+	width: 100%;
+	height: 100%;
+	background: var(--bc-surface-subtle);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--bc-ink-faint);
+	overflow: hidden;
+}
+
+.bc-tag-collage-empty {
+	grid-column: 1 / -1;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--bc-ink-faint);
+	background: linear-gradient(135deg, var(--bc-surface-subtle) 0%, var(--bc-surface) 100%);
+}
+
+.bc-tag-card-body {
+	width: 100%;
+	padding: 11px 13px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.bc-tag-card-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+}
+
+.bc-tag-card-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+}
+
+@container beacon (max-width: 860px) {
+	.bc-notes-feed.is-grid { grid-template-columns: 1fr; }
+}
+
+@container beacon (max-width: 580px) {
+	.bc-note-card { grid-template-columns: min(var(--bc-note-cover-w, 58px), 58px) minmax(0, 1fr); gap: 12px; padding: 12px; }
+	.bc-note-card.no-cover,
+	.bc-notes-feed.no-covers .bc-note-card { grid-template-columns: minmax(0, 1fr); }
+	.beacon-root.beacon-root button.bc-note-cover-btn { width: min(var(--bc-note-cover-w, 58px), 58px); }
+	.bc-tags-dense-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+	.bc-tags-cards-grid { grid-template-columns: 1fr; }
+}
+
+@media (pointer: coarse), (hover: none) {
+	.beacon-root.beacon-root button.bc-prop-picker-clear {
+		width: 28px;
+		min-width: 28px;
+		height: 28px;
+		min-height: 28px;
+		right: 8px;
+	}
+
+	.beacon-root input.bc-prop-picker-search {
+		padding-right: 32px;
+	}
+}
+
+/* ─── Strict Read-Only Cross-Space Wikilink Chips ─── */
+.beacon-root.beacon-root button.bc-wikilink-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 2px;
+	height: auto;
+	min-height: 16px;
+	max-width: 100%;
+	background: transparent;
+	border: none;
+	border-radius: 2px;
+	color: var(--bc-accent);
+	font-family: var(--bc-font-mono);
+	font-size: 11px;
+	line-height: 1.3;
+	font-weight: 500;
+	cursor: pointer;
+	box-shadow: none;
+	transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip .bc-icon {
+	flex-shrink: 0;
+	opacity: 0.85;
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip:hover {
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip:focus-visible {
+	outline: 1.5px solid var(--bc-accent);
+	outline-offset: 1px;
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip.bc-wikilink-chip-jump {
+	flex-shrink: 0;
+	max-width: 132px;
+	height: 26px;
+	min-height: 26px;
+	padding: 0 8px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	color: var(--bc-accent);
+}
+
+.beacon-root.beacon-root button.bc-wikilink-chip.bc-wikilink-chip-jump:hover {
+	background: var(--bc-accent-soft);
+	border-color: var(--bc-accent);
+	color: var(--bc-accent);
+}

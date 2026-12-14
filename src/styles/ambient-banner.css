@@ -1,0 +1,592 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Ambient Canvas, Topbar Flyout, Poster Cards & Persistent Archive Banner
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Seasonal Ambient Canvas & Atmospheric Glow ─────────────────────────── */
+.bc-ambient-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	z-index: 12;
+	opacity: 0.92;
+}
+
+.bc-topbar-host {
+	position: relative;
+	z-index: 25;
+}
+
+.bc-workspace {
+	position: relative;
+	z-index: 1;
+}
+
+.beacon-studio:not([data-bg-mode="solid"]):not([data-bg-mode="gradient"])[data-season="winter"] {
+	background-image: radial-gradient(960px 440px at 50% -100px, rgba(120, 195, 245, 0.14), transparent 72%);
+}
+.beacon-studio:not([data-bg-mode="solid"]):not([data-bg-mode="gradient"])[data-season="autumn"] {
+	background-image: radial-gradient(960px 440px at 50% -100px, rgba(220, 118, 56, 0.14), transparent 72%);
+}
+.beacon-studio:not([data-bg-mode="solid"]):not([data-bg-mode="gradient"])[data-season="spring"] {
+	background-image: radial-gradient(960px 440px at 50% -100px, rgba(110, 200, 185, 0.13), transparent 72%);
+}
+.beacon-studio:not([data-bg-mode="solid"]):not([data-bg-mode="gradient"])[data-season="summer"] {
+	background-image: radial-gradient(960px 460px at 88% -80px, rgba(248, 205, 96, 0.15), transparent 70%);
+}
+
+/* ── Hover-Only Topbar Edit Button & Avatar Profile Flyout ──────────────── */
+.bc-nav-wrap {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 100%;
+	min-width: 0;
+	flex: 1;
+}
+
+.beacon-root.beacon-root button.bc-nav-edit-btn {
+	opacity: 0;
+	pointer-events: none;
+	width: 24px;
+	height: 24px;
+	min-height: 24px;
+	flex-shrink: 0;
+	transition: opacity 0.16s ease, color 0.12s ease;
+}
+
+.bc-nav-wrap:hover button.bc-nav-edit-btn,
+.beacon-root.beacon-root button.bc-nav-edit-btn:focus-visible {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.beacon-root.beacon-root button.bc-avatar-btn,
+.bc-avatar-btn {
+	width: 28px;
+	height: 28px;
+	min-height: 28px;
+	padding: 0;
+	border-radius: 50%;
+	border: 1.5px solid var(--bc-border-strong);
+	background: var(--bc-surface-elevated);
+	color: var(--bc-accent);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 11px;
+	font-weight: 700;
+	overflow: hidden;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: border-color 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-avatar-btn:hover {
+	border-color: var(--bc-accent);
+}
+
+.bc-avatar-btn img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.bc-avatar-static {
+	width: 34px;
+	height: 34px;
+	pointer-events: none;
+}
+
+/* Profile flyout: sized against the host pane height (not 100vh) so short
+   horizontal split panes scroll cleanly instead of clipping off-pane. */
+.beacon-root .bc-popover.bc-profile-flyout {
+	max-height: min(560px, calc(100% - 56px)) !important;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 4px;
+}
+
+.bc-profile-flyout .bc-flyout-head {
+	padding: 6px 10px 8px;
+	margin-bottom: 2px;
+}
+
+.bc-profile-flyout .bc-flyout-sec {
+	padding: 5px 10px 2px;
+}
+
+.bc-profile-flyout .bc-flyout-sep {
+	margin: 3px 0;
+}
+
+.bc-flyout-head {
+	padding: 8px 10px 9px;
+	border-bottom: 1px solid var(--bc-border);
+	margin-bottom: 4px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.bc-flyout-id { min-width: 0; }
+.bc-flyout-name { font-weight: 600; font-size: 13px; color: var(--bc-ink); }
+.bc-flyout-sub { font-size: 10.5px; color: var(--bc-ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.bc-flyout-sec {
+	padding: 6px 10px 3px;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.07em;
+	color: var(--bc-ink-faint);
+}
+
+.beacon-root.beacon-root button.bc-flyout-item {
+	width: 100%;
+	height: 30px;
+	min-height: 30px;
+	padding: 0 10px;
+	border: none;
+	border-radius: var(--bc-radius);
+	background: transparent;
+	color: var(--bc-ink);
+	font-size: 12.5px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.beacon-root.beacon-root button.bc-flyout-item:hover {
+	background: var(--bc-surface-elevated);
+}
+
+.beacon-root.beacon-root button.bc-flyout-item[data-active="true"] {
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+}
+
+.bc-flyout-item-l {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bc-flyout-meta {
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+}
+
+.bc-flyout-sep {
+	height: 1px;
+	background: var(--bc-border);
+	margin: 4px 0;
+}
+
+.bc-hdr-pop-head { padding: 8px 10px; border-bottom: 1px solid var(--bc-border); }
+.bc-hdr-pop-title { font-weight: 600; font-size: 12.5px; color: var(--bc-ink); }
+.bc-hdr-pop-sub { font-size: 10.5px; color: var(--bc-ink-faint); margin-top: 2px; line-height: 1.35; }
+.bc-hdr-pop-list { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+
+.beacon-root.beacon-root button.bc-hdr-pop-row {
+	width: 100%;
+	height: 30px;
+	min-height: 30px;
+	padding: 0 9px;
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	background: var(--bc-surface-subtle);
+	color: var(--bc-ink-muted);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	cursor: pointer;
+	font-size: 12px;
+	box-shadow: none;
+}
+
+.beacon-root.beacon-root button.bc-hdr-pop-row[data-active="true"] {
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+	color: var(--bc-ink);
+}
+
+.bc-hdr-pop-foot {
+	padding: 8px 10px;
+	border-top: 1px solid var(--bc-border);
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+/* ── Shared 5-Star Rating Component ─────────────────────────────────────── */
+.bc-stars {
+	display: inline-flex;
+	align-items: center;
+	gap: 1.5px;
+	color: var(--bc-accent);
+	line-height: 1;
+	flex-shrink: 0;
+}
+
+.bc-stars-none {
+	color: var(--bc-ink-faint);
+	font-size: 11px;
+}
+
+.bc-star-empty {
+	color: var(--bc-ink-faint);
+	opacity: 0.35;
+}
+
+/* ── Shared 2:3 Editorial Poster Card (`object-fit: contain`) ───────────── */
+.beacon-root.beacon-root button.bc-poster-card {
+	width: 100%;
+	padding: 0;
+	text-align: left;
+	background: var(--bc-surface);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	cursor: pointer;
+	box-shadow: none;
+	transition: border-color 0.14s ease, transform 0.14s ease, opacity 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-poster-card:hover {
+	border-color: var(--bc-accent);
+	transform: translateY(-1px);
+}
+
+.beacon-root.beacon-root button.bc-poster-card.is-faded {
+	opacity: 0.34;
+	filter: grayscale(0.5);
+}
+
+.beacon-root.beacon-root button.bc-poster-card.is-faded:hover {
+	opacity: 0.8;
+}
+
+.bc-poster-frame {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 2 / 3;
+	background: var(--bc-surface-subtle);
+	border-bottom: 1px solid var(--bc-border);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+}
+
+.bc-poster-img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	display: block;
+}
+
+.bc-poster-ph {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	color: var(--bc-ink-faint);
+	font-size: 11px;
+}
+
+.bc-poster-badge {
+	position: absolute;
+	top: 5px;
+	left: 5px;
+	padding: 1px 5px;
+	font-size: 9.5px;
+	background: rgba(16, 16, 14, 0.86);
+	border: 1px solid rgba(250, 248, 243, 0.22);
+	color: #FAF8F3;
+	border-radius: 1px;
+}
+
+.bc-poster-body {
+	width: 100%;
+	padding: 7px 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.bc-poster-card.is-compact .bc-poster-body {
+	padding: 5px 6px;
+	gap: 2px;
+}
+
+.bc-poster-title {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--bc-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bc-poster-card.is-compact .bc-poster-title {
+	font-size: 11px;
+}
+
+.bc-poster-sub {
+	font-size: 10px;
+	color: var(--bc-ink-faint);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* ── Adaptive Profile / Archive Banner (240px Expanded ↔ 104px Slim, Smooth!) ── */
+.bc-shared-archive-shell {
+	margin: -20px -24px 18px -24px;
+	width: calc(100% + 48px);
+}
+
+.bc-profile-banner {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	background: var(--bc-surface);
+	border-bottom: 1px solid var(--bc-border);
+	transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+	will-change: height;
+}
+
+.bc-profile-banner.is-expanded { height: 440px; }
+.bc-profile-banner.is-compact  { height: 136px; }
+
+.bc-profile-banner-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.bc-profile-banner-fallback {
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(680px 260px at 74% 28%, var(--bc-hue-2-soft), transparent 68%),
+		radial-gradient(520px 220px at 20% 70%, var(--bc-hue-4-soft), transparent 65%),
+		linear-gradient(125deg, var(--bc-surface-elevated) 0%, var(--bc-surface) 55%, var(--bc-surface-subtle) 100%);
+}
+
+.bc-profile-banner-scrim {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(16, 16, 14, 0) 0%, rgba(16, 16, 14, 0.06) 46%, rgba(16, 16, 14, 0.56) 78%, rgba(16, 16, 14, 0.86) 100%);
+}
+
+.bc-profile-banner.is-compact .bc-profile-banner-scrim {
+	background: linear-gradient(180deg, rgba(16, 16, 14, 0.08) 0%, rgba(16, 16, 14, 0.36) 55%, rgba(16, 16, 14, 0.82) 100%);
+}
+
+.bc-profile-banner-inner {
+	position: relative;
+	z-index: 2;
+	height: 100%;
+	width: 100%;
+	padding: 16px 24px;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.bc-profile-banner.is-compact .bc-profile-banner-inner {
+	align-items: center;
+	padding: 12px 24px;
+}
+
+.bc-profile-banner-edit {
+	opacity: 0;
+	transition: opacity 0.16s ease;
+}
+
+.bc-profile-banner:hover .bc-profile-banner-edit {
+	opacity: 1;
+}
+
+.beacon-root.beacon-root .bc-profile-banner.has-photo button.bc-profile-banner-edit {
+	background-color: rgba(16, 16, 14, 0.56);
+	border-color: rgba(246, 243, 236, 0.24);
+	color: #F6F3EC;
+}
+
+.beacon-root.beacon-root .bc-profile-banner.has-photo button.bc-profile-banner-edit:hover {
+	background-color: rgba(16, 16, 14, 0.78);
+	border-color: rgba(246, 243, 236, 0.45);
+	color: #F6F3EC;
+}
+
+.bc-hero-id {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.bc-hero-avatar {
+	border-radius: 50%;
+	border: 2px solid var(--bc-accent);
+	background: var(--bc-surface-elevated);
+	color: var(--bc-accent);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	flex-shrink: 0;
+	transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.28s ease;
+}
+
+.bc-hero-avatar.is-lg { width: 60px; height: 60px; font-size: 24px; }
+.bc-hero-avatar.is-md { width: 52px; height: 52px; font-size: 20px; }
+.bc-hero-avatar.is-sm { width: 42px; height: 42px; font-size: 16px; }
+.bc-hero-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.bc-hero-meta-col { min-width: 0; }
+.bc-hero-name { transition: font-size 0.24s ease; color: var(--bc-ink); line-height: 1.15; }
+.bc-hero-name.is-lg { font-size: 26px; }
+.bc-hero-name.is-sm { font-size: 19px; }
+
+.bc-hero-sub {
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+	margin-top: 3px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.bc-profile-banner.has-photo .bc-hero-name,
+.bc-home-hero-bleed.has-photo .bc-home-greeting {
+	color: #F6F3EC;
+	text-shadow: 0 2px 10px rgba(0, 0, 0, 0.58);
+}
+
+.bc-profile-banner.has-photo .bc-hero-sub,
+.bc-home-hero-bleed.has-photo .bc-hero-sub {
+	color: rgba(246, 243, 236, 0.82);
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.64);
+}
+
+/* Pixel-locked Archive Sub-Nav (exact same 24px left edge as Topbar & Library -> 0px shift!) */
+.bc-archive-bar {
+	background: var(--bc-surface);
+	border-bottom: 1px solid var(--bc-border);
+	width: 100%;
+	padding: 0 24px;
+}
+
+.bc-archive-bar-inner {
+	width: 100%;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.bc-archive-tabs {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 40px;
+	min-width: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+}
+
+.bc-archive-tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.beacon-root.beacon-root button.bc-archive-tab {
+	height: 40px;
+	min-height: 40px;
+	padding: 0 11px;
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--bc-ink-muted);
+	font-size: 12.5px;
+	font-weight: 500;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	white-space: nowrap;
+	flex-shrink: 0;
+	box-shadow: none;
+	transition: color 0.14s ease, border-bottom-color 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-archive-tab:hover { color: var(--bc-ink); }
+.beacon-root.beacon-root button.bc-archive-tab[data-active="true"] {
+	color: var(--bc-ink);
+	border-bottom-color: var(--bc-accent);
+}
+
+/* ── Responsive Profile Banner & Archive Sub-Nav ─────────────────────────── */
+@container beacon (max-width: 640px) {
+	.bc-shared-archive-shell {
+		margin: -16px -14px 16px -14px;
+		width: calc(100% + 28px);
+	}
+	.bc-profile-banner.is-expanded { height: 300px; }
+	.bc-profile-banner.is-compact  { height: 112px; }
+	.bc-profile-banner-inner,
+	.bc-profile-banner.is-compact .bc-profile-banner-inner {
+		padding: 12px 14px;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.bc-hero-id { gap: 10px; }
+	.bc-hero-avatar.is-lg { width: 48px; height: 48px; font-size: 19px; }
+	.bc-hero-avatar.is-md { width: 44px; height: 44px; font-size: 17px; }
+	.bc-hero-avatar.is-sm { width: 36px; height: 36px; font-size: 14px; }
+	.bc-hero-name.is-lg { font-size: 21px; }
+	.bc-hero-name.is-sm { font-size: 16.5px; }
+	.bc-archive-bar { padding: 0 14px; }
+}
+
+@container beacon (max-width: 480px) {
+	.bc-profile-banner.is-expanded { height: 240px; }
+	.bc-profile-banner.is-compact  { height: 96px; }
+	.bc-profile-banner-inner,
+	.bc-profile-banner.is-compact .bc-profile-banner-inner {
+		padding: 10px 12px;
+		gap: 8px;
+	}
+	.bc-hero-avatar.is-lg { width: 42px; height: 42px; font-size: 16px; }
+	.bc-hero-avatar.is-md { width: 38px; height: 38px; font-size: 15px; }
+	.bc-hero-avatar.is-sm { width: 32px; height: 32px; font-size: 13px; }
+	.bc-hero-name.is-lg { font-size: 18px; }
+	.bc-hero-name.is-sm { font-size: 15px; }
+	.bc-hero-sub { font-size: 10.5px; gap: 6px; }
+	.bc-archive-bar { padding: 0 12px; }
+}
+
+/* ── Touch / Hover-None Accessibility for Hover-Revealed Controls ────────── */
+@media (pointer: coarse), (hover: none) {
+	.beacon-root.beacon-root button.bc-nav-edit-btn,
+	.bc-profile-banner .bc-profile-banner-edit {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}

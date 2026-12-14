@@ -1,0 +1,583 @@
+import { type App, type TAbstractFile, TFile, getAllTags } from 'obsidian';
+import type {
+	FilterGroup,
+	PropertyDescriptor,
+	PropertyType,
+	SpaceConfig,
+	TimeScope,
+	VaultRecord,
+} from '../types';
+import { daysBetweenInclusive, extractDate, formatDateUTC, isStrictDateString, toNumber } from './DateUtils';
+import { evaluateFormula, FormulaEngine } from './FormulaEngine';
+import { QueryEngine } from './QueryEngine';
+import { lookupWikilinkProperty } from './WikilinkResolver';
+
+const IMAGE_EXT_RE = /\.(png|jpg|jpeg|webp|gif|avif|svg)$/i;
+const MD_EXT_RE = /\.md$/i;
+const LOOKUP_FN_RE = /\blookup\s*\(/;
+const MAX_SCOPED_CACHE = 64;
+
+/**
+ * Single O(Links) pass over `metadataCache.resolvedLinks` producing distinct incoming/outgoing
+ * resolved-link counts per file path (self-links excluded). Returns empty maps when unavailable.
+ */
+function buildLinkCounts(app: App): { incoming: Map<string, number>; outgoing: Map<string, number> } {
+	const incoming = new Map<string, number>();
+	const outgoing = new Map<string, number>();
+	const resolved = (app.metadataCache as { resolvedLinks?: Record<string, Record<string, number>> } | undefined)?.resolvedLinks;
+	if (!resolved || typeof resolved !== 'object') return { incoming, outgoing };
+	for (const source of Object.keys(resolved)) {
+		const targets = resolved[source];
+		if (!targets) continue;
+		let out = 0;
+		for (const target of Object.keys(targets)) {
+			if (target === source) continue;
+			out++;
+			incoming.set(target, (incoming.get(target) ?? 0) + 1);
+		}
+		if (out > 0) outgoing.set(source, out);
+	}
+	return { incoming, outgoing };
+}
+
+interface FieldStatsAccumulator {
+	typeCounts: Map<PropertyType, number>;
+	nonEmptyCount: number;
+	uniq: Set<string>;
+	sampleValues: string[];
+}
+
+interface CachedSpaceData {
+	records: VaultRecord[];
+	byPath: Map<string, VaultRecord>;
+	schema: PropertyDescriptor[];
+	timestamp: number;
+	sourceMode: SpaceConfig['source']['mode'];
+	folderPrefix: string;
+	hasLookupFormula: boolean;
+}
+
+function hasActiveFilterGroup(group?: FilterGroup): boolean {
+	if (!group) return false;
+	if (group.rules.some(r => Boolean(r.property))) return true;
+	if (group.groups?.some(g => hasActiveFilterGroup(g))) return true;
+	return false;
+}
+
+/**
+ * Live Space Indexer & Auto-Schema Discovery Engine.
+ * - Matches notes by Folder, Tag, or Property (zero hardcoded domain assumptions)
+ * - Extracts 3-tier Obsidian Bases properties: Note frontmatter, File metadata, and Formula definitions
+ * - Caches parsed records per Space and invalidates cleanly on vault/metadata changes
+ */
+export class SpaceIndex {
+	private cache = new Map<string, CachedSpaceData>();
+	private scopedCache = new Map<string, VaultRecord[]>();
+	private imageSrcCache = new Map<string, string | null>();
+	private version = 0;
+
+	constructor(private app: App) {
+		FormulaEngine.setDefaultLookupResolver((linkValue, targetProp, sourcePath) =>
+			lookupWikilinkProperty(this.app, linkValue, targetProp, sourcePath),
+		);
+	}
+
+	/** Evaluates a formula expression against a record with strict read-only wikilink lookup resolution. */
+	evaluateRecordFormula(expression: string, record: VaultRecord): unknown {
+		return evaluateFormula(expression, record, {
+			resolveLookup: (linkValue, targetProp) =>
+				lookupWikilinkProperty(this.app, linkValue, targetProp, record.filePath),
+		});
+	}
+
+	/**
+	 * Locates which Beacon Space owns a given vault markdown file path.
+	 * Searches already-cached Spaces first; when `spaces` is provided, lazily checks
+	 * uncached configured Spaces so cross-space wikilink jumps always resolve accurately.
+	 */
+	findNoteByPath(
+		filePath: string,
+		spaces?: readonly SpaceConfig[],
+	): { spaceId: string; item: VaultRecord } | null {
+		if (!filePath) return null;
+		if (spaces) {
+			for (const space of spaces) {
+				const cached = this.cache.get(space.id);
+				if (!cached) continue;
+				const match = cached.byPath.get(filePath);
+				if (match) return { spaceId: space.id, item: match };
+			}
+			for (const space of spaces) {
+				if (this.cache.has(space.id)) continue;
+				const indexed = this.ensureIndexed(space);
+				const match = indexed.byPath.get(filePath);
+				if (match) return { spaceId: space.id, item: match };
+			}
+			return null;
+		}
+		for (const [spaceId, entry] of this.cache.entries()) {
+			const match = entry.byPath.get(filePath);
+			if (match) return { spaceId, item: match };
+		}
+		return null;
+	}
+
+	getVersion(): number {
+		return this.version;
+	}
+
+	invalidate(spaceId?: string): void {
+		this.version++;
+		this.scopedCache.clear();
+		if (spaceId) this.cache.delete(spaceId);
+		else {
+			this.cache.clear();
+			this.imageSrcCache.clear();
+		}
+	}
+
+	/**
+	 * Targeted invalidation for a single vault/metadata file event.
+	 * - Preserves `imageSrcCache` on `.md` edits; only clears it when an image file changes.
+	 * - Only evicts Space caches whose source could be affected by `file.path` or `oldPath`.
+	 * - Returns `false` without bumping `version` when no cached Space and no image was affected.
+	 */
+	invalidateFile(file?: TAbstractFile, oldPath?: string): boolean {
+		if (!file && !oldPath) {
+			this.invalidate();
+			return true;
+		}
+
+		const newPath = file?.path ?? '';
+		const prevPath = oldPath ?? '';
+		const isImage = (newPath !== '' && IMAGE_EXT_RE.test(newPath))
+			|| (prevPath !== '' && IMAGE_EXT_RE.test(prevPath));
+		const isMd = (newPath !== '' && MD_EXT_RE.test(newPath))
+			|| (prevPath !== '' && MD_EXT_RE.test(prevPath));
+
+		let changed = false;
+
+		if (isImage) {
+			this.imageSrcCache.clear();
+			changed = true;
+		}
+
+		if (isMd) {
+			const normNew = newPath.replace(/^\/+/, '');
+			const normPrev = prevPath.replace(/^\/+/, '');
+			for (const [spaceId, entry] of this.cache.entries()) {
+				if (entry.sourceMode !== 'folder') {
+					this.cache.delete(spaceId);
+					changed = true;
+				} else if (
+					!entry.folderPrefix
+					|| (normNew !== '' && normNew.startsWith(entry.folderPrefix))
+					|| (normPrev !== '' && normPrev.startsWith(entry.folderPrefix))
+				) {
+					this.cache.delete(spaceId);
+					changed = true;
+				} else if (entry.hasLookupFormula) {
+					changed = true;
+				}
+			}
+		}
+
+		if (changed) {
+			this.version++;
+			this.scopedCache.clear();
+		}
+		return changed;
+	}
+
+	/**
+	 * Lightweight matched-file count for draft/saved Spaces (e.g. Space Wizard preview).
+	 * Uses identical source & extraFilter rules without running schema discovery,
+	 * mutating `this.cache`, or bumping `this.version`.
+	 */
+	countMatchedFiles(space: SpaceConfig): number {
+		const files = this.matchSourceFiles(space);
+		const extraFilters = space.source.extraFilters;
+		if (!hasActiveFilterGroup(extraFilters)) {
+			return files.length;
+		}
+		const linkCounts = buildLinkCounts(this.app);
+		const rawRecords: VaultRecord[] = new Array(files.length);
+		for (let i = 0; i < files.length; i++) {
+			const file = files[i];
+			const fileCache = this.app.metadataCache.getFileCache(file);
+			const fm = fileCache?.frontmatter ?? {};
+			const fields: Record<string, unknown> = {};
+			for (const [k, v] of Object.entries(fm)) {
+				if (k === 'position') continue;
+				fields[k] = v;
+			}
+			const allTags = fileCache ? (getAllTags(fileCache) ?? []) : [];
+			const outLinks = fileCache?.links?.length ?? 0;
+			rawRecords[i] = {
+				filePath: file.path,
+				basename: file.basename,
+				title: (typeof fm['title'] === 'string' && fm['title'].trim()) ? fm['title'].trim() : file.basename,
+				fields,
+				fileFields: {
+					'file.name': file.basename,
+					'file.folder': file.parent?.path ?? '',
+					'file.path': file.path,
+					'file.ext': file.extension,
+					'file.size': file.stat.size,
+					'file.ctime': formatDateUTC(new Date(file.stat.ctime)),
+					'file.mtime': formatDateUTC(new Date(file.stat.mtime)),
+					'file.tags': Array.from(new Set(allTags)),
+					'file.links': outLinks,
+					'file.backlinks': linkCounts.incoming.get(file.path) ?? 0,
+					'file.outlinks': linkCounts.outgoing.get(file.path) ?? 0,
+				},
+			};
+		}
+		return QueryEngine.filterRecords(rawRecords, {
+			globalFilters: extraFilters,
+			formulas: space.formulas,
+		}).length;
+	}
+
+	/** Returns all records matching a Space's source + global filters (unscoped by time). */
+	getBaseRecords(space: SpaceConfig): VaultRecord[] {
+		return this.ensureIndexed(space).records;
+	}
+
+	/** Returns the live auto-discovered 3-tier schema (Note + File + Formula properties). */
+	getSchema(space: SpaceConfig): PropertyDescriptor[] {
+		const baseSchema = this.ensureIndexed(space).schema;
+		const formulaEntries: PropertyDescriptor[] = Object.entries(space.formulas ?? {}).map(
+			([name, expr]) => ({
+				key: `formula.${name}`,
+				kind: 'formula',
+				type: 'number',
+				coverage: 1,
+				sampleValues: [],
+				formulaExpr: expr,
+			}),
+		);
+		return [...baseSchema, ...formulaEntries];
+	}
+
+	/** Returns Space records filtered by active TimeScope (library / year / month) with date-range proration. */
+	getScopedRecords(
+		space: SpaceConfig,
+		scope: TimeScope,
+		year: number,
+		month: number,
+	): VaultRecord[] {
+		const all = this.getBaseRecords(space);
+		if (scope === 'library') return all;
+
+		const primaryDateKey = space.roles.primaryDate;
+		const startDateKey = space.roles.rangeStartDate;
+		const periodRule = space.roles.periodFilter;
+
+		// Never fall back silently to file.ctime (causes all notes created this year to flood Year scope);
+		// when no date role is configured yet, return all records while DashboardPane surfaces a clickable prompt.
+		if (!primaryDateKey && !startDateKey) {
+			return all;
+		}
+
+		const dateField = periodRule?.property
+			? `${primaryDateKey ?? ''}|${startDateKey ?? ''}|${periodRule.property}:${periodRule.operator}:${periodRule.value ?? ''}`
+			: (startDateKey ? `${primaryDateKey ?? ''}|${startDateKey}` : (primaryDateKey ?? ''));
+		const scopedKey = `${space.id}|${this.version}|${scope}|${year}|${month}|${dateField}`;
+		const cachedScoped = this.scopedCache.get(scopedKey);
+		if (cachedScoped) return cachedScoped;
+
+		const out: VaultRecord[] = [];
+		const compiledPeriodRule = periodRule && periodRule.property
+			? QueryEngine.compileRule(periodRule)
+			: null;
+		const periodStart = scope === 'year'
+			? Date.UTC(year, 0, 1)
+			: Date.UTC(year, month - 1, 1);
+		const periodEnd = scope === 'year'
+			? Date.UTC(year, 11, 31)
+			: Date.UTC(year, month, 0);
+
+		for (const rec of all) {
+			// Optional period inclusion rule (e.g. where played is true)
+			if (compiledPeriodRule) {
+				if (!QueryEngine.matchesCompiledRule(rec, compiledPeriodRule, space.formulas)) continue;
+			}
+
+			const endRaw = primaryDateKey
+				? (primaryDateKey.startsWith('file.') ? rec.fileFields[primaryDateKey] : rec.fields[primaryDateKey])
+				: undefined;
+			const startRaw = startDateKey
+				? (startDateKey.startsWith('file.') ? rec.fileFields[startDateKey] : rec.fields[startDateKey])
+				: undefined;
+
+			const dEnd = extractDate(endRaw);
+			const dStart = extractDate(startRaw);
+			if (!dEnd && !dStart) continue;
+
+			if (dStart && dEnd && dStart.getTime() <= dEnd.getTime()) {
+				const sTime = dStart.getTime();
+				const eTime = dEnd.getTime();
+				const ovStart = Math.max(sTime, periodStart);
+				const ovEnd = Math.min(eTime, periodEnd);
+				if (ovStart > ovEnd) continue;
+
+				const totalDays = daysBetweenInclusive(dStart, dEnd);
+				const ovDays = daysBetweenInclusive(new Date(ovStart), new Date(ovEnd));
+				const factor = totalDays > 1 ? Math.min(1, ovDays / totalDays) : 1;
+				out.push(factor < 1 ? { ...rec, prorationFactor: factor } : rec);
+			} else {
+				const single = dEnd ?? dStart!;
+				const t = single.getTime();
+				if (t < periodStart || t > periodEnd) continue;
+				out.push(rec);
+			}
+		}
+
+		if (this.scopedCache.size >= MAX_SCOPED_CACHE && !this.scopedCache.has(scopedKey)) {
+			const oldest = this.scopedCache.keys().next().value;
+			if (oldest !== undefined) this.scopedCache.delete(oldest);
+		}
+		this.scopedCache.set(scopedKey, out);
+		return out;
+	}
+
+	/** Resolve a cover image frontmatter value (URL or wiki/vault path) to a renderable img src (cached). */
+	resolveImageSrc(raw: unknown): string | null {
+		if (!raw || typeof raw !== 'string') return null;
+		const s = raw.trim();
+		if (!s) return null;
+		const isDataUri = /^data:/i.test(s);
+		const shouldCache = !(isDataUri && s.length > 512);
+		if (shouldCache && this.imageSrcCache.has(s)) {
+			return this.imageSrcCache.get(s) ?? null;
+		}
+
+		let resolved: string | null = null;
+		if (/^https?:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif|avif);/i.test(s)) {
+			resolved = s;
+		} else if (!isDataUri) {
+			const wikiMatch = s.match(/^\[\[(.*?)(?:\]\]|\|)/);
+			const target = wikiMatch ? wikiMatch[1].trim() : s;
+			if (/\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(target)) {
+				const file = this.app.metadataCache.getFirstLinkpathDest(target, '')
+					?? this.app.vault.getAbstractFileByPath(target);
+				if (file instanceof TFile) {
+					resolved = this.app.vault.getResourcePath(file);
+				}
+			}
+		}
+		if (shouldCache) {
+			this.imageSrcCache.set(s, resolved);
+		}
+		return resolved;
+	}
+
+	private ensureIndexed(space: SpaceConfig): CachedSpaceData {
+		const existing = this.cache.get(space.id);
+		if (existing && Date.now() - existing.timestamp < 300_000) {
+			return existing;
+		}
+
+		const files = this.matchSourceFiles(space);
+		const linkCounts = buildLinkCounts(this.app);
+		const rawRecords: VaultRecord[] = [];
+		const fieldStats = new Map<string, FieldStatsAccumulator>();
+
+		for (const file of files) {
+			const fileCache = this.app.metadataCache.getFileCache(file);
+			const fm = fileCache?.frontmatter ?? {};
+			const fields: Record<string, unknown> = {};
+
+			for (const [k, v] of Object.entries(fm)) {
+				if (k === 'position') continue;
+				fields[k] = v;
+
+				let entry = fieldStats.get(k);
+				if (!entry) {
+					entry = { typeCounts: new Map(), nonEmptyCount: 0, uniq: new Set(), sampleValues: [] };
+					fieldStats.set(k, entry);
+				}
+				const inferred = this.inferType(v);
+				if (inferred) {
+					entry.typeCounts.set(inferred, (entry.typeCounts.get(inferred) ?? 0) + 1);
+				}
+				if (v !== null && v !== undefined && v !== '') {
+					if (Array.isArray(v)) {
+						if (v.length > 0) {
+							entry.nonEmptyCount++;
+							for (let i = 0; i < v.length; i++) {
+								const s = String(v[i] ?? '').trim();
+								if (s && !entry.uniq.has(s)) {
+									entry.uniq.add(s);
+									if (entry.sampleValues.length < 8) entry.sampleValues.push(s);
+								}
+							}
+						}
+					} else {
+						entry.nonEmptyCount++;
+						const s = String(v).trim();
+						if (s && !entry.uniq.has(s)) {
+							entry.uniq.add(s);
+							if (entry.sampleValues.length < 8) entry.sampleValues.push(s);
+						}
+					}
+				}
+			}
+
+			const allTags = fileCache ? (getAllTags(fileCache) ?? []) : [];
+			const outLinks = fileCache?.links?.length ?? 0;
+
+			const fileFields: Record<string, unknown> = {
+				'file.name': file.basename,
+				'file.folder': file.parent?.path ?? '',
+				'file.path': file.path,
+				'file.ext': file.extension,
+				'file.size': file.stat.size,
+				'file.ctime': formatDateUTC(new Date(file.stat.ctime)),
+				'file.mtime': formatDateUTC(new Date(file.stat.mtime)),
+				'file.tags': Array.from(new Set(allTags)),
+				'file.links': outLinks,
+				'file.backlinks': linkCounts.incoming.get(file.path) ?? 0,
+				'file.outlinks': linkCounts.outgoing.get(file.path) ?? 0,
+			};
+
+			rawRecords.push({
+				filePath: file.path,
+				basename: file.basename,
+				title: (typeof fm['title'] === 'string' && fm['title'].trim()) ? fm['title'].trim() : file.basename,
+				fields,
+				fileFields,
+			});
+		}
+
+		// Apply Space's optional extra source filters
+		const records = space.source.extraFilters
+			? QueryEngine.filterRecords(rawRecords, { globalFilters: space.source.extraFilters, formulas: space.formulas })
+			: rawRecords;
+
+		const byPath = new Map<string, VaultRecord>();
+		for (let i = 0; i < records.length; i++) {
+			byPath.set(records[i].filePath, records[i]);
+		}
+
+		// Build Note property descriptors from single-pass streamed accumulators
+		const total = Math.max(1, files.length);
+		const noteSchema: PropertyDescriptor[] = [];
+		for (const [key, stat] of fieldStats.entries()) {
+			const type = this.dominantTypeFromCounts(stat.typeCounts);
+			noteSchema.push({
+				key,
+				kind: 'note',
+				type,
+				coverage: stat.nonEmptyCount / total,
+				nonEmptyCount: stat.nonEmptyCount,
+				distinctCount: stat.uniq.size,
+				sampleValues: stat.sampleValues,
+			});
+		}
+		noteSchema.sort((a, b) => b.coverage - a.coverage || a.key.localeCompare(b.key));
+
+		// Built-in Obsidian File properties (Bases 3-tier model)
+		const fileSchema: PropertyDescriptor[] = [
+			{ key: 'file.name',   kind: 'file', type: 'text',   coverage: 1, sampleValues: [] },
+			{ key: 'file.folder', kind: 'file', type: 'text',   coverage: 1, sampleValues: [] },
+			{ key: 'file.mtime',  kind: 'file', type: 'date',   coverage: 1, sampleValues: [] },
+			{ key: 'file.ctime',  kind: 'file', type: 'date',   coverage: 1, sampleValues: [] },
+			{ key: 'file.tags',   kind: 'file', type: 'list',   coverage: 1, sampleValues: [] },
+			{ key: 'file.links',  kind: 'file', type: 'number', coverage: 1, sampleValues: [] },
+			{ key: 'file.backlinks', kind: 'file', type: 'number', coverage: 1, sampleValues: [] },
+			{ key: 'file.outlinks',  kind: 'file', type: 'number', coverage: 1, sampleValues: [] },
+			{ key: 'file.size',   kind: 'file', type: 'number', coverage: 1, sampleValues: [] },
+		];
+
+		const folderClean = space.source.mode === 'folder'
+			? (space.source.value ?? '').trim().replace(/^\/+|\/+$/g, '')
+			: '';
+		const hasLookupFormula = Object.values(space.formulas ?? {}).some(
+			expr => typeof expr === 'string' && LOOKUP_FN_RE.test(expr),
+		);
+		const data: CachedSpaceData = {
+			records,
+			byPath,
+			schema: [...noteSchema, ...fileSchema],
+			timestamp: Date.now(),
+			sourceMode: space.source.mode,
+			folderPrefix: folderClean ? `${folderClean}/` : '',
+			hasLookupFormula,
+		};
+		this.cache.set(space.id, data);
+		const scopedPrefix = `${space.id}|`;
+		for (const k of this.scopedCache.keys()) {
+			if (k.startsWith(scopedPrefix)) this.scopedCache.delete(k);
+		}
+		return data;
+	}
+
+	private matchSourceFiles(space: SpaceConfig): TFile[] {
+		const allFiles = this.app.vault.getMarkdownFiles();
+		const { mode, value, propertyKey, propertyValue } = space.source;
+
+		if (mode === 'folder') {
+			const clean = (value ?? '').trim().replace(/^\/+|\/+$/g, '');
+			if (!clean) return allFiles;
+			const prefix = clean + '/';
+			return allFiles.filter(f => f.path.startsWith(prefix) || f.parent?.path === clean);
+		}
+
+		if (mode === 'tag') {
+			const rawTag = (value ?? '').trim().toLowerCase();
+			if (!rawTag) return [];
+			const normalized = rawTag.startsWith('#') ? rawTag : `#${rawTag}`;
+			return allFiles.filter(f => {
+				const cache = this.app.metadataCache.getFileCache(f);
+				if (!cache) return false;
+				const tags = getAllTags(cache) ?? [];
+				return tags.some(tg => tg.toLowerCase() === normalized || tg.toLowerCase().startsWith(normalized + '/'));
+			});
+		}
+
+		// mode === 'property'
+		const pKey = (propertyKey ?? value?.split('=')[0] ?? '').trim();
+		const pVal = (propertyValue ?? value?.split('=').slice(1).join('=') ?? '').trim().toLowerCase();
+		if (!pKey) return [];
+		return allFiles.filter(f => {
+			const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+			if (!fm || !(pKey in fm)) return false;
+			if (!pVal) return fm[pKey] !== null && fm[pKey] !== undefined && fm[pKey] !== '';
+			const actual = fm[pKey];
+			if (Array.isArray(actual)) {
+				return actual.some(v => String(v ?? '').trim().toLowerCase() === pVal);
+			}
+			return String(actual ?? '').trim().toLowerCase() === pVal;
+		});
+	}
+
+	private inferType(value: unknown): PropertyType | null {
+		if (value === null || value === undefined) return null;
+		if (typeof value === 'boolean') return 'boolean';
+		if (typeof value === 'number') return 'number';
+		if (Array.isArray(value)) return 'list';
+		if (value instanceof Date) return 'date';
+		if (typeof value === 'string') {
+			const s = value.trim();
+			if (!s) return null;
+			if (isStrictDateString(s) && extractDate(s) !== null) return 'date';
+			if (!isNaN(toNumber(s, NaN))) return 'number';
+			return 'text';
+		}
+		return 'text';
+	}
+
+	private dominantTypeFromCounts(counts: Map<PropertyType, number>): PropertyType {
+		let bestType: PropertyType = 'text';
+		let bestCount = 0;
+		for (const [t, c] of counts.entries()) {
+			if (c > bestCount) {
+				bestCount = c;
+				bestType = t;
+			}
+		}
+		return bestType;
+	}
+}

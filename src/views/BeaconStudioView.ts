@@ -1,0 +1,948 @@
+import { ItemView, Menu, WorkspaceLeaf, type TFile, type ViewStateResult } from 'obsidian';
+import type BeaconPlugin from '../main';
+import type { BeaconSettings, DrilldownFilter, FilterOperator, SpaceConfig, StudioViewMode, TimeScope, VaultRecord } from '../types';
+import { DEFAULT_AMBIENT } from '../types';
+import { applyStudioTheme } from '../core/ColorEngine';
+import { AmbientEngine } from '../core/AmbientEngine';
+import { isEditableFocused } from '../core/utils';
+import { closeAllPopovers } from '../ui/primitives';
+import { BeaconQuickSwitcherModal } from '../ui/QuickSwitcherModal';
+import { SideInspector } from '../ui/SideInspector';
+import { SettingsRenderer, type SettingsTabId } from '../settings/SettingsRenderer';
+import { jumpStatsToToday, renderStudioTopBar, stepStatsPeriod } from './StudioTopBar';
+import { HomeDashboardPane } from './HomeDashboardPane';
+import { DashboardPane } from './DashboardPane';
+import { STATS_OVERVIEW_TAB_ID } from './dashboard/CrossSpaceOverview';
+import { RecordsPane } from './RecordsPane';
+import { CalendarPane } from './CalendarPane';
+import { DiaryPane } from './DiaryPane';
+import { NotesPane } from './NotesPane';
+import { TagsPane } from './TagsPane';
+import { ProfilePane } from './ProfilePane';
+import { PersistentArchiveBanner } from './home/ArchiveBanner';
+import { computePaneCacheKey, PaneSlotRegistry } from './studio/PaneSlotRegistry';
+import {
+	resolveValidStudioState,
+	StudioNavigationController,
+	viewSupportsEditMode,
+} from './studio/StudioNavigationController';
+import { t } from '../i18n';
+
+export const VIEW_TYPE_BEACON = 'obsidian-beacon-studio';
+
+const VALID_STUDIO_VIEWS: readonly StudioViewMode[] = [
+	'home', 'dashboard', 'profile', 'records', 'calendar', 'diary', 'notes', 'tags', 'settings',
+];
+const VALID_TIME_SCOPES: readonly TimeScope[] = ['library', 'year', 'month'];
+
+/** Per-leaf navigation state: each open Beacon leaf owns an independent copy. */
+interface LeafNavState {
+	spaceId: string;
+	view: StudioViewMode;
+	timeScope: TimeScope;
+	year: number;
+	month: number;
+}
+
+/** Maps the BeaconSettings keys that are scoped per leaf onto LeafNavState fields. */
+const LEAF_SETTINGS_KEYS: Record<string, keyof LeafNavState> = {
+	activeSpaceId: 'spaceId',
+	activeView: 'view',
+	activeTimeScope: 'timeScope',
+	activeYear: 'year',
+	activeMonth: 'month',
+};
+
+export interface StudioOpenTarget {
+	spaceId?: string;
+	view?: StudioViewMode;
+	dashboardTabId?: string;
+	statsOverview?: boolean;
+	baseViewId?: string;
+}
+
+export class BeaconStudioView extends ItemView {
+	private leafNav: LeafNavState | null = null;
+	private settingsProxy: { base: BeaconSettings; proxy: BeaconSettings } | null = null;
+	private dashboardTabId: string | undefined;
+	private editMode = false;
+	private studioRootEl: HTMLElement | null = null;
+	private topbarHostEl: HTMLElement | null = null;
+	private workspaceEl: HTMLElement | null = null;
+	private archiveBanner: PersistentArchiveBanner | null = null;
+	private paneSlots = new PaneSlotRegistry();
+	private nav: StudioNavigationController;
+	private dataVersion = 0;
+	private pendingExternalRefresh = false;
+	private statsOverviewMode = false;
+
+	private inspector: SideInspector;
+	private ambientEngine: AmbientEngine | null = null;
+	private recordsPane!: RecordsPane;
+	private calendarPane!: CalendarPane;
+	private diaryPane!: DiaryPane;
+	private notesPane!: NotesPane;
+	private tagsPane!: TagsPane;
+	private settingsRenderer!: SettingsRenderer;
+	private keyHandler: ((e: KeyboardEvent) => void) | null = null;
+	private mouseHandler: ((e: MouseEvent) => void) | null = null;
+	private boundDoc: Document | null = null;
+
+	constructor(leaf: WorkspaceLeaf, private plugin: BeaconPlugin) {
+		super(leaf);
+		this.inspector = new SideInspector(this.app, plugin.spaceIndex);
+		this.nav = new StudioNavigationController({
+			getSettings: () => this.viewSettings,
+			getDrilldownFilter: () => this.recordsPane?.getDrilldownFilter() ?? null,
+			applyDrilldownTarget: (target) => {
+				if ('rules' in target) {
+					this.recordsPane?.setDrilldownRules(target);
+				} else {
+					this.recordsPane?.setDrilldownFilter(
+						target.field,
+						target.value,
+						target.isEmptyCheck ?? false,
+						target.operator ?? 'is',
+					);
+				}
+			},
+			restoreDrilldownFilter: (filter) => {
+				this.recordsPane?.restoreDrilldownFilter(filter);
+			},
+			onExitEditModeIfUnsupported: (view) => {
+				if (!viewSupportsEditMode(view)) this.editMode = false;
+			},
+			onCommitNavigation: () => {
+				void this.plugin.saveSettings(false);
+				this.renderAll(false);
+				this.persistLeafState();
+			},
+		});
+	}
+
+	/**
+	 * Settings facade for this leaf: the per-leaf navigation keys (space, view, time scope, year, month)
+	 * are served from this leaf's own state (and written through to plugin.settings as "last used"),
+	 * every other key reads/writes the shared plugin settings object. This keeps two side-by-side
+	 * Beacon leaves fully independent without touching every pane.
+	 */
+	private get viewSettings(): BeaconSettings {
+		const base = this.plugin.settings;
+		if (this.settingsProxy?.base !== base) {
+			const handler: ProxyHandler<BeaconSettings> = {
+				get: (target, prop, receiver) => {
+					const key = typeof prop === 'string' ? LEAF_SETTINGS_KEYS[prop] : undefined;
+					if (key) return this.leafNavState()[key];
+					return Reflect.get(target, prop, receiver) as unknown;
+				},
+				set: (target, prop, value) => {
+					const key = typeof prop === 'string' ? LEAF_SETTINGS_KEYS[prop] : undefined;
+					if (key) (this.leafNavState() as unknown as Record<string, unknown>)[key] = value;
+					return Reflect.set(target, prop, value);
+				},
+			};
+			this.settingsProxy = { base, proxy: new Proxy(base, handler) };
+		}
+		return this.settingsProxy.proxy;
+	}
+
+	private leafNavState(): LeafNavState {
+		if (!this.leafNav) {
+			const s = this.plugin.settings;
+			this.leafNav = {
+				spaceId: s.activeSpaceId,
+				view: s.activeView,
+				timeScope: s.activeTimeScope,
+				year: s.activeYear,
+				month: s.activeMonth,
+			};
+		}
+		return this.leafNav;
+	}
+
+	/** Asks Obsidian to persist the workspace layout so this leaf's state survives restarts. */
+	private persistLeafState(): void {
+		void this.app.workspace.requestSaveLayout();
+	}
+
+	getState(): Record<string, unknown> {
+		const ls = this.leafNavState();
+		return {
+			...super.getState(),
+			spaceId: ls.spaceId,
+			view: ls.view,
+			dashboardTabId: this.dashboardTabId,
+			statsOverviewMode: this.statsOverviewMode,
+			timeScope: ls.timeScope,
+			year: ls.year,
+			month: ls.month,
+		};
+	}
+
+	async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		if (state && typeof state === 'object') {
+			const st = state as Record<string, unknown>;
+			const ls = this.leafNavState();
+			let applied = false;
+			if (typeof st.spaceId === 'string') { ls.spaceId = st.spaceId; applied = true; }
+			if (typeof st.view === 'string' && (VALID_STUDIO_VIEWS as readonly string[]).includes(st.view)) {
+				ls.view = st.view as StudioViewMode;
+				applied = true;
+			}
+			if (typeof st.timeScope === 'string' && (VALID_TIME_SCOPES as readonly string[]).includes(st.timeScope)) {
+				ls.timeScope = st.timeScope as TimeScope;
+				applied = true;
+			}
+			if (typeof st.year === 'number' && Number.isInteger(st.year) && st.year > 0) { ls.year = st.year; applied = true; }
+			if (typeof st.month === 'number' && Number.isInteger(st.month) && st.month >= 1 && st.month <= 12) {
+				ls.month = st.month;
+				applied = true;
+			}
+			if (typeof st.statsOverviewMode === 'boolean') { this.statsOverviewMode = st.statsOverviewMode; applied = true; }
+			if (typeof st.dashboardTabId === 'string' && st.dashboardTabId) { this.dashboardTabId = st.dashboardTabId; applied = true; }
+			if (applied && this.studioRootEl) {
+				this.renderAll(false);
+				this.nav.pushSnapshot();
+			}
+		}
+		await super.setState(state, result);
+	}
+
+	/** Keeps the leaf's own dashboard tab authoritative over the shared `space.activeDashboardTabId`. */
+	private syncDashboardTab(space: SpaceConfig | null): void {
+		if (!space) return;
+		const tabs = space.dashboardTabs ?? [];
+		if (this.dashboardTabId && tabs.some(tb => tb.id === this.dashboardTabId)) {
+			space.activeDashboardTabId = this.dashboardTabId;
+		} else {
+			this.dashboardTabId = space.activeDashboardTabId;
+		}
+	}
+
+	getViewType(): string { return VIEW_TYPE_BEACON; }
+	getDisplayText(): string { return t('app_name'); }
+	getIcon(): string { return 'compass'; }
+
+	async onOpen(): Promise<void> {
+		this.ensureShell();
+		this.nav.pushSnapshot();
+		this.renderAll(true);
+
+		const doc = this.contentEl.ownerDocument ?? (typeof activeDocument !== 'undefined' ? activeDocument : document);
+		this.boundDoc = doc;
+		const hasOpenOverlay = () => Boolean(
+			this.studioRootEl?.querySelector('.bc-modal-overlay, .bc-inspector-overlay') ||
+			doc.querySelector('.modal-container'),
+		);
+
+		this.keyHandler = (e: KeyboardEvent) => {
+			if (!this.contentEl.contains(doc.activeElement) && this.app.workspace.activeLeaf !== this.leaf) return;
+			if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+				if (hasOpenOverlay()) return;
+				e.preventDefault();
+				this.openQuickSwitcher();
+				return;
+			}
+			if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+				if (hasOpenOverlay() || isEditableFocused(doc)) return;
+				e.preventDefault();
+				if (e.key === 'ArrowLeft') this.nav.goBack();
+				else this.nav.goForward();
+				return;
+			}
+			if (e.ctrlKey || e.metaKey || e.altKey) return;
+			if (hasOpenOverlay() || isEditableFocused(doc)) return;
+
+			if (e.key === '/') {
+				const activeView = this.paneSlots.getActiveView();
+				const activeSlot = this.paneSlots.getActiveSlotElement() ?? this.workspaceEl;
+				if (!activeSlot) return;
+				let searchEl = activeSlot.querySelector<HTMLInputElement>(
+					'input[type="text"].bc-search-input, .bc-cal-side-search, .bc-notes-search, .bc-rec-search, .bc-tags-search',
+				);
+				if (
+					!searchEl &&
+					(activeView === 'records' ||
+						activeView === 'calendar' ||
+						activeView === 'diary' ||
+						activeView === 'notes' ||
+						activeView === 'tags')
+				) {
+					searchEl = activeSlot.querySelector<HTMLInputElement>('input[type="text"].bc-input');
+				}
+				if (searchEl && searchEl.offsetParent !== null) {
+					e.preventDefault();
+					searchEl.focus();
+					searchEl.select();
+				}
+				return;
+			}
+
+			if (!e.shiftKey && (e.key === '[' || e.key === ']')) {
+				if (this.stepPeriod(e.key === ']' ? 1 : -1)) e.preventDefault();
+				return;
+			}
+
+			if (!e.shiftKey && e.key === 't') {
+				if (this.jumpToToday()) e.preventDefault();
+				return;
+			}
+
+			if (e.key === 'e' && !e.shiftKey && viewSupportsEditMode(this.viewSettings.activeView)) {
+				e.preventDefault();
+				this.toggleEditMode();
+			}
+		};
+
+		this.mouseHandler = (e: MouseEvent) => {
+			if (e.button !== 3 && e.button !== 4) return;
+			if (hasOpenOverlay()) return;
+			e.preventDefault();
+			if (e.button === 3) this.nav.goBack();
+			else this.nav.goForward();
+		};
+		doc.addEventListener('keydown', this.keyHandler);
+		this.contentEl.addEventListener('mouseup', this.mouseHandler);
+	}
+
+	async onClose(): Promise<void> {
+		closeAllPopovers();
+		this.inspector.close();
+		this.ambientEngine?.destroy();
+		this.ambientEngine = null;
+		this.recordsPane?.destroy();
+		this.calendarPane?.destroy();
+		this.diaryPane?.destroy();
+		this.notesPane?.destroy();
+		this.tagsPane?.destroy();
+		this.paneSlots.destroy();
+		this.pendingExternalRefresh = false;
+		const doc = this.boundDoc ?? (typeof activeDocument !== 'undefined' ? activeDocument : document);
+		if (this.keyHandler) { doc.removeEventListener('keydown', this.keyHandler); this.keyHandler = null; }
+		if (this.mouseHandler) { this.contentEl.removeEventListener('mouseup', this.mouseHandler); this.mouseHandler = null; }
+		this.boundDoc = null;
+	}
+
+	onPaneMenu(menu: Menu, source: string): void {
+		super.onPaneMenu(menu, source);
+		if (viewSupportsEditMode(this.viewSettings.activeView)) {
+			menu.addItem(item => {
+				item.setTitle(this.editMode ? t('edit_done') : t('edit_layout'))
+					.setIcon('pencil')
+					.onClick(() => {
+						this.editMode = !this.editMode;
+						this.renderAll(false);
+					});
+			});
+		}
+		menu.addItem(item => {
+			item.setTitle(t('nav_settings'))
+				.setIcon('settings')
+				.onClick(() => {
+					this.nav.navigateTo(this.viewSettings.activeSpaceId, 'settings');
+				});
+		});
+	}
+
+	applyLiveTheme(): void {
+		const s = this.viewSettings;
+		this.containerEl.toggleClass('bc-hide-view-header', s.hideViewHeader ?? true);
+		if (this.studioRootEl) {
+			applyStudioTheme(this.studioRootEl, s.themeMode, s.accentHex, s.background);
+			const amb = s.ambient ?? DEFAULT_AMBIENT;
+			this.ambientEngine?.update(amb.season, amb.animated !== false);
+		}
+	}
+
+	refresh(): void {
+		this.pendingExternalRefresh = false;
+		this.dataVersion++;
+		this.ensureShell();
+		if (this.inspector.isOpen()) {
+			this.renderWorkspaceOnly(true);
+			return;
+		}
+		this.renderAll(true);
+	}
+
+	public requestExternalRefresh(): void {
+		if (!this.contentEl.isConnected || this.contentEl.clientWidth === 0) {
+			this.pendingExternalRefresh = true;
+			return;
+		}
+		this.refresh();
+	}
+
+	public flushPendingRefresh(): void {
+		if (this.pendingExternalRefresh && this.contentEl.isConnected && this.contentEl.clientWidth > 0) {
+			this.pendingExternalRefresh = false;
+			this.refresh();
+		}
+	}
+
+	public toggleEditMode(): void {
+		if (!viewSupportsEditMode(this.viewSettings.activeView)) return;
+		this.editMode = !this.editMode;
+		this.renderAll(false);
+	}
+
+	public setStatsOverviewMode(active: boolean, rerender = true): void {
+		if (this.statsOverviewMode === active) return;
+		this.statsOverviewMode = active;
+		if (rerender) {
+			this.renderAll(false);
+		}
+		this.persistLeafState();
+	}
+
+	/** Navigates THIS leaf (and only this leaf) to the given target. */
+	public openTarget(target: StudioOpenTarget): void {
+		const s = this.viewSettings;
+		const spaceId = target.spaceId ?? s.activeSpaceId;
+		const view = target.view ?? s.activeView;
+		if (target.statsOverview !== undefined) this.statsOverviewMode = target.statsOverview;
+		if (target.dashboardTabId && target.dashboardTabId !== STATS_OVERVIEW_TAB_ID) {
+			this.dashboardTabId = target.dashboardTabId;
+		}
+		if (target.baseViewId) {
+			const sp = s.spaces.find(x => x.id === spaceId);
+			if (sp?.baseViews.some(v => v.id === target.baseViewId)) sp.activeBaseViewId = target.baseViewId;
+		}
+		this.nav.navigateTo(spaceId, view);
+	}
+
+	/** Opens a random record of the active Space in the Side Inspector (switches to Library first). */
+	public pickRandomRecord(): void {
+		const s = this.viewSettings;
+		if (!s.spaces.length) return;
+		if (s.activeView !== 'records') {
+			this.nav.navigateTo(s.activeSpaceId, 'records');
+		}
+		this.recordsPane?.pickRandomRecord();
+	}
+
+	public stepActivePeriod(delta: -1 | 1): boolean {
+		return this.stepPeriod(delta);
+	}
+
+	private stepPeriod(delta: -1 | 1): boolean {
+		const s = this.viewSettings;
+		if (s.activeView === 'calendar') {
+			this.calendarPane?.stepPeriod(delta);
+			return Boolean(this.calendarPane);
+		}
+		if (s.activeView === 'dashboard' && s.activeTimeScope !== 'library') {
+			stepStatsPeriod(s, delta);
+			this.renderAll(false);
+			this.persistLeafState();
+			void this.plugin.saveSettings(false);
+			return true;
+		}
+		return false;
+	}
+
+	public jumpToToday(): boolean {
+		const s = this.viewSettings;
+		if (s.activeView === 'calendar') {
+			this.calendarPane?.jumpToToday();
+			return Boolean(this.calendarPane);
+		}
+		if (s.activeView === 'dashboard' && s.activeTimeScope !== 'library') {
+			jumpStatsToToday(s);
+			this.renderAll(false);
+			this.persistLeafState();
+			void this.plugin.saveSettings(false);
+			return true;
+		}
+		return false;
+	}
+
+	public openRecordInspector(space: SpaceConfig, records: VaultRecord[], filePath: string): void {
+		if (this.viewSettings.activeSpaceId !== space.id) {
+			this.viewSettings.activeSpaceId = space.id;
+			void this.plugin.saveSettings(false);
+			this.renderAll(false);
+		}
+		this.openInspectorForRecord(space, records, filePath);
+	}
+
+	public openQuickSwitcher(): void {
+		new BeaconQuickSwitcherModal(
+			this.app,
+			this.viewSettings,
+			(target) => {
+				this.openTarget({
+					spaceId: target.spaceId,
+					view: target.view,
+					dashboardTabId: target.dashboardTabId,
+					statsOverview: target.dashboardTabId === STATS_OVERVIEW_TAB_ID,
+					baseViewId: target.baseViewId,
+				});
+			},
+			this.plugin.spaceIndex,
+			(space, records, filePath) => this.openRecordInspector(space, records, filePath),
+		).open();
+	}
+
+	private openInspectorForRecord(
+		space: SpaceConfig,
+		records: VaultRecord[],
+		filePath: string,
+		opts?: { onPickAnother?: () => void },
+	): void {
+		this.ensureShell();
+		const root = this.studioRootEl!;
+		const settings = this.viewSettings;
+		const idx = Math.max(0, records.findIndex(r => r.filePath === filePath));
+		this.inspector.open({
+			studioRoot: root,
+			space,
+			records,
+			index: idx,
+			schema: this.plugin.spaceIndex.getSchema(space),
+			sortMode: settings.inspectorSortMode ?? 'note',
+			spaces: settings.spaces,
+			onPickAnother: opts?.onPickAnother,
+			onChangeSortMode: (mode) => {
+				settings.inspectorSortMode = mode;
+				void this.plugin.saveSettings(false);
+			},
+			onRecordMutated: () => {
+				this.dataVersion++;
+				this.renderWorkspaceOnly(true);
+			},
+			onSpaceUpdated: () => {
+				this.dataVersion++;
+				if (settings.activeView === 'profile') {
+					this.renderWorkspaceOnly(true);
+				}
+				void this.plugin.saveSettings(false);
+			},
+			onSave: () => this.plugin.saveSettings(false),
+			onDrillToRecords: (spaceId, field, value) => {
+				this.inspector.close();
+				this.nav.drillToRecords(spaceId, field, value, false, 'is');
+			},
+			onOpenWikilink: (targetFile) => this.openWikilinkTarget(targetFile),
+			resolveWikilinkSpaceName: (targetFile) => this.resolveWikilinkSpaceName(targetFile),
+		});
+	}
+
+	private resolveWikilinkSpaceName(targetFile: TFile): string | null {
+		const cachedHit = this.plugin.spaceIndex.findNoteByPath(targetFile.path);
+		if (cachedHit) {
+			const cachedSpace = this.viewSettings.spaces.find(s => s.id === cachedHit.spaceId);
+			if (cachedSpace) return cachedSpace.name;
+		}
+		for (const space of this.viewSettings.spaces) {
+			if (space.source.mode !== 'folder') continue;
+			const clean = (space.source.value ?? '').trim().replace(/^\/+|\/+$/g, '');
+			if (!clean) return space.name;
+			if (targetFile.path.startsWith(`${clean}/`) || targetFile.parent?.path === clean) {
+				return space.name;
+			}
+		}
+		return null;
+	}
+
+	private openWikilinkTarget(targetFile: TFile): void {
+		const hit = this.plugin.spaceIndex.findNoteByPath(targetFile.path, this.viewSettings.spaces);
+		if (hit) {
+			const targetSpace = this.viewSettings.spaces.find(s => s.id === hit.spaceId);
+			if (targetSpace) {
+				const spaceRecords = this.plugin.spaceIndex.getBaseRecords(targetSpace);
+				this.openInspectorForRecord(targetSpace, spaceRecords, hit.item.filePath);
+				return;
+			}
+		}
+		void this.app.workspace.getLeaf(false).openFile(targetFile);
+	}
+
+	private ensureShell(): void {
+		if (this.studioRootEl && this.studioRootEl.isConnected && this.topbarHostEl && this.workspaceEl) {
+			return;
+		}
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.style.padding = '0';
+		contentEl.style.overflow = 'hidden';
+
+		const settings = this.viewSettings;
+		this.containerEl.toggleClass('bc-hide-view-header', settings.hideViewHeader ?? true);
+
+		const root = contentEl.createDiv('beacon-root beacon-studio');
+		this.studioRootEl = root;
+		applyStudioTheme(root, settings.themeMode, settings.accentHex, settings.background);
+
+		this.ambientEngine?.destroy();
+		this.ambientEngine = new AmbientEngine(root);
+		const amb = settings.ambient ?? DEFAULT_AMBIENT;
+		this.ambientEngine.update(amb.season, amb.animated !== false);
+
+		this.topbarHostEl = root.createDiv('bc-topbar-host');
+		this.topbarHostEl.style.flexShrink = '0';
+		this.workspaceEl = root.createDiv('bc-workspace bc-scroll');
+		this.workspaceEl.style.overflowAnchor = 'none';
+		this.archiveBanner = new PersistentArchiveBanner(this.workspaceEl);
+		this.paneSlots.clear();
+	}
+
+	private renderAll(forceRerenderActive: boolean): void {
+		closeAllPopovers();
+		this.ensureShell();
+		const settings = this.viewSettings;
+		const root = this.studioRootEl!;
+		applyStudioTheme(root, settings.themeMode, settings.accentHex, settings.background);
+		const amb = settings.ambient ?? DEFAULT_AMBIENT;
+		this.ambientEngine?.update(amb.season, amb.animated !== false);
+		this.containerEl.toggleClass('bc-hide-view-header', settings.hideViewHeader ?? true);
+
+		const activeSpace = resolveValidStudioState(settings);
+		this.syncDashboardTab(activeSpace);
+		root.dataset.edit = String(this.editMode && viewSupportsEditMode(settings.activeView));
+
+		this.renderTopBar(activeSpace);
+		this.renderWorkspaceOnly(forceRerenderActive);
+	}
+
+	private ensurePersistentPanes(
+		root: HTMLElement,
+		openInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string, opts?: { onPickAnother?: () => void }) => void,
+		drillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void,
+		openSettingsTab: (tab?: SettingsTabId) => void,
+	): void {
+		const settings = this.viewSettings;
+		const save = (full?: boolean) => this.plugin.saveSettings(full);
+		const openFile = (filePath: string) => { void this.app.workspace.openLinkText(filePath, '', true); };
+		const saveSettingsAndBump = async (full?: boolean) => {
+			this.dataVersion++;
+			await this.plugin.saveSettings(full);
+		};
+		const closeSettings = () => this.nav.navigateTo(settings.activeSpaceId, 'home');
+
+		if (!this.recordsPane) {
+			this.recordsPane = new RecordsPane({
+				app: this.app,
+				studioRoot: root,
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				onSave: save,
+				onOpenSettings: () => this.nav.navigateTo(settings.activeSpaceId, 'settings'),
+				onOpenInspector: openInspector,
+			});
+		} else {
+			this.recordsPane.updateCallbacks({ studioRoot: root, settings, onOpenInspector: openInspector });
+		}
+
+		if (!this.calendarPane) {
+			this.calendarPane = new CalendarPane({
+				app: this.app,
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				onSave: save,
+				onOpenSettings: () => this.nav.navigateTo(settings.activeSpaceId, 'settings'),
+				onOpenInspector: openInspector,
+				onDrillToRecords: (spaceId, field, value) => drillToRecords(spaceId, field, value, false),
+			});
+		} else {
+			this.calendarPane.updateCallbacks({
+				app: this.app,
+				settings,
+				onOpenInspector: openInspector,
+				onDrillToRecords: (spaceId, field, value) => drillToRecords(spaceId, field, value, false),
+			});
+		}
+
+		if (!this.diaryPane) {
+			this.diaryPane = new DiaryPane({
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				onSave: save,
+				onOpenSettings: () => this.nav.navigateTo(settings.activeSpaceId, 'settings'),
+				onOpenFile: openFile,
+				onOpenInspector: openInspector,
+			});
+		} else {
+			this.diaryPane.updateCallbacks({ settings, onSave: save, onOpenFile: openFile, onOpenInspector: openInspector });
+		}
+
+		if (!this.notesPane) {
+			this.notesPane = new NotesPane({
+				app: this.app,
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				onSave: save,
+				onOpenSettings: () => openSettingsTab('spaces'),
+				onOpenFile: (filePath, heading) => {
+					const target = heading ? `${filePath}#${heading}` : filePath;
+					void this.app.workspace.openLinkText(target, '', true);
+				},
+				onOpenInspector: openInspector,
+			});
+		} else {
+			this.notesPane.updateCallbacks({ settings, onSave: save, onOpenInspector: openInspector });
+		}
+
+		if (!this.tagsPane) {
+			this.tagsPane = new TagsPane({
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				onSave: save,
+				onOpenSettings: () => openSettingsTab('spaces'),
+				onDrillToRecords: drillToRecords,
+			});
+		} else {
+			this.tagsPane.updateCallbacks({ settings, onSave: save, onDrillToRecords: drillToRecords });
+		}
+
+		if (!this.settingsRenderer) {
+			this.settingsRenderer = new SettingsRenderer({
+				app: this.app,
+				settings,
+				spaceIndex: this.plugin.spaceIndex,
+				isEmbeddedInStudio: true,
+				onSave: saveSettingsAndBump,
+				onLiveThemeChange: () => this.plugin.refreshLiveTheme(),
+				onCloseSettings: closeSettings,
+			});
+		} else {
+			this.settingsRenderer.updateCallbacks({
+				settings,
+				onSave: saveSettingsAndBump,
+				onLiveThemeChange: () => this.plugin.refreshLiveTheme(),
+				onCloseSettings: closeSettings,
+			});
+		}
+	}
+
+	private renderWorkspaceOnly(forceRerenderActive = false): void {
+		if (!this.studioRootEl || !this.workspaceEl) return;
+		const settings = this.viewSettings;
+		const root = this.studioRootEl;
+		const workspace = this.workspaceEl;
+
+		this.syncDashboardTab(settings.spaces.find(s => s.id === settings.activeSpaceId) ?? null);
+		root.dataset.edit = String(this.editMode && viewSupportsEditMode(settings.activeView));
+
+		// Save scroll position of outgoing view BEFORE archiveBanner.sync() mutates banner height
+		this.paneSlots.saveOutgoingScroll(workspace, settings.activeView);
+
+		const activeSpaceForBanner = settings.spaces.find(s => s.id === settings.activeSpaceId) ?? null;
+		this.archiveBanner?.sync({
+			settings,
+			space: activeSpaceForBanner,
+			spaceIndex: this.plugin.spaceIndex,
+			activeView: settings.activeView,
+			onNavigateView: (v) => this.nav.navigateTo(settings.activeSpaceId, v),
+			onOpenProfileSettings: () => {
+				if (this.settingsRenderer) this.settingsRenderer.setActiveTab('profile');
+				this.nav.navigateTo(settings.activeSpaceId, 'settings');
+			},
+		});
+
+		const openInspector = (
+			space: SpaceConfig,
+			records: VaultRecord[],
+			filePath: string,
+			opts?: { onPickAnother?: () => void },
+		) => {
+			this.openInspectorForRecord(space, records, filePath, opts);
+		};
+		const drillToRecords = (
+			spaceId: string,
+			field: string,
+			value: string | null,
+			isEmptyCheck = false,
+			operator: FilterOperator = 'is',
+		) => this.nav.drillToRecords(spaceId, field, value, isEmptyCheck, operator);
+		const drillRulesToRecords = (spaceId: string, filter: DrilldownFilter) => {
+			this.nav.drillRulesToRecords(spaceId, filter);
+		};
+		const openSettingsTab = (tab?: SettingsTabId) => {
+			if (tab && this.settingsRenderer) this.settingsRenderer.setActiveTab(tab);
+			this.nav.navigateTo(settings.activeSpaceId, 'settings');
+		};
+
+		this.ensurePersistentPanes(root, openInspector, drillToRecords, openSettingsTab);
+
+		const targetView = settings.activeView;
+		const expectedKey = computePaneCacheKey({
+			settings,
+			view: targetView,
+			statsOverviewMode: this.statsOverviewMode,
+			editMode: this.editMode,
+			dataVersion: this.dataVersion,
+			drilldownFilter: this.recordsPane?.getDrilldownFilter() ?? null,
+		});
+
+		this.paneSlots.activateAndRender({
+			workspace,
+			targetView,
+			expectedKey,
+			forceRerender: forceRerenderActive,
+			preserveScroll: this.inspector.isOpen(),
+			renderInto: (freshEl) => this.renderPaneInto(
+				targetView,
+				freshEl,
+				root,
+				openInspector,
+				drillToRecords,
+				drillRulesToRecords,
+				openSettingsTab,
+			),
+		});
+	}
+
+	private renderPaneInto(
+		targetView: StudioViewMode,
+		freshEl: HTMLElement,
+		root: HTMLElement,
+		openInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void,
+		drillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void,
+		drillRulesToRecords: (spaceId: string, filter: DrilldownFilter) => void,
+		openSettingsTab: (tab?: SettingsTabId) => void,
+	): void {
+		const settings = this.viewSettings;
+		const toggleEdit = (edit: boolean) => {
+			this.editMode = edit;
+			this.renderAll(false);
+		};
+		const save = (full?: boolean) => this.plugin.saveSettings(full);
+
+		switch (targetView) {
+			case 'home':
+				new HomeDashboardPane({
+					studioRoot: root,
+					settings,
+					spaceIndex: this.plugin.spaceIndex,
+					editMode: this.editMode,
+					onToggleEdit: toggleEdit,
+					onSave: save,
+					onSwitchSpace: (spaceId) => this.nav.navigateTo(spaceId, 'home'),
+					onNavigateView: (v) => this.nav.navigateTo(settings.activeSpaceId, v),
+					onJumpStatsPeriod: (scope, yr, mo) => {
+						settings.activeTimeScope = scope;
+						if (yr) settings.activeYear = yr;
+						if (mo) settings.activeMonth = mo;
+						this.nav.navigateTo(settings.activeSpaceId, 'dashboard');
+					},
+					onDrillToRecords: drillToRecords,
+					onDrillRulesToRecords: drillRulesToRecords,
+					onOpenInspector: openInspector,
+					onOpenSettings: () => openSettingsTab('spaces'),
+				}).render(freshEl);
+				break;
+			case 'dashboard':
+				new DashboardPane({
+					studioRoot: root,
+					settings,
+					spaceIndex: this.plugin.spaceIndex,
+					editMode: this.editMode,
+					statsOverviewActive: this.statsOverviewMode,
+					onToggleEdit: toggleEdit,
+					onSave: save,
+					onSwitchSpace: (spaceId) => {
+						this.statsOverviewMode = false;
+						this.nav.navigateTo(spaceId, 'dashboard');
+					},
+					onOpenSettings: () => openSettingsTab('spaces'),
+					onDrillToRecords: drillToRecords,
+					onDrillRulesToRecords: drillRulesToRecords,
+					onOpenInspector: openInspector,
+					onActiveTabChanged: (tabId) => {
+						this.dashboardTabId = tabId;
+						this.persistLeafState();
+					},
+				}).render(freshEl);
+				break;
+			case 'profile':
+				new ProfilePane({
+					app: this.app,
+					studioRoot: root,
+					settings,
+					spaceIndex: this.plugin.spaceIndex,
+					editMode: this.editMode,
+					onToggleEdit: toggleEdit,
+					onSave: save,
+					onNavigateView: (v) => this.nav.navigateTo(settings.activeSpaceId, v),
+					onOpenProfileSettings: () => openSettingsTab('profile'),
+					onOpenInspector: openInspector,
+					onDrillToRecords: drillToRecords,
+					onDrillRulesToRecords: drillRulesToRecords,
+				}).render(freshEl);
+				break;
+			case 'records':
+				this.recordsPane.render(freshEl);
+				break;
+			case 'calendar':
+				this.calendarPane.render(freshEl);
+				break;
+			case 'diary':
+				this.diaryPane.render(freshEl);
+				break;
+			case 'notes':
+				this.notesPane.render(freshEl);
+				break;
+			case 'tags':
+				this.tagsPane.render(freshEl);
+				break;
+			case 'settings':
+				this.settingsRenderer.render(freshEl);
+				break;
+		}
+	}
+
+	private renderTopBar(activeSpace: SpaceConfig | null): void {
+		if (!this.topbarHostEl) return;
+		const settings = this.viewSettings;
+		renderStudioTopBar({
+			host: this.topbarHostEl,
+			settings,
+			spaceIndex: this.plugin.spaceIndex,
+			activeSpace,
+			editMode: this.editMode,
+			statsOverviewActive: this.statsOverviewMode,
+			canGoBack: this.nav.canGoBack(),
+			canGoForward: this.nav.canGoForward(),
+			onGoBack: () => { this.nav.goBack(); },
+			onGoForward: () => { this.nav.goForward(); },
+			onSwitchSpace: (spaceId) => {
+				this.statsOverviewMode = false;
+				this.recordsPane?.setDrilldownFilter('', null);
+				this.nav.navigateTo(spaceId, settings.activeView);
+			},
+			onNavigateView: (view) => {
+				if (view === 'dashboard') this.statsOverviewMode = false;
+				this.nav.navigateTo(settings.activeSpaceId, view);
+			},
+			onJumpStatsScope: (scope: TimeScope) => {
+				if (settings.activeView !== 'dashboard') {
+					this.statsOverviewMode = false;
+				}
+				settings.activeTimeScope = scope;
+				this.nav.navigateTo(settings.activeSpaceId, 'dashboard');
+			},
+			onToggleStatsOverview: () => {
+				this.statsOverviewMode = !this.statsOverviewMode;
+				this.renderAll(false);
+			},
+			onOpenStatsOverview: () => {
+				this.statsOverviewMode = true;
+				this.nav.navigateTo(settings.activeSpaceId, 'dashboard');
+			},
+			onTimeChanged: async () => {
+				this.renderWorkspaceOnly(false);
+				this.persistLeafState();
+				await this.plugin.saveSettings(false);
+			},
+			onToggleEditMode: () => {
+				this.editMode = !this.editMode;
+				this.renderAll(false);
+			},
+			onHeaderTabsChanged: async () => {
+				await this.plugin.saveSettings(false);
+				this.renderTopBar(activeSpace);
+			},
+		});
+	}
+}

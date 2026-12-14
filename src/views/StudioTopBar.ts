@@ -1,0 +1,583 @@
+import type { BeaconSettings, SpaceConfig, StudioViewMode, TimeScope } from '../types';
+import { DEFAULT_HEADER_TABS, DEFAULT_PROFILE } from '../types';
+import type { SpaceIndex } from '../core/SpaceIndex';
+import { extractDate } from '../core/DateUtils';
+import { FormulaEngine } from '../core/FormulaEngine';
+import { closePopoverForHost, createAnchoredPopover, createEditorialDropdown, createEditorialSegmented, createIcon } from '../ui/primitives';
+import { formatLocaleNumber, t, tList } from '../i18n';
+
+/** Steps Stats period backward (-1) or forward (+1) when in Year or Month scope. */
+export function stepStatsPeriod(settings: BeaconSettings, delta: -1 | 1): boolean {
+	if (settings.activeTimeScope === 'library') return false;
+	if (settings.activeTimeScope === 'month') {
+		if (delta < 0) {
+			if (settings.activeMonth === 1) { settings.activeMonth = 12; settings.activeYear--; }
+			else settings.activeMonth--;
+		} else {
+			if (settings.activeMonth === 12) { settings.activeMonth = 1; settings.activeYear++; }
+			else settings.activeMonth++;
+		}
+		return true;
+	}
+	if (settings.activeTimeScope === 'year') {
+		settings.activeYear += delta;
+		return true;
+	}
+	return false;
+}
+
+/** Jumps Stats active year/month to today when in Year or Month scope. */
+export function jumpStatsToToday(settings: BeaconSettings): boolean {
+	if (settings.activeTimeScope === 'library') return false;
+	const now = new Date();
+	const y = now.getUTCFullYear();
+	const m = now.getUTCMonth() + 1;
+	if (settings.activeYear === y && settings.activeMonth === m) return false;
+	settings.activeYear = y;
+	settings.activeMonth = m;
+	return true;
+}
+
+export interface StudioTopBarParams {
+	host: HTMLElement;
+	settings: BeaconSettings;
+	spaceIndex: SpaceIndex;
+	activeSpace: SpaceConfig | null;
+	editMode: boolean;
+	statsOverviewActive: boolean;
+	canGoBack: boolean;
+	canGoForward: boolean;
+	onGoBack: () => void;
+	onGoForward: () => void;
+	onSwitchSpace: (spaceId: string) => void;
+	onNavigateView: (view: StudioViewMode) => void;
+	onJumpStatsScope: (scope: TimeScope) => void;
+	onToggleStatsOverview: () => void;
+	onOpenStatsOverview: () => void;
+	onTimeChanged: () => Promise<void>;
+	onToggleEditMode: () => void;
+	onHeaderTabsChanged: () => Promise<void>;
+}
+
+const CUSTOMIZABLE_TABS: { id: StudioViewMode; labelKey: () => string; icon: string }[] = [
+	{ id: 'home',      labelKey: () => t('nav_home'),      icon: 'home' },
+	{ id: 'records',   labelKey: () => t('nav_records'),   icon: 'layout-grid' },
+	{ id: 'calendar',  labelKey: () => t('nav_calendar'),  icon: 'calendar' },
+	{ id: 'dashboard', labelKey: () => t('nav_dashboard'), icon: 'bar-chart-2' },
+	{ id: 'profile',   labelKey: () => t('nav_profile'),   icon: 'user' },
+	{ id: 'diary',     labelKey: () => t('nav_diary'),     icon: 'history' },
+	{ id: 'notes',     labelKey: () => t('nav_notes'),     icon: 'file-text' },
+	{ id: 'tags',      labelKey: () => t('nav_tags'),      icon: 'layers' },
+];
+
+function isViewAvailable(id: StudioViewMode, activeSpace: SpaceConfig | null): boolean {
+	if (id === 'dashboard') return true;
+	if (id === 'home') return Boolean(activeSpace);
+	if (id === 'calendar') return Boolean(activeSpace && activeSpace.features.calendarEnabled);
+	if (id === 'records' || id === 'profile') return Boolean(activeSpace);
+	if (id === 'diary') return Boolean(activeSpace && activeSpace.features.diaryEnabled);
+	if (id === 'notes') return Boolean(activeSpace && activeSpace.features.notesEnabled);
+	if (id === 'tags') return Boolean(activeSpace && activeSpace.features.tagsEnabled !== false);
+	return false;
+}
+
+const topbarCleanups = new WeakMap<HTMLElement, () => void>();
+const NAV_OVERFLOW_HYSTERESIS_PX = 24;
+
+/**
+ * Progressive 5-Tier Editorial Studio Command Bar:
+ * - Default tabs: Dashboard · Library · Calendar · Stats (user-customizable via hover-revealed pencil or Profile menu)
+ * - Reclaims ~422px on non-Stats views via data-has-time="false" and morphs text -> icon-only seamlessly via ResizeObserver + @container queries
+ * - Right-corner Avatar opens the Profile Flyout (Archive · Stats Shortcuts · Customize Tabs · Settings)
+ */
+export function renderStudioTopBar(params: StudioTopBarParams): void {
+	const {
+		host, settings, spaceIndex, activeSpace, editMode, statsOverviewActive,
+		canGoBack, canGoForward, onGoBack, onGoForward, onSwitchSpace,
+		onNavigateView, onJumpStatsScope, onToggleStatsOverview, onOpenStatsOverview, onTimeChanged,
+		onToggleEditMode, onHeaderTabsChanged,
+	} = params;
+
+	const prevCleanup = topbarCleanups.get(host);
+	if (prevCleanup) {
+		prevCleanup();
+		topbarCleanups.delete(host);
+	}
+
+	host.empty();
+	const showTimeControls = settings.activeView === 'dashboard';
+	const supportsEdit = settings.activeView === 'dashboard' || settings.activeView === 'home' || settings.activeView === 'profile';
+
+	const bar = host.createEl('header', { cls: 'bc-topbar' });
+	bar.dataset.hasTime = showTimeControls ? 'true' : 'false';
+	bar.dataset.hasEdit = supportsEdit ? 'true' : 'false';
+	bar.dataset.navMode = 'text';
+
+	// Left: Back/Forward + Space Dropdown + Customizable Nav Tabs + Hover-Only Edit Pencil
+	const left = bar.createDiv('bc-topbar-left');
+
+	const histNav = left.createDiv('bc-history-nav');
+	const backBtn = histNav.createEl('button', {
+		type: 'button',
+		cls: 'bc-btn bc-btn-ghost bc-hist-btn',
+		attr: { title: `${t('nav_back')} (Alt+←)`, 'aria-label': t('nav_back') },
+	});
+	createIcon(backBtn, 'arrow-left', 15);
+	backBtn.disabled = !canGoBack;
+	backBtn.onclick = onGoBack;
+
+	const fwdBtn = histNav.createEl('button', {
+		type: 'button',
+		cls: 'bc-btn bc-btn-ghost bc-hist-btn',
+		attr: { title: `${t('nav_forward')} (Alt+→)`, 'aria-label': t('nav_forward') },
+	});
+	createIcon(fwdBtn, 'arrow-right', 15);
+	fwdBtn.disabled = !canGoForward;
+	fwdBtn.onclick = onGoForward;
+
+	left.createDiv('bc-topbar-divider bc-hist-divider');
+
+	const spaceOptions = settings.spaces.map(sp => {
+		let cachedVersion = -1;
+		let cachedMeta = '';
+		return {
+			value: sp.id,
+			label: sp.name,
+			get meta(): string {
+				const ver = spaceIndex.getVersion();
+				if (cachedVersion !== ver) {
+					cachedVersion = ver;
+					cachedMeta = String(spaceIndex.getBaseRecords(sp).length);
+				}
+				return cachedMeta;
+			},
+		};
+	});
+
+	if (spaceOptions.length > 0) {
+		const { button: spaceBtn } = createEditorialDropdown({
+			parent: left,
+			searchable: spaceOptions.length > 6,
+			value: activeSpace?.id ?? spaceOptions[0].value,
+			options: spaceOptions,
+			onChange: onSwitchSpace,
+		});
+		spaceBtn.addClass('bc-space-switcher');
+		left.createDiv('bc-topbar-divider');
+	}
+
+	const navWrap = left.createDiv('bc-nav-wrap');
+	const nav = navWrap.createEl('nav', { cls: 'bc-nav' });
+	const pinnedTabs = settings.headerTabs?.length ? settings.headerTabs : DEFAULT_HEADER_TABS;
+
+	for (const tabId of pinnedTabs) {
+		const meta = CUSTOMIZABLE_TABS.find(x => x.id === tabId);
+		if (!meta || !isViewAvailable(tabId, activeSpace)) continue;
+		const label = meta.labelKey();
+		const btn = nav.createEl('button', {
+			type: 'button',
+			cls: 'bc-nav-tab',
+			attr: { title: label, 'aria-label': label },
+		});
+		createIcon(btn, meta.icon, 15, 'bc-nav-tab-ico');
+		btn.createSpan({ text: label, cls: 'bc-nav-tab-lbl' });
+		btn.dataset.active = String(settings.activeView === tabId);
+		btn.onclick = () => onNavigateView(tabId);
+	}
+
+	const openHeaderCustomizer = (anchor: HTMLElement, align: 'left' | 'right' = 'left') => {
+		if (closePopoverForHost(anchor)) return;
+		const { el: pop, close } = createAnchoredPopover({ host: anchor, align, width: '256px' });
+		const h = pop.createDiv('bc-hdr-pop-head');
+		h.createDiv({ text: t('hdr_customize'), cls: 'bc-hdr-pop-title' });
+		h.createDiv({ text: t('hdr_customize_desc'), cls: 'bc-mono bc-hdr-pop-sub' });
+
+		const list = pop.createDiv('bc-hdr-pop-list');
+		const current = new Set(settings.headerTabs?.length ? settings.headerTabs : DEFAULT_HEADER_TABS);
+
+		const redraw = () => {
+			list.empty();
+			for (const item of CUSTOMIZABLE_TABS) {
+				const checked = current.has(item.id);
+				const row = list.createEl('button', { type: 'button', cls: 'bc-hdr-pop-row' });
+				row.dataset.active = String(checked);
+				const l = row.createSpan('bc-flyout-item-l');
+				createIcon(l, item.icon, 13);
+				l.createSpan({ text: item.labelKey() });
+				row.createSpan({ text: checked ? t('hdr_pinned') : t('hdr_hidden'), cls: 'bc-mono bc-flyout-meta' });
+				row.onclick = async () => {
+					if (checked && current.size <= 1) return;
+					if (checked) current.delete(item.id);
+					else current.add(item.id);
+					settings.headerTabs = CUSTOMIZABLE_TABS.map(x => x.id).filter(id => current.has(id));
+					redraw();
+					await onHeaderTabsChanged();
+				};
+			}
+		};
+		redraw();
+
+		const foot = pop.createDiv('bc-hdr-pop-foot');
+		const rst = foot.createEl('button', { type: 'button', text: t('hdr_reset'), cls: 'bc-btn bc-btn-ghost bc-mono' });
+		rst.onclick = async () => {
+			settings.headerTabs = [...DEFAULT_HEADER_TABS];
+			close();
+			await onHeaderTabsChanged();
+		};
+		const done = foot.createEl('button', { type: 'button', text: t('edit_done'), cls: 'bc-btn bc-btn-accent' });
+		done.onclick = close;
+	};
+
+	const editNavBtn = navWrap.createEl('button', {
+		type: 'button',
+		cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-nav-edit-btn',
+		attr: { title: t('hdr_customize'), 'aria-label': t('hdr_customize') },
+	});
+	createIcon(editNavBtn, 'pencil', 12);
+	editNavBtn.onclick = () => openHeaderCustomizer(editNavBtn);
+
+	// Right: Stats Time Controls + Context Utility + Avatar Profile Flyout
+	const right = bar.createDiv('bc-topbar-right');
+	const timeGroup = right.createDiv('bc-time-controls');
+
+	if (settings.spaces.length > 1) {
+		const ovLabel = t('ov_tab_label');
+		const ovToggleBtn = timeGroup.createEl('button', {
+			type: 'button',
+			cls: 'bc-btn bc-ov-topbar-toggle',
+			attr: { title: ovLabel, 'aria-label': ovLabel },
+		});
+		createIcon(ovToggleBtn, 'layers', 14, 'bc-ov-ico');
+		ovToggleBtn.createSpan({ text: ovLabel, cls: 'bc-ov-lbl' });
+		ovToggleBtn.dataset.active = String(statsOverviewActive);
+		ovToggleBtn.onclick = onToggleStatsOverview;
+	}
+
+	const segHost = timeGroup.createDiv('bc-time-seg');
+	const stepper = timeGroup.createDiv('bc-btn bc-mono bc-period-stepper');
+	const prev = stepper.createEl('button', {
+		type: 'button',
+		cls: 'bc-period-arrow',
+		attr: { 'aria-label': t('inspector_prev'), title: t('inspector_prev') },
+	});
+	createIcon(prev, 'chevron-left', 13);
+	const periodLbl = stepper.createEl('button', {
+		type: 'button',
+		cls: 'bc-period-label',
+		attr: { title: t('period_jump_title'), 'aria-label': t('period_jump_title') },
+	});
+	const next = stepper.createEl('button', {
+		type: 'button',
+		cls: 'bc-period-arrow',
+		attr: { 'aria-label': `${t('inspector_next')} (])`, title: `${t('inspector_next')} (])` },
+	});
+	createIcon(next, 'chevron-right', 13);
+
+	const syncPeriodUi = () => {
+		const isLib = settings.activeTimeScope === 'library';
+		prev.disabled = isLib;
+		next.disabled = isLib;
+		prev.dataset.disabled = String(isLib);
+		next.dataset.disabled = String(isLib);
+		periodLbl.disabled = isLib;
+		const text = isLib
+			? t('scope_library')
+			: settings.activeTimeScope === 'year'
+			? String(settings.activeYear)
+			: `${tList('months_short')[settings.activeMonth - 1]} ${settings.activeYear}`;
+		periodLbl.setText(text);
+	};
+
+	createEditorialSegmented<TimeScope>({
+		parent: segHost,
+		value: settings.activeTimeScope,
+		options: [
+			{ value: 'library', label: t('scope_library') },
+			{ value: 'year',    label: t('scope_year') },
+			{ value: 'month',   label: t('scope_month') },
+		],
+		onChange: async (scope) => {
+			settings.activeTimeScope = scope;
+			syncPeriodUi();
+			await onTimeChanged();
+		},
+	});
+
+	prev.onclick = async () => {
+		if (!stepStatsPeriod(settings, -1)) return;
+		syncPeriodUi();
+		await onTimeChanged();
+	};
+
+	const collectAvailableYears = (): Set<number> => {
+		const years = new Set<number>();
+		const nowY = new Date().getUTCFullYear();
+		years.add(nowY);
+		years.add(settings.activeYear);
+		const targetSpaces = statsOverviewActive ? settings.spaces : (activeSpace ? [activeSpace] : []);
+		for (const sp of targetSpaces) {
+			const dateField = sp.roles.primaryDate || sp.roles.rangeStartDate;
+			if (!dateField) continue;
+			const recs = spaceIndex.getBaseRecords(sp);
+			for (const rec of recs) {
+				const raw = FormulaEngine.getRecordValue(rec, dateField, sp.formulas);
+				const dt = extractDate(raw);
+				if (dt) years.add(dt.getUTCFullYear());
+			}
+		}
+		return years;
+	};
+
+	periodLbl.onclick = (e) => {
+		e.stopPropagation();
+		if (settings.activeTimeScope === 'library') return;
+		if (closePopoverForHost(stepper, 'period-jump')) return;
+
+		const { el: pop, close } = createAnchoredPopover({
+			host: stepper,
+			key: 'period-jump',
+			align: 'right',
+			width: '256px',
+		});
+		pop.addClass('bc-period-jump-pop');
+
+		const head = pop.createDiv('bc-hdr-pop-head');
+		head.createDiv({ text: t('period_jump_title'), cls: 'bc-hdr-pop-title' });
+
+		const yearsSet = collectAvailableYears();
+		const sortedYears = [...yearsSet].sort((a, b) => b - a);
+		const yearsGrid = pop.createDiv('bc-period-jump-years');
+		for (const yr of sortedYears) {
+			const btn = yearsGrid.createEl('button', {
+				type: 'button',
+				text: String(yr),
+				cls: 'bc-period-jump-btn bc-mono',
+			});
+			if (yr === settings.activeYear) btn.addClass('is-active');
+			btn.onclick = async () => {
+				settings.activeYear = yr;
+				syncPeriodUi();
+				if (settings.activeTimeScope === 'year') close();
+				else {
+					yearsGrid.querySelectorAll('.bc-period-jump-btn').forEach(el => el.classList.remove('is-active'));
+					btn.addClass('is-active');
+				}
+				await onTimeChanged();
+			};
+		}
+
+		if (settings.activeTimeScope === 'month') {
+			const months = tList('months_short');
+			const monthsGrid = pop.createDiv('bc-period-jump-months');
+			for (let m = 1; m <= 12; m++) {
+				const btn = monthsGrid.createEl('button', {
+					type: 'button',
+					text: months[m - 1] ?? String(m),
+					cls: 'bc-period-jump-btn bc-mono',
+				});
+				if (m === settings.activeMonth) btn.addClass('is-active');
+				btn.onclick = async () => {
+					settings.activeMonth = m;
+					syncPeriodUi();
+					close();
+					await onTimeChanged();
+				};
+			}
+		}
+
+		const foot = pop.createDiv('bc-hdr-pop-foot');
+		const todayBtn = foot.createEl('button', {
+			type: 'button',
+			text: t('period_jump_today'),
+			cls: 'bc-btn bc-btn-accent bc-mono',
+		});
+		todayBtn.style.width = '100%';
+		todayBtn.onclick = async () => {
+			const now = new Date();
+			settings.activeYear = now.getUTCFullYear();
+			settings.activeMonth = now.getUTCMonth() + 1;
+			syncPeriodUi();
+			close();
+			await onTimeChanged();
+		};
+	};
+
+	next.onclick = async () => {
+		if (!stepStatsPeriod(settings, 1)) return;
+		syncPeriodUi();
+		await onTimeChanged();
+	};
+
+	syncPeriodUi();
+
+	right.createDiv('bc-topbar-divider bc-time-divider');
+
+	const utils = right.createDiv('bc-utility-icons');
+
+	if (supportsEdit) {
+		const editBtn = utils.createEl('button', {
+			type: 'button',
+			cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-edit-layout-btn',
+			attr: {
+				title: `${editMode ? t('edit_done') : t('edit_layout')} (E)`,
+				'aria-label': t('edit_layout'),
+			},
+		});
+		createIcon(editBtn, 'pencil', 15);
+		editBtn.dataset.signal = String(editMode);
+		editBtn.onclick = onToggleEditMode;
+	}
+
+	// Avatar Profile Button -> Opens Profile Flyout
+	const profile = { ...DEFAULT_PROFILE, ...(settings.profile ?? {}) };
+	const displayName = profile.displayName.trim() || DEFAULT_PROFILE.displayName;
+	const avatarSrc = profile.avatarPath ? spaceIndex.resolveImageSrc(profile.avatarPath) : null;
+
+	const avatarBtn = utils.createEl('button', {
+		type: 'button',
+		cls: 'bc-avatar-btn',
+		attr: { title: `${displayName} · ${t('nav_profile')}`, 'aria-label': t('nav_profile') },
+	});
+	if (avatarSrc) {
+		avatarBtn.createEl('img', { attr: { src: avatarSrc, alt: displayName } });
+	} else {
+		avatarBtn.createSpan({ text: displayName.slice(0, 1).toUpperCase(), cls: 'bc-mono' });
+	}
+
+	avatarBtn.onclick = () => {
+		if (closePopoverForHost(avatarBtn)) return;
+		const { el: pop, close } = createAnchoredPopover({ host: avatarBtn, align: 'right', width: '236px' });
+		pop.addClass('bc-profile-flyout');
+		const head = pop.createDiv('bc-flyout-head');
+		const avMini = head.createDiv('bc-avatar-btn bc-avatar-static');
+		if (avatarSrc) avMini.createEl('img', { attr: { src: avatarSrc, alt: displayName } });
+		else avMini.createSpan({ text: displayName.slice(0, 1).toUpperCase(), cls: 'bc-mono' });
+
+		const idInfo = head.createDiv('bc-flyout-id');
+		idInfo.createDiv({ text: displayName, cls: 'bc-flyout-name' });
+		const count = activeSpace ? spaceIndex.getBaseRecords(activeSpace).length : 0;
+		idInfo.createDiv({
+			text: activeSpace ? `${activeSpace.name} · ${t('notes_count', { count })}` : t('nav_settings'),
+			cls: 'bc-mono bc-flyout-sub',
+		});
+
+		const addSec = (label: string) => pop.createDiv({ text: label, cls: 'bc-flyout-sec bc-mono' });
+		const addItem = (icon: string, label: string, meta: string, active: boolean, onClick: () => void) => {
+			const row = pop.createEl('button', { type: 'button', cls: 'bc-flyout-item' });
+			row.dataset.active = String(active);
+			const l = row.createSpan('bc-flyout-item-l');
+			createIcon(l, icon, 14);
+			l.createSpan({ text: label });
+			if (meta) row.createSpan({ text: meta, cls: 'bc-mono bc-flyout-meta' });
+			row.onclick = () => { close(); onClick(); };
+		};
+
+		if (activeSpace) {
+			addSec(t('flyout_archive'));
+			addItem('user', t('nav_profile'), '', settings.activeView === 'profile', () => onNavigateView('profile'));
+			addItem(
+				'layout-grid',
+				t('nav_records'),
+				formatLocaleNumber(count),
+				settings.activeView === 'records',
+				() => onNavigateView('records'),
+			);
+			if (activeSpace.features.diaryEnabled) {
+				addItem('history', t('nav_diary'), '', settings.activeView === 'diary', () => onNavigateView('diary'));
+			}
+			if (activeSpace.features.notesEnabled) {
+				addItem('file-text', t('nav_notes'), '', settings.activeView === 'notes', () => onNavigateView('notes'));
+			}
+			if (activeSpace.features.tagsEnabled !== false) {
+				addItem('layers', t('nav_tags'), '', settings.activeView === 'tags', () => onNavigateView('tags'));
+			}
+			pop.createDiv('bc-flyout-sep');
+		}
+
+		const isOverviewActive = settings.activeView === 'dashboard' && statsOverviewActive;
+		addSec(t('flyout_stats'));
+		if (settings.spaces.length > 1) {
+			addItem('layers', t('ov_tab_label'), String(settings.spaces.length), isOverviewActive, onOpenStatsOverview);
+		}
+		addItem('trending-up', t('flyout_all_time'), t('nav_dashboard'), settings.activeView === 'dashboard' && !isOverviewActive && settings.activeTimeScope === 'library', () => onJumpStatsScope('library'));
+		addItem('calendar', t('flyout_year_review'), String(settings.activeYear), settings.activeView === 'dashboard' && !isOverviewActive && settings.activeTimeScope === 'year', () => onJumpStatsScope('year'));
+		addItem('clock', t('flyout_month_review'), tList('months_short')[settings.activeMonth - 1], settings.activeView === 'dashboard' && !isOverviewActive && settings.activeTimeScope === 'month', () => onJumpStatsScope('month'));
+
+		pop.createDiv('bc-flyout-sep');
+		addSec(t('flyout_studio'));
+		addItem('settings', t('nav_settings'), '', settings.activeView === 'settings', () => onNavigateView('settings'));
+	};
+
+	// Dynamic overflow detector with 24px hysteresis (catches 6-8 tabs or long TR labels at any desktop width)
+	const win = bar.ownerDocument?.defaultView ?? window;
+	const containerIconThreshold = showTimeControls ? 960 : 640;
+	let requiredTextBarWidth = 0;
+	let rafId: number | null = null;
+
+	const syncNavMode = () => {
+		rafId = null;
+		if (!bar.isConnected) return;
+		const barWidth = bar.clientWidth;
+		if (barWidth <= 0) return;
+
+		if (barWidth <= containerIconThreshold) {
+			requiredTextBarWidth = 0;
+			if (bar.dataset.navMode !== 'text') {
+				bar.dataset.navMode = 'text';
+			}
+			return;
+		}
+
+		if (bar.dataset.navMode === 'icons') {
+			if (requiredTextBarWidth > 0 && barWidth < requiredTextBarWidth + NAV_OVERFLOW_HYSTERESIS_PX) {
+				return;
+			}
+			bar.dataset.navMode = 'text';
+			const overflow = Math.max(
+				nav.scrollWidth - nav.clientWidth,
+				bar.scrollWidth - bar.clientWidth,
+			);
+			if (overflow > 2) {
+				requiredTextBarWidth = Math.max(requiredTextBarWidth, barWidth + overflow);
+				bar.dataset.navMode = 'icons';
+			} else {
+				requiredTextBarWidth = 0;
+			}
+			return;
+		}
+
+		const overflow = Math.max(
+			nav.scrollWidth - nav.clientWidth,
+			bar.scrollWidth - bar.clientWidth,
+		);
+		if (overflow > 2) {
+			requiredTextBarWidth = barWidth + overflow;
+			bar.dataset.navMode = 'icons';
+		}
+	};
+
+	const scheduleSync = () => {
+		if (rafId !== null) return;
+		rafId = win.requestAnimationFrame(syncNavMode);
+	};
+
+	const ResizeObsCtor = (win as Window & typeof globalThis).ResizeObserver
+		?? (typeof ResizeObserver !== 'undefined' ? ResizeObserver : null);
+	let observer: ResizeObserver | null = null;
+	if (ResizeObsCtor) {
+		observer = new ResizeObsCtor(() => scheduleSync());
+		observer.observe(bar);
+	}
+	scheduleSync();
+
+	topbarCleanups.set(host, () => {
+		if (observer) {
+			observer.disconnect();
+			observer = null;
+		}
+		if (rafId !== null) {
+			win.cancelAnimationFrame(rafId);
+			rafId = null;
+		}
+	});
+}
