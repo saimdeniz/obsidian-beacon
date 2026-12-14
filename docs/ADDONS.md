@@ -24,7 +24,8 @@ export default class MyBeaconAddon extends Plugin {
     this.apiListener = (ev) => this.connect(ev.detail);
     window.addEventListener('beacon:api-ready', this.apiListener);
 
-    const existing = (this.app as any).plugins?.plugins?.['obsidian-beacon']?.api as
+    const plugins = (this.app as any).plugins?.plugins ?? {};
+    const existing = (plugins['beacon-studio']?.api ?? plugins['obsidian-beacon']?.api) as
       | BeaconExtensionAPI
       | undefined;
     if (existing) this.connect(existing);

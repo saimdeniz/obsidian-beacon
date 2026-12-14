@@ -2,7 +2,7 @@
  * Beacon Extension API v2 — Drop-in TypeScript Declaration for Third-Party Addons
  *
  * Copy this file into your Obsidian plugin's `src/` folder for full IntelliSense
- * and strict type-checking against Beacon (`app.plugins.plugins['obsidian-beacon'].api`).
+ * and strict type-checking against Beacon Studio (`app.plugins.plugins['beacon-studio'].api`).
  *
  * @see ./ADDONS.md for full lifecycle, UI kit, and best-practice documentation.
  */

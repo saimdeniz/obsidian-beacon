@@ -16,7 +16,7 @@ export const tr: LocaleDictionary = {
 	nav_forward: 'İleri',
 
 	// Command Palette
-	cmd_open_studio: 'Beacon Stüdyo\'yu Aç',
+	cmd_open_studio: 'Stüdyoyu aç',
 	cmd_quick_switch: 'Hızlı Alan / Görünüm Geçişi',
 	cmd_open_home: 'Panoyu Aç',
 	cmd_open_dashboard: 'İstatistikleri Aç',

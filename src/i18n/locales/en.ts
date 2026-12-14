@@ -14,7 +14,7 @@ export const en = {
 	nav_forward: 'Forward',
 
 	// Command Palette
-	cmd_open_studio: 'Open Beacon Studio',
+	cmd_open_studio: 'Open studio',
 	cmd_quick_switch: 'Quick Switch Space / View',
 	cmd_open_home: 'Open Dashboard',
 	cmd_open_dashboard: 'Open Stats',

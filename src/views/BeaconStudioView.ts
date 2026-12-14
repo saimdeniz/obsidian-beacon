@@ -261,7 +261,7 @@ export class BeaconStudioView extends ItemView {
 		);
 
 		this.keyHandler = (e: KeyboardEvent) => {
-			if (!this.contentEl.contains(doc.activeElement) && this.app.workspace.activeLeaf !== this.leaf) return;
+			if (!this.contentEl.contains(doc.activeElement) && this.app.workspace.getActiveViewOfType(BeaconStudioView) !== this) return;
 			if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
 				if (hasOpenOverlay()) return;
 				e.preventDefault();

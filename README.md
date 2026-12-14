@@ -166,7 +166,7 @@ Build your own Beacon addon using the developer guide and TypeScript definitions
 1. Download or build the release artifacts: `main.js`, `styles.css`, and `manifest.json`.
 2. Copy all three files into your Vault at:
    ```text
-   <YourVault>/.obsidian/plugins/obsidian-beacon/
+   <YourVault>/.obsidian/plugins/beacon-studio/
    ```
 3. Restart Obsidian (or reload plugins) and enable **Beacon** under **Settings → Community Plugins**.
 4. Open Beacon from the left ribbon icon or Command Palette (`Beacon: Open Dashboard`), then configure your first Space in **Settings → Spaces**.

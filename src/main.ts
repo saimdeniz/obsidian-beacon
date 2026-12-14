@@ -154,8 +154,7 @@ export default class BeaconPlugin extends Plugin {
 			id: 'toggle-beacon-edit-mode',
 			name: t('cmd_toggle_edit'),
 			callback: () => {
-				const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_BEACON);
-				const leaf = existing.find(l => l === this.app.workspace.activeLeaf) ?? existing[0];
+				const leaf = this.getActiveBeaconLeaf();
 				if (leaf?.view instanceof BeaconStudioView) {
 					this.app.workspace.setActiveLeaf(leaf, { focus: true });
 					leaf.view.toggleEditMode();
@@ -361,8 +360,9 @@ export default class BeaconPlugin extends Plugin {
 	}
 
 	private getActiveBeaconLeaf() {
-		const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_BEACON);
-		return existing.find(l => l === this.app.workspace.activeLeaf) ?? existing[0];
+		const active = this.app.workspace.getActiveViewOfType(BeaconStudioView);
+		if (active) return active.leaf;
+		return this.app.workspace.getLeavesOfType(VIEW_TYPE_BEACON)[0];
 	}
 
 	async openStudioRecord(space: SpaceConfig, records: VaultRecord[], filePath: string): Promise<void> {
