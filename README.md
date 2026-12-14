@@ -71,15 +71,6 @@ Build multi-tab analytics dashboards tailored to each Space with a **12-column d
 
 ![Stats Analytics Dashboard](docs/media/stats.png)
 
-<details>
-<summary>More Stats Views: Cross-Space Overview & Widget Builder</summary>
-
-![Cross-Space Stats Overview](docs/media/stats-overview.png)
-
-![Categorized Widget Builder & Live Preview](docs/media/widget-builder.png)
-
-</details>
-
 ---
 
 ### 4. Calendar (Grid · Agenda · List · Year)
@@ -89,8 +80,16 @@ A visual release & activity calendar inspired by editorial media calendars, with
 - **Dual Date Layer:** Optionally overlay a secondary date property (e.g. `releaseDate` alongside `endDate`).
 - **Dimming Rules & Display Controls:** Fade or hide entries matching any property rule (e.g. already completed) and tune poster size/fit per Space.
 
-<!-- Optional: Add a Calendar capture at docs/media/calendar.png and uncomment below -->
-<!-- ![Calendar View](docs/media/calendar.png) -->
+![Calendar Cover Grid](docs/media/calendar-grid.png)
+
+<details>
+<summary>More Calendar Layouts: List & Agenda</summary>
+
+![Calendar List Layout](docs/media/calendar-list.png)
+
+![Calendar Agenda Layout](docs/media/calendar-agenda.png)
+
+</details>
 
 ---
 
@@ -118,7 +117,14 @@ Chronological activity log for Spaces with start/end date tracking.
 
 ![Notes Feed](docs/media/notes.png)
 
-![Visual Shelves Explorer](docs/media/shelves.png)
+![Visual Shelves Explorer](docs/media/shelves-visual.png)
+
+<details>
+<summary>Dense Index Shelves Layout</summary>
+
+![Shelves Dense Index](docs/media/shelves-index.png)
+
+</details>
 
 ---
 
@@ -126,7 +132,7 @@ Chronological activity log for Spaces with start/end date tracking.
 - **Side Inspector:** Slide-over editorial drawer for any record featuring a cover-mounted favorite toggle, half-star rating bar (auto-scaled to your Space's numeric scale), pinned external URL links, **Pinned Readouts** (formatted metric cards honoring your Space's duration/number display formats), **2 / 3 / 4-column** draggable **Quick Fields**, searchable property organizer, read-only `[[Wikilink]]` cross-Space navigation with back-stack + **Referenced By** backlinks, an optional bottom **Note** editor that safely preserves YAML frontmatter, and opt-in Addon slots (`body` sections & Hero corner badges).
 - **Profile:** Personal archive hub with customizable banner/avatar/bio, 1–6 customizable Bento summary cards, pinned Favorites shelf, and embedded Stats widgets.
 
-![Side Inspector](docs/media/inspector.png)
+![Profile Hub](docs/media/profile.png)
 
 <details>
 <summary>Space Configuration (Settings → Spaces)</summary>
