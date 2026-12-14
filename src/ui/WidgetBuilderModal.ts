@@ -12,10 +12,12 @@ import {
 	getCompatibleAggregations,
 	getCompatibleProperties,
 	getWidgetTypeLabel,
+	isAddonWidgetType,
 } from '../widgets/WidgetRegistry';
 import { renderWidgetBody } from '../widgets/renderWidget';
 import { Aggregator } from '../core/Aggregator';
 import { applyWidgetAccentVars, hexToHsl } from '../core/ColorEngine';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { toNumber } from '../core/DateUtils';
 import { FormulaEngine } from '../core/FormulaEngine';
 import { QueryEngine } from '../core/QueryEngine';
@@ -80,9 +82,10 @@ export function openWidgetBuilderModal(params: {
 	month: number;
 	timeScope: TimeScope;
 	editing?: WidgetConfig;
+	tabDrillTarget?: string;
 	onSave: (cfg: WidgetConfig) => Promise<void>;
 }): void {
-	const { studioRoot, space, records, schema, year, month, timeScope, editing, onSave } = params;
+	const { studioRoot, space, records, schema, year, month, timeScope, editing, tabDrillTarget, onSave } = params;
 
 	const draft: WidgetConfig = editing
 		? JSON.parse(JSON.stringify(editing)) as WidgetConfig
@@ -170,7 +173,7 @@ export function openWidgetBuilderModal(params: {
 		if (draft.type === 'formula' && !FormulaEngine.validateSyntax(draft.formulaExpr ?? '').valid) {
 			return;
 		}
-		if (draft.type !== 'coverage' && draft.type !== 'formula' && !draft.field) {
+		if (draft.type !== 'coverage' && draft.type !== 'formula' && !isAddonWidgetType(draft.type) && !draft.field) {
 			return;
 		}
 		if (isActivityMeasureMissingField() || isBivariateMissingSecondary()) {
@@ -219,9 +222,10 @@ export function openWidgetBuilderModal(params: {
 		parent.createDiv({ text, cls: 'bc-mono bc-wb-field-lbl' });
 
 	const syncCompatibleField = () => {
-		if (draft.type === 'coverage') {
+		if (draft.type === 'coverage' || isAddonWidgetType(draft.type)) {
 			draft.field = '__schema__';
 			draft.alternateFields = undefined;
+			draft.span = clampWidgetSpan(draft.type, draft.span);
 			return;
 		}
 		const compatible = getBuilderCompatibleProperties(draft.type);
@@ -290,7 +294,7 @@ export function openWidgetBuilderModal(params: {
 
 	const syncSaveState = () => {
 		const isFormulaInvalid = draft.type === 'formula' && !FormulaEngine.validateSyntax(draft.formulaExpr ?? '').valid;
-		const isFieldMissing = draft.type !== 'coverage' && draft.type !== 'formula' && !draft.field;
+		const isFieldMissing = draft.type !== 'coverage' && draft.type !== 'formula' && !isAddonWidgetType(draft.type) && !draft.field;
 		saveBtn.disabled = isFormulaInvalid || isFieldMissing || isActivityMeasureMissingField() || isBivariateMissingSecondary();
 	};
 
@@ -323,8 +327,9 @@ export function openWidgetBuilderModal(params: {
 				tSpan.dataset.active = String(idx === 0);
 			});
 		} else {
+			const addonExt = isAddonWidgetType(draft.type) ? beaconExtensions.getWidgetById(draft.type) : undefined;
 			previewHeader.createSpan({
-				text: draft.field === '__schema__' ? t('prop_schema_label') : (draft.field || '—'),
+				text: addonExt ? addonExt.addonName : draft.field === '__schema__' ? t('prop_schema_label') : (draft.field || '—'),
 				cls: 'bc-cell-field',
 			});
 		}
@@ -358,11 +363,13 @@ export function openWidgetBuilderModal(params: {
 		formCol.empty();
 
 		if (pickingType) {
+			const addonWidgets = beaconExtensions.getWidgetsFor(space, records);
 			renderWidgetTypePicker({
 				parent: formCol,
 				activeType: draft.type,
 				activeCategory,
 				hasPickedOnce,
+				addonWidgets,
 				getCompatibleProperties: getBuilderCompatibleProperties,
 				onSelectCategory: (cat) => {
 					activeCategory = cat;
@@ -437,6 +444,7 @@ export function openWidgetBuilderModal(params: {
 			filterExpanded,
 			colorPickerExpanded,
 			filterSuggestionCache,
+			tabDrillTarget,
 			getCompatibleProperties: getBuilderCompatibleProperties,
 			makeLabel,
 			onTitleInput: (nextTitle) => {

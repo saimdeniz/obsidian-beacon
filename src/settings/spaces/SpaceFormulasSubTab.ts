@@ -69,7 +69,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 			const editBtn = acts.createEl('button', {
 				type: 'button',
 				cls: 'bc-btn bc-btn-ghost bc-btn-icon',
-				attr: { title: t('fm_edit_btn'), 'aria-label': t('fm_edit_btn') },
+				attr: { 'aria-label': t('fm_edit_btn') },
 			});
 			createIcon(editBtn, 'pencil', 13);
 			editBtn.onclick = () => {
@@ -94,7 +94,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 			const dupBtn = acts.createEl('button', {
 				type: 'button',
 				cls: 'bc-btn bc-btn-ghost bc-btn-icon',
-				attr: { title: t('wact_duplicate'), 'aria-label': t('wact_duplicate') },
+				attr: { 'aria-label': t('wact_duplicate') },
 			});
 			createIcon(dupBtn, 'copy', 13);
 			dupBtn.onclick = async () => {
@@ -111,7 +111,7 @@ export function renderSpaceFormulasSubTab(ctx: SpaceFormulasSubTabContext): void
 			const delFmBtn = acts.createEl('button', {
 				type: 'button',
 				cls: 'bc-btn bc-btn-ghost bc-btn-danger bc-btn-icon',
-				attr: { title: t('fm_delete_btn'), 'aria-label': t('fm_delete_btn') },
+				attr: { 'aria-label': t('fm_delete_btn') },
 			});
 			createIcon(delFmBtn, 'x', 13);
 			delFmBtn.onclick = async () => {

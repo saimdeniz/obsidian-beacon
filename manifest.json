@@ -1,7 +1,7 @@
 {
   "id": "obsidian-beacon",
   "name": "Beacon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.7.0",
   "description": "Editorial Archive analytics studio, property-driven dashboards, Bases-style records explorer, calendar, and optional diary for Obsidian.",
   "author": "saimdeniz",

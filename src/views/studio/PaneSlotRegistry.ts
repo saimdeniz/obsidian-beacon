@@ -13,13 +13,19 @@ export interface PaneCacheKeyParams {
 	editMode: boolean;
 	dataVersion: number;
 	drilldownFilter: DrilldownFilter | null;
+	activeAddonViewId?: string | null;
+	addonViewParams?: Record<string, string>;
+	addonDrilldownFilter?: DrilldownFilter | null;
 }
 
 /**
  * Computes the deterministic cache key for a keep-alive Studio pane slot.
  */
 export function computePaneCacheKey(params: PaneCacheKeyParams): string {
-	const { settings: s, view, statsOverviewMode, editMode, dataVersion, drilldownFilter } = params;
+	const {
+		settings: s, view, statsOverviewMode, editMode, dataVersion, drilldownFilter,
+		activeAddonViewId, addonViewParams, addonDrilldownFilter,
+	} = params;
 	if (view === 'dashboard') {
 		const sp = s.spaces.find(x => x.id === s.activeSpaceId);
 		return `${s.locale}|${s.activeSpaceId}|${statsOverviewMode}|${sp?.activeDashboardTabId ?? ''}|${s.activeTimeScope}|${s.activeYear}|${s.activeMonth}|${editMode}|${dataVersion}`;
@@ -32,6 +38,9 @@ export function computePaneCacheKey(params: PaneCacheKeyParams): string {
 	}
 	if (view === 'diary' || view === 'notes' || view === 'tags') {
 		return `${s.locale}|${s.activeSpaceId}|${s.listNavigationMode ?? 'scroll'}|${s.listPageSize ?? 48}|${dataVersion}`;
+	}
+	if (view === 'addon') {
+		return `${s.locale}|${s.activeSpaceId}|${activeAddonViewId ?? ''}|${JSON.stringify(addonViewParams ?? null)}|${JSON.stringify(addonDrilldownFilter ?? null)}|${dataVersion}`;
 	}
 	return `${s.locale}|${s.activeSpaceId}|${dataVersion}`;
 }

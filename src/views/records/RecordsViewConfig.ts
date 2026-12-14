@@ -6,10 +6,10 @@ import {
 	createAnchoredPopover,
 	createEditorialDropdown,
 	createEditorialSegmented,
+	createEditorialSlider,
 	createIcon,
 	setButtonContent,
 } from '../../ui/primitives';
-import { openPosterDisplayPopover } from '../../ui/primitives/PosterDisplayPopover';
 import { createDefaultBaseView } from '../../settings/SettingsRenderer';
 import { t } from '../../i18n';
 
@@ -56,7 +56,6 @@ export function renderViewSwitcherButton(params: {
 		pop.el.addClass('bc-views-popover');
 
 		const showList = () => {
-			closePopoverForHost(pop.el, 'records-card-display');
 			pop.el.style.width = '268px';
 			pop.el.empty();
 			const list = pop.el.createDiv('bc-dropdown-list bc-scroll');
@@ -102,12 +101,12 @@ export function renderViewSwitcherButton(params: {
 				space.baseViews.push(nv);
 				space.activeBaseViewId = nv.id;
 				await onSave(false);
+				rerender();
 				showConfigure(nv);
 			};
 		};
 
 		const showConfigure = (v: SavedBaseView) => {
-			closePopoverForHost(pop.el, 'records-card-display');
 			pop.el.style.width = '268px';
 			pop.el.empty();
 			const sec = pop.el.createDiv('bc-pop-section');
@@ -147,7 +146,8 @@ export function renderViewSwitcherButton(params: {
 				createIcon(delBtn, 'trash-2', 13);
 				delBtn.style.cssText = 'width:24px;height:24px;min-height:24px;padding:0;';
 				delBtn.onclick = async () => {
-					space.baseViews = space.baseViews.filter(x => x.id !== v.id);
+					const idx = space.baseViews.findIndex(x => x.id === v.id);
+					if (idx > -1) space.baseViews.splice(idx, 1);
 					space.activeBaseViewId = space.baseViews[0]?.id;
 					pop.close();
 					await onSave(false);
@@ -193,68 +193,64 @@ export function renderViewSwitcherButton(params: {
 				onChange: async (val) => { v.imageProperty = val; await onSave(false); rerender(); showConfigure(v); },
 			});
 
-			const displayBtn = sec.createEl('button', { type: 'button', cls: 'bc-btn' });
-			displayBtn.style.cssText = 'width:100%;justify-content:space-between;';
-			const dispLeft = displayBtn.createSpan();
-			dispLeft.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
-			createIcon(dispLeft, 'sliders-horizontal', 13);
-			dispLeft.createSpan({ text: t('hist_display_btn') });
-			const dispRight = displayBtn.createSpan();
-			dispRight.style.cssText = 'display:inline-flex;align-items:center;gap:4px;color:var(--bc-ink-muted);font-size:11px;';
-			const dispSummary = dispRight.createSpan({ cls: 'bc-mono' });
-			createIcon(dispRight, 'chevron-right', 13);
-			const updateDisplaySummary = () => {
-				dispSummary.setText(`${v.cardSize}px · ${v.aspectRatio.toFixed(2)}`);
-			};
-			updateDisplaySummary();
+			// Inline Display controls directly inside the single Configure View popover (no nested second popup!)
+			const dispDivider = sec.createDiv('bc-pop-divider');
+			dispDivider.style.cssText = 'margin:4px 0 2px;padding-top:8px;';
 
-			displayBtn.onclick = (ev) => {
-				ev.stopPropagation();
-				openPosterDisplayPopover({
-					host: displayBtn,
-					key: 'records-card-display',
-					align: 'left',
-					width: '260px',
-					value: {
-						cardSize: v.cardSize,
-						imageFit: v.imageFit,
-						aspectRatio: v.aspectRatio,
-					},
-					cardSize: {
-						label: t('base_card_size'),
-						min: 130,
-						max: 300,
-						step: 5,
-						unit: 'px',
-					},
-					imageFit: {
-						label: t('base_image_fit'),
-						coverLabel: t('base_fit_cover'),
-						containLabel: t('base_fit_contain'),
-					},
-					aspectRatio: {
-						label: t('base_aspect_ratio'),
-						min: 0.55,
-						max: 2.0,
-						step: 0.05,
-					},
-					onInput: (next) => {
-						v.cardSize = next.cardSize;
-						v.imageFit = next.imageFit;
-						v.aspectRatio = next.aspectRatio;
-						updateDisplaySummary();
-						onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
-					},
-					onChange: async (next) => {
-						v.cardSize = next.cardSize;
-						v.imageFit = next.imageFit;
-						v.aspectRatio = next.aspectRatio;
-						updateDisplaySummary();
-						onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
-						await onSave(false);
-					},
-				});
-			};
+			createEditorialSlider({
+				parent: dispDivider,
+				label: t('base_card_size'),
+				min: 130,
+				max: 300,
+				step: 5,
+				value: v.cardSize,
+				formatValue: (val) => `${val}px`,
+				onInput: (val) => {
+					v.cardSize = val;
+					onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
+				},
+				onChange: async (val) => {
+					v.cardSize = val;
+					onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
+					await onSave(false);
+				},
+			});
+
+			const fitLbl = sec.createDiv({ text: t('base_image_fit') });
+			fitLbl.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);text-transform:uppercase;letter-spacing:0.05em;';
+			createEditorialSegmented<'cover' | 'contain'>({
+				parent: sec,
+				fullWidth: true,
+				value: v.imageFit ?? 'cover',
+				options: [
+					{ value: 'cover', label: t('base_fit_cover') },
+					{ value: 'contain', label: t('base_fit_contain') },
+				],
+				onChange: async (fit) => {
+					v.imageFit = fit;
+					onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
+					await onSave(false);
+				},
+			});
+
+			createEditorialSlider({
+				parent: sec,
+				label: t('base_aspect_ratio'),
+				min: 0.55,
+				max: 2.0,
+				step: 0.05,
+				value: v.aspectRatio,
+				formatValue: (val) => val.toFixed(2),
+				onInput: (val) => {
+					v.aspectRatio = val;
+					onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
+				},
+				onChange: async (val) => {
+					v.aspectRatio = val;
+					onLiveCardStyle(v.cardSize, v.aspectRatio, v.imageFit);
+					await onSave(false);
+				},
+			});
 		};
 
 		showList();

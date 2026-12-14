@@ -1,9 +1,11 @@
 import type {
+	BuiltinWidgetType,
 	SpaceConfig,
 	VaultRecord,
 	WidgetConfig,
 	WidgetType,
 } from '../types';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { Aggregator } from '../core/Aggregator';
 import {
 	numberFormatFromPreset,
@@ -22,8 +24,8 @@ import {
 import { formatNumberCompact } from '../core/DateUtils';
 import { t } from '../i18n';
 
-/** Lucide icon + concise property-type compatibility hint for each of the 12 Widget Types. */
-export const WIDGET_TYPE_META: Record<WidgetType, { icon: string; typesBadge: string }> = {
+/** Lucide icon + concise property-type compatibility hint for each built-in Widget Type. */
+export const WIDGET_TYPE_META: Record<BuiltinWidgetType, { icon: string; typesBadge: string }> = {
 	metric:       { icon: 'gauge',           typesBadge: 'any' },
 	formula:      { icon: 'sigma',           typesBadge: 'num · expr' },
 	progress:     { icon: 'percent',         typesBadge: 'bool · text' },
@@ -41,6 +43,17 @@ export const WIDGET_TYPE_META: Record<WidgetType, { icon: string; typesBadge: st
 	streak:       { icon: 'flame',           typesBadge: 'date' },
 	crosstab:     { icon: 'table-2',         typesBadge: 'cat · date' },
 };
+
+export function getWidgetTypeMeta(type: WidgetType): { icon: string; typesBadge: string } {
+	if (type.startsWith('addon:')) {
+		const ext = beaconExtensions.getWidgetById(type);
+		return {
+			icon: ext?.icon ?? 'puzzle',
+			typesBadge: ext?.addonName ?? 'addon',
+		};
+	}
+	return WIDGET_TYPE_META[type as BuiltinWidgetType];
+}
 
 /**
  * Renders the flexible Number Display / Unit Scaling section inside WidgetBuilderModal

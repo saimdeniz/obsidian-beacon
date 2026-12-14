@@ -6,7 +6,7 @@ import { formatScaledNumber } from '../src/core/NumberFormat';
 import { ensureDashboardTabs } from '../src/core/DashboardTabs';
 import { generateDashboardTemplates } from '../src/core/TemplateEngine';
 import { deriveAccentPalette, hexToHsl, hslToHex } from '../src/core/ColorEngine';
-import { clampWidgetSpan, getCompatibleProperties, WIDGET_RULES } from '../src/widgets/WidgetRegistry';
+import { clampWidgetSpan, getCompatibleProperties, getWidgetRule, WIDGET_RULES } from '../src/widgets/WidgetRegistry';
 import { sanitizeImportedSettings } from '../src/settings/backupUtils';
 import { setLocale, t } from '../src/i18n';
 import type { PropertyDescriptor, VaultRecord } from '../src/types';
@@ -335,7 +335,7 @@ describe('ColorEngine, WidgetRegistry & i18n', () => {
 		for (const tpl of templates) {
 			expect(tpl.widgets.length).toBeGreaterThanOrEqual(2);
 			for (const w of tpl.widgets) {
-				expect(WIDGET_RULES[w.type].allowedSpans, `${tpl.id}:${w.type}`).toContain(w.span);
+				expect(getWidgetRule(w.type)?.allowedSpans, `${tpl.id}:${w.type}`).toContain(w.span);
 			}
 		}
 		// Ensure Time & Cadence picked up startDate -> endDate duration histogram

@@ -231,7 +231,7 @@
 	width: 15px;
 	height: 15px;
 	border-radius: var(--bc-radius);
-	border: 1px solid var(--bc-border);
+	border: 1.5px solid var(--bc-border-strong);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;

@@ -13,9 +13,11 @@ import type {
 	WidgetType,
 } from '../../types';
 import { Aggregator } from '../../core/Aggregator';
+import { beaconExtensions } from '../../core/ExtensionRegistry';
 import {
-	WIDGET_RULES,
+	getWidgetRule,
 	getCompatibleAggregations,
+	isAddonWidgetType,
 } from '../../widgets/WidgetRegistry';
 import { shouldShowSummary, supportsSummaryStrip } from '../../widgets/SummaryStrip';
 import {
@@ -24,6 +26,7 @@ import {
 	createEditorialSegmented,
 	createEditorialToggle,
 	createIcon,
+	getPropertyTypeIcon,
 } from '../primitives';
 import { countFilterRules, renderFilterGroupEditor } from '../FilterGroupEditor';
 import {
@@ -56,6 +59,7 @@ export interface WidgetConfigTabsContext {
 	filterExpanded: boolean;
 	colorPickerExpanded: boolean;
 	filterSuggestionCache: Map<string, string[]>;
+	tabDrillTarget?: string;
 	getCompatibleProperties: (type: WidgetType) => PropertyDescriptor[];
 	makeLabel: (parent: HTMLElement, text: string) => HTMLElement;
 	onTitleInput: (nextTitle: string) => void;
@@ -110,11 +114,12 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 	});
 
 	// 2. Target Property (always searchable; Activity includes 4-digit numeric years after date props)
-	const compatible = draft.type !== 'coverage' && draft.type !== 'formula'
+	const isAddon = isAddonWidgetType(draft.type);
+	const compatible = draft.type !== 'coverage' && draft.type !== 'formula' && !isAddon
 		? getCompatibleProperties(draft.type)
 		: [];
 
-	if (draft.type !== 'coverage' && draft.type !== 'formula') {
+	if (draft.type !== 'coverage' && draft.type !== 'formula' && !isAddon) {
 		const propSec = formCol.createDiv();
 		makeLabel(propSec, t('wb_property'));
 
@@ -132,7 +137,8 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				options: compatible.map(p => ({
 					value: p.key,
 					label: p.key,
-					meta: `${p.type} · ${Math.round(p.coverage * 100)}%`,
+					icon: getPropertyTypeIcon(p),
+					meta: `${Math.round(p.coverage * 100)}%`,
 				})),
 				onChange: (val) => {
 					draft.field = val;
@@ -163,7 +169,8 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				options: secondary.map(p => ({
 					value: p.key,
 					label: p.key,
-					meta: `${p.type} · ${Math.round(p.coverage * 100)}%`,
+					icon: getPropertyTypeIcon(p),
+					meta: `${Math.round(p.coverage * 100)}%`,
 				})),
 				onChange: (val) => {
 					draft.secondaryField = val;
@@ -225,7 +232,8 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 					options: numericProps.map(p => ({
 						value: p.key,
 						label: p.key,
-						meta: `${p.kind} · ${Math.round(p.coverage * 100)}%`,
+						icon: getPropertyTypeIcon(p),
+						meta: `${Math.round(p.coverage * 100)}%`,
 					})),
 					onChange: (val) => {
 						draft.activityMeasureField = val;
@@ -237,7 +245,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 	}
 
 	// 4. Switchable Fields (removable pills + searchable dropdown)
-	if (draft.type !== 'coverage' && draft.type !== 'formula' && compatible.length > 1) {
+	if (draft.type !== 'coverage' && draft.type !== 'formula' && !isAddon && compatible.length > 1) {
 		const altCandidates = compatible.filter(p => p.key !== draft.field);
 		if (altCandidates.length > 0) {
 			const altSec = formCol.createDiv();
@@ -280,7 +288,8 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 					options: remaining.map(p => ({
 						value: p.key,
 						label: p.key,
-						meta: `${p.type} · ${Math.round(p.coverage * 100)}%`,
+						icon: getPropertyTypeIcon(p),
+						meta: `${Math.round(p.coverage * 100)}%`,
 					})),
 					onChange: (val) => {
 						if (!val) return;
@@ -475,7 +484,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				value: draft.rangeStartField ?? space.roles.rangeStartDate ?? '',
 				options: [
 					{ value: '', label: t('none') },
-					...dateProps.map(p => ({ value: p.key, label: p.key })),
+					...dateProps.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 				],
 				onChange: (v) => { draft.rangeStartField = v || undefined; onRenderPreview(); },
 			});
@@ -494,7 +503,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				value: draft.weightField ?? '',
 				options: [
 					{ value: '', label: t('agg_count') },
-					...numericProps.map(p => ({ value: p.key, label: p.key, meta: p.kind })),
+					...numericProps.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 				],
 				onChange: (v) => { draft.weightField = v || undefined; onRenderPreview(); },
 			});
@@ -518,7 +527,7 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 				value: draft.stackByField ?? '',
 				options: [
 					{ value: '', label: t('none') },
-					...catProps.map(p => ({ value: p.key, label: p.key })),
+					...catProps.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 				],
 				onChange: (v) => { draft.stackByField = v || undefined; onRenderPreview(); },
 			});
@@ -584,6 +593,58 @@ export function renderWidgetDataTab(ctx: WidgetConfigTabsContext): void {
 					onRenderPreview();
 				},
 			});
+		}
+	}
+
+	// Optional Drilldown Target (only shown when active Space has >=1 linked Addon Space View)
+	if (!isAddon) {
+		const addonViews = beaconExtensions.getSpaceViewsFor(space, records);
+		if (addonViews.length > 0) {
+			const targetSec = formCol.createDiv();
+			makeLabel(targetSec, t('wb_click_opens'));
+			const tabView = ctx.tabDrillTarget ? addonViews.find(v => v.id === ctx.tabDrillTarget) : undefined;
+			if (tabView) {
+				const validVal = draft.drillTarget === undefined
+					? ''
+					: draft.drillTarget === 'records' || addonViews.some(v => v.id === draft.drillTarget)
+					? draft.drillTarget
+					: '';
+				createEditorialDropdown({
+					parent: targetSec,
+					fullWidth: true,
+					value: validVal,
+					options: [
+						{ value: '', label: t('wb_click_opens_tab_default', { target: `${tabView.addonName} · ${tabView.label}` }) },
+						{ value: 'records', label: t('nav_records') },
+						...addonViews.map(v => ({
+							value: v.id,
+							label: `${v.addonName} · ${v.label}`,
+						})),
+					],
+					onChange: (val) => {
+						draft.drillTarget = val === '' ? undefined : val;
+					},
+				});
+			} else {
+				const validTarget = draft.drillTarget && addonViews.some(v => v.id === draft.drillTarget)
+					? draft.drillTarget
+					: 'records';
+				createEditorialDropdown({
+					parent: targetSec,
+					fullWidth: true,
+					value: validTarget,
+					options: [
+						{ value: 'records', label: t('wb_click_opens_library') },
+						...addonViews.map(v => ({
+							value: v.id,
+							label: `${v.addonName} · ${v.label}`,
+						})),
+					],
+					onChange: (val) => {
+						draft.drillTarget = val === 'records' ? undefined : val;
+					},
+				});
+			}
 		}
 	}
 }
@@ -680,30 +741,32 @@ export function renderWidgetDisplayTab(ctx: WidgetConfigTabsContext): void {
 	}
 
 	// 2. Column Span Presets
-	const rule = WIDGET_RULES[draft.type];
-	const spanSec = formCol.createDiv();
-	const sHead = spanSec.createDiv('bc-wb-span-head');
-	sHead.createSpan({ text: t('wb_span'), cls: 'bc-mono bc-wb-field-lbl' }).style.marginBottom = '0';
-	const sRule = sHead.createSpan({
-		text: t('allowed_spans', { spans: rule.allowedSpans.join(' · ') }),
-		cls: 'bc-mono',
-	});
-	sRule.style.fontSize = '10.5px';
-	sRule.style.color = 'var(--bc-accent)';
-
-	const spanRow = spanSec.createDiv('bc-wb-span-row');
-	for (const sp of rule.allowedSpans) {
-		const btn = spanRow.createEl('button', {
-			type: 'button',
-			text: t('cols_unit', { n: sp }),
-			cls: 'bc-btn bc-mono',
+	const rule = getWidgetRule(draft.type);
+	if (rule) {
+		const spanSec = formCol.createDiv();
+		const sHead = spanSec.createDiv('bc-wb-span-head');
+		sHead.createSpan({ text: t('wb_span'), cls: 'bc-mono bc-wb-field-lbl' }).style.marginBottom = '0';
+		const sRule = sHead.createSpan({
+			text: t('allowed_spans', { spans: rule.allowedSpans.join(' · ') }),
+			cls: 'bc-mono',
 		});
-		btn.dataset.active = String(draft.span === sp);
-		btn.onclick = () => {
-			draft.span = sp as WidgetSpan;
-			onRenderForm();
-			onRenderPreview();
-		};
+		sRule.style.fontSize = '10.5px';
+		sRule.style.color = 'var(--bc-accent)';
+
+		const spanRow = spanSec.createDiv('bc-wb-span-row');
+		for (const sp of rule.allowedSpans) {
+			const btn = spanRow.createEl('button', {
+				type: 'button',
+				text: t('cols_unit', { n: sp }),
+				cls: 'bc-btn bc-mono',
+			});
+			btn.dataset.active = String(draft.span === sp);
+			btn.onclick = () => {
+				draft.span = sp as WidgetSpan;
+				onRenderForm();
+				onRenderPreview();
+			};
+		}
 	}
 
 	// 2b. Per-Widget 16M Custom Accent Color (reuses Studio's Editorial Color Picker)

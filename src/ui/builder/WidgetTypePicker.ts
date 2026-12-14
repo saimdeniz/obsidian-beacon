@@ -1,27 +1,28 @@
-import type { PropertyDescriptor, WidgetType } from '../../types';
-import { getWidgetTypeLabel, isWidgetTypeUnavailable } from '../../widgets/WidgetRegistry';
+import type { BuiltinWidgetType, PropertyDescriptor, WidgetType } from '../../types';
+import { beaconExtensions, type BeaconWidgetExtension } from '../../core/ExtensionRegistry';
+import { getWidgetTypeLabel, isAddonWidgetType, isWidgetTypeUnavailable } from '../../widgets/WidgetRegistry';
 import { createIcon } from '../primitives';
-import { WIDGET_TYPE_META } from '../WidgetBuilderControls';
+import { getWidgetTypeMeta } from '../WidgetBuilderControls';
 import { t, type I18nKey } from '../../i18n';
 
-export type BuilderCategory = 'all' | 'metrics' | 'time' | 'distribution' | 'ranking';
+export type BuilderCategory = 'all' | 'metrics' | 'time' | 'distribution' | 'ranking' | 'addons';
 
 /** 15 curated Widget Builder types ('coverage' removed from builder; kept in WidgetType for legacy data.json). */
-export const WIDGET_CATEGORY_GROUPS: Record<Exclude<BuilderCategory, 'all'>, readonly WidgetType[]> = {
+export const WIDGET_CATEGORY_GROUPS: Record<Exclude<BuilderCategory, 'all' | 'addons'>, readonly BuiltinWidgetType[]> = {
 	metrics: ['metric', 'formula', 'progress'],
 	time: ['activity', 'heatmap', 'last_30_days', 'streak', 'weekday'],
 	distribution: ['distribution', 'score_dist', 'histogram', 'treemap', 'crosstab'],
 	ranking: ['ranking', 'funnel'],
 };
 
-export const WIDGET_TYPE_ORDER: readonly WidgetType[] = [
+export const WIDGET_TYPE_ORDER: readonly BuiltinWidgetType[] = [
 	...WIDGET_CATEGORY_GROUPS.metrics,
 	...WIDGET_CATEGORY_GROUPS.time,
 	...WIDGET_CATEGORY_GROUPS.distribution,
 	...WIDGET_CATEGORY_GROUPS.ranking,
 ];
 
-const CATEGORY_TABS: readonly { key: BuilderCategory; labelKey: I18nKey }[] = [
+const CATEGORY_TABS: readonly { key: Exclude<BuilderCategory, 'addons'>; labelKey: I18nKey }[] = [
 	{ key: 'all', labelKey: 'wb_cat_all' },
 	{ key: 'metrics', labelKey: 'wb_cat_metrics' },
 	{ key: 'time', labelKey: 'wb_cat_time' },
@@ -29,7 +30,7 @@ const CATEGORY_TABS: readonly { key: BuilderCategory; labelKey: I18nKey }[] = [
 	{ key: 'ranking', labelKey: 'wb_cat_ranking' },
 ];
 
-const WIDGET_DESC_KEYS: Partial<Record<WidgetType, I18nKey>> = {
+const WIDGET_DESC_KEYS: Partial<Record<BuiltinWidgetType, I18nKey>> = {
 	metric: 'wb_desc_metric',
 	formula: 'wb_desc_formula',
 	progress: 'wb_desc_progress',
@@ -48,8 +49,11 @@ const WIDGET_DESC_KEYS: Partial<Record<WidgetType, I18nKey>> = {
 };
 
 export function getWidgetDescription(type: WidgetType): string {
-	const key = WIDGET_DESC_KEYS[type];
-	return key ? t(key) : WIDGET_TYPE_META[type].typesBadge;
+	if (isAddonWidgetType(type)) {
+		return beaconExtensions.getWidgetById(type)?.description ?? '';
+	}
+	const key = WIDGET_DESC_KEYS[type as BuiltinWidgetType];
+	return key ? t(key) : getWidgetTypeMeta(type).typesBadge;
 }
 
 /**
@@ -60,6 +64,7 @@ export function renderWidgetTypePicker(params: {
 	activeType: WidgetType;
 	activeCategory: BuilderCategory;
 	hasPickedOnce: boolean;
+	addonWidgets?: BeaconWidgetExtension[];
 	getCompatibleProperties: (type: WidgetType) => PropertyDescriptor[];
 	onSelectCategory: (cat: BuilderCategory) => void;
 	onBack: () => void;
@@ -70,6 +75,7 @@ export function renderWidgetTypePicker(params: {
 		activeType,
 		activeCategory,
 		hasPickedOnce,
+		addonWidgets = [],
 		getCompatibleProperties,
 		onSelectCategory,
 		onBack,
@@ -87,28 +93,45 @@ export function renderWidgetTypePicker(params: {
 		backBtn.onclick = onBack;
 	}
 
+	const addonTypes = addonWidgets.map(w => w.id as WidgetType);
+	const effectiveCat: BuilderCategory = activeCategory === 'addons' && addonTypes.length === 0 ? 'all' : activeCategory;
+
 	const pills = parent.createDiv('bc-wb-cat-pills');
 	for (const cat of CATEGORY_TABS) {
-		const count = cat.key === 'all' ? WIDGET_TYPE_ORDER.length : WIDGET_CATEGORY_GROUPS[cat.key].length;
+		const count = cat.key === 'all'
+			? WIDGET_TYPE_ORDER.length + addonTypes.length
+			: WIDGET_CATEGORY_GROUPS[cat.key].length;
 		const label = cat.key === 'all' ? `${t(cat.labelKey)} (${count})` : t(cat.labelKey);
 		const pill = pills.createEl('button', {
 			type: 'button',
 			text: label,
 			cls: 'bc-wb-cat-pill',
 		});
-		pill.dataset.active = String(activeCategory === cat.key);
+		pill.dataset.active = String(effectiveCat === cat.key);
 		pill.onclick = () => onSelectCategory(cat.key);
 	}
+	if (addonTypes.length > 0) {
+		const addonPill = pills.createEl('button', {
+			type: 'button',
+			text: `${t('wb_cat_addons')} (${addonTypes.length})`,
+			cls: 'bc-wb-cat-pill',
+		});
+		addonPill.dataset.active = String(effectiveCat === 'addons');
+		addonPill.onclick = () => onSelectCategory('addons');
+	}
 
-	const visibleTypes = activeCategory === 'all'
-		? WIDGET_TYPE_ORDER
-		: WIDGET_CATEGORY_GROUPS[activeCategory];
+	const visibleTypes: readonly WidgetType[] = effectiveCat === 'all'
+		? [...WIDGET_TYPE_ORDER, ...addonTypes]
+		: effectiveCat === 'addons'
+		? addonTypes
+		: WIDGET_CATEGORY_GROUPS[effectiveCat];
 
 	const typeGrid = parent.createDiv('bc-wb-type-grid');
 	for (const wt of visibleTypes) {
-		const compatibleCount = wt === 'formula' ? 1 : getCompatibleProperties(wt).length;
+		const isAddon = isAddonWidgetType(wt);
+		const compatibleCount = wt === 'formula' || isAddon ? 1 : getCompatibleProperties(wt).length;
 		const unavailable = isWidgetTypeUnavailable(wt, compatibleCount);
-		const meta = WIDGET_TYPE_META[wt];
+		const meta = getWidgetTypeMeta(wt);
 
 		const btn = typeGrid.createEl('button', {
 			type: 'button',
@@ -146,7 +169,7 @@ export function renderActiveWidgetTypeBar(params: {
 	onChangeType: () => void;
 }): void {
 	const { parent, type, onChangeType } = params;
-	const meta = WIDGET_TYPE_META[type];
+	const meta = getWidgetTypeMeta(type);
 	const typeBar = parent.createDiv('bc-wb-type-bar');
 	const iconBox = typeBar.createDiv('bc-wb-type-bar-icon');
 	createIcon(iconBox, meta.icon, 15);

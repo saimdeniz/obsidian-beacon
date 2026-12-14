@@ -1,6 +1,7 @@
 import { createAnchoredPopover } from './Popover';
 import { createEditorialToggle } from './Toggle';
 import { createIcon } from './Icon';
+import { getPropertyTypeIcon } from './PropertyIcon';
 import { t } from '../../i18n';
 
 export interface PropertyPickerItem {
@@ -62,7 +63,7 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 	const clearBtn = searchWrap.createEl('button', {
 		type: 'button',
 		cls: 'bc-prop-picker-clear',
-		attr: { title: t('dp_clear'), 'aria-label': t('dp_clear') },
+		attr: { 'aria-label': t('dp_clear') },
 	});
 	createIcon(clearBtn, 'x', 11);
 	clearBtn.style.display = 'none';
@@ -114,10 +115,10 @@ export function openPropertyPickerPopover(opts: PropertyPickerPopoverOptions): {
 			const label = item.label || item.key;
 			const row = list.createDiv('bc-prop-picker-row');
 			const lblWrap = row.createDiv('bc-prop-picker-lbl');
+			const ico = createIcon(lblWrap, getPropertyTypeIcon({ type: item.type }), 13, 'bc-prop-type-ico');
+			ico.style.opacity = '0.6';
+			ico.style.flexShrink = '0';
 			lblWrap.createSpan({ text: label, cls: 'bc-mono bc-prop-picker-key', attr: { title: label } });
-			if (item.type) {
-				lblWrap.createSpan({ text: item.type, cls: 'bc-mono bc-prop-picker-type' });
-			}
 			const toggle = createEditorialToggle({
 				parent: row,
 				checked: sel.has(item.key),

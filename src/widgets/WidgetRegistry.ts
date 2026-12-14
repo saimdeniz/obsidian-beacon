@@ -1,4 +1,5 @@
 import type {
+	BuiltinWidgetType,
 	MetricAggregation,
 	PropertyDescriptor,
 	PropertyType,
@@ -6,9 +7,14 @@ import type {
 	WidgetSpan,
 	WidgetType,
 } from '../types';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { t, type I18nKey } from '../i18n';
 
-export const WIDGET_RULES: Record<WidgetType, WidgetRuleSpec> = {
+export function isAddonWidgetType(type: WidgetType): boolean {
+	return type.startsWith('addon:');
+}
+
+export const WIDGET_RULES: Record<BuiltinWidgetType, WidgetRuleSpec> = {
 	metric: {
 		type: 'metric',
 		allowedSpans: [3, 4, 6],
@@ -142,15 +148,24 @@ export const WIDGET_TYPE_ORDER: readonly WidgetType[] = [
 	'crosstab',
 ];
 
+export function getWidgetRule(type: WidgetType): WidgetRuleSpec | undefined {
+	if (isAddonWidgetType(type)) return beaconExtensions.getWidgetRule(type);
+	return WIDGET_RULES[type as BuiltinWidgetType];
+}
+
 export function getWidgetTypeLabel(type: WidgetType): string {
+	if (isAddonWidgetType(type)) {
+		return beaconExtensions.getWidgetById(type)?.label ?? type.replace(/^addon:/, '');
+	}
 	return t(`wtype_${type}` as I18nKey);
 }
 
 /** Clamps a span strictly to the allowed spans for a given widget type. */
 export function clampWidgetSpan(type: WidgetType, span: WidgetSpan): WidgetSpan {
-	const allowed = WIDGET_RULES[type].allowedSpans;
-	if (allowed.includes(span)) return span;
-	return WIDGET_RULES[type].defaultSpan;
+	const rule = getWidgetRule(type);
+	if (!rule) return span;
+	if (rule.allowedSpans.includes(span)) return span;
+	return rule.defaultSpan;
 }
 
 /** Returns only discovered properties compatible with `type` (enforces type safety & smart cardinality!). */
@@ -158,8 +173,8 @@ export function getCompatibleProperties(
 	type: WidgetType,
 	schema: PropertyDescriptor[],
 ): PropertyDescriptor[] {
-	const rule = WIDGET_RULES[type];
-	if (rule.compatibleTypes.includes('schema')) return [];
+	const rule = getWidgetRule(type);
+	if (!rule || rule.compatibleTypes.includes('schema')) return [];
 	const base = schema.filter(prop =>
 		(rule.compatibleTypes as readonly string[]).includes(prop.type),
 	);
@@ -194,7 +209,7 @@ export function getMinCompatibleProperties(type: WidgetType): number {
 
 /** True when the Space schema cannot support `type` (drives the picker's `.is-unavailable` state). */
 export function isWidgetTypeUnavailable(type: WidgetType, compatibleCount: number): boolean {
-	if (type === 'formula' || type === 'coverage') return false;
+	if (type === 'formula' || type === 'coverage' || isAddonWidgetType(type)) return false;
 	return compatibleCount < getMinCompatibleProperties(type);
 }
 

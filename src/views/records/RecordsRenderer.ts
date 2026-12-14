@@ -2,6 +2,7 @@ import { Notice } from 'obsidian';
 import type { NumberFormatConfig, PropertyDescriptor, PropertyType, SavedBaseView, SpaceConfig, TableSummaryType, VaultRecord } from '../../types';
 import type { SpaceIndex } from '../../core/SpaceIndex';
 import { FormulaEngine } from '../../core/FormulaEngine';
+import { beaconExtensions } from '../../core/ExtensionRegistry';
 import { QueryEngine, isValueEmpty } from '../../core/QueryEngine';
 import { formatScaledNumber, resolvePropertyFormat } from '../../core/NumberFormat';
 import { toNumber } from '../../core/DateUtils';
@@ -14,7 +15,7 @@ const BLOCKED_FIELDS = new Set(['__proto__', 'constructor', 'prototype']);
 export function isWritableField(field: string): boolean {
 	if (typeof field !== 'string') return false;
 	const f = field.trim();
-	return Boolean(f) && !f.startsWith('file.') && !f.startsWith('formula.') && !BLOCKED_FIELDS.has(f);
+	return Boolean(f) && !f.startsWith('file.') && !f.startsWith('formula.') && !BLOCKED_FIELDS.has(f) && !beaconExtensions.isAddonFieldKey(f);
 }
 
 function isValidIsoDate(raw: string): boolean {
@@ -293,7 +294,7 @@ export function renderRuledTable(params: RecordsRenderParams): void {
 			const sortBtn = th.createEl('button', {
 				type: 'button',
 				cls: 'bc-th-sort-btn',
-				attr: { title: hint, 'aria-label': hint },
+				attr: { 'aria-label': hint },
 			});
 			sortBtn.dataset.sorted = String(isSorted);
 			if (sortDir) sortBtn.dataset.dir = sortDir;

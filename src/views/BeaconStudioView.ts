@@ -4,6 +4,7 @@ import type { BeaconSettings, DrilldownFilter, FilterOperator, SpaceConfig, Stud
 import { DEFAULT_AMBIENT } from '../types';
 import { applyStudioTheme } from '../core/ColorEngine';
 import { AmbientEngine } from '../core/AmbientEngine';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { isEditableFocused } from '../core/utils';
 import { closeAllPopovers } from '../ui/primitives';
 import { BeaconQuickSwitcherModal } from '../ui/QuickSwitcherModal';
@@ -31,7 +32,7 @@ import { t } from '../i18n';
 export const VIEW_TYPE_BEACON = 'obsidian-beacon-studio';
 
 const VALID_STUDIO_VIEWS: readonly StudioViewMode[] = [
-	'home', 'dashboard', 'profile', 'records', 'calendar', 'diary', 'notes', 'tags', 'settings',
+	'home', 'dashboard', 'profile', 'records', 'calendar', 'diary', 'notes', 'tags', 'settings', 'addon',
 ];
 const VALID_TIME_SCOPES: readonly TimeScope[] = ['library', 'year', 'month'];
 
@@ -75,6 +76,13 @@ export class BeaconStudioView extends ItemView {
 	private dataVersion = 0;
 	private pendingExternalRefresh = false;
 	private statsOverviewMode = false;
+	private activeAddonViewId: string | null = null;
+	private addonViewParams: Record<string, string> | undefined;
+	private addonDrilldownFilter: DrilldownFilter | null = null;
+	private addonCleanup: (() => void) | null = null;
+	private addonHeaderCleanup: (() => void) | null = null;
+	private unsubExtensions: (() => void) | null = null;
+	private extRefreshTimer: number | null = null;
 
 	private inspector: SideInspector;
 	private ambientEngine: AmbientEngine | null = null;
@@ -173,6 +181,7 @@ export class BeaconStudioView extends ItemView {
 			view: ls.view,
 			dashboardTabId: this.dashboardTabId,
 			statsOverviewMode: this.statsOverviewMode,
+			activeAddonViewId: this.activeAddonViewId,
 			timeScope: ls.timeScope,
 			year: ls.year,
 			month: ls.month,
@@ -200,6 +209,7 @@ export class BeaconStudioView extends ItemView {
 			}
 			if (typeof st.statsOverviewMode === 'boolean') { this.statsOverviewMode = st.statsOverviewMode; applied = true; }
 			if (typeof st.dashboardTabId === 'string' && st.dashboardTabId) { this.dashboardTabId = st.dashboardTabId; applied = true; }
+			if (typeof st.activeAddonViewId === 'string' && st.activeAddonViewId) { this.activeAddonViewId = st.activeAddonViewId; applied = true; }
 			if (applied && this.studioRootEl) {
 				this.renderAll(false);
 				this.nav.pushSnapshot();
@@ -227,6 +237,21 @@ export class BeaconStudioView extends ItemView {
 		this.ensureShell();
 		this.nav.pushSnapshot();
 		this.renderAll(true);
+		this.unsubExtensions?.();
+		this.unsubExtensions = beaconExtensions.onChange(() => {
+			if (this.extRefreshTimer !== null) window.clearTimeout(this.extRefreshTimer);
+			this.extRefreshTimer = window.setTimeout(() => {
+				this.extRefreshTimer = null;
+				if (!this.contentEl.isConnected) return;
+				this.dataVersion++;
+				if (this.inspector.isOpen()) {
+					this.renderTopBar(resolveValidStudioState(this.viewSettings));
+					this.renderWorkspaceOnly(false);
+				} else {
+					this.renderAll(false);
+				}
+			}, 50);
+		});
 
 		const doc = this.contentEl.ownerDocument ?? (typeof activeDocument !== 'undefined' ? activeDocument : document);
 		this.boundDoc = doc;
@@ -308,6 +333,13 @@ export class BeaconStudioView extends ItemView {
 	async onClose(): Promise<void> {
 		closeAllPopovers();
 		this.inspector.close();
+		if (this.extRefreshTimer !== null) {
+			window.clearTimeout(this.extRefreshTimer);
+			this.extRefreshTimer = null;
+		}
+		this.unsubExtensions?.();
+		this.unsubExtensions = null;
+		this.runAddonCleanup();
 		this.ambientEngine?.destroy();
 		this.ambientEngine = null;
 		this.recordsPane?.destroy();
@@ -393,6 +425,110 @@ export class BeaconStudioView extends ItemView {
 			this.renderAll(false);
 		}
 		this.persistLeafState();
+	}
+
+	private runAddonHeaderCleanup(): void {
+		if (this.addonHeaderCleanup) {
+			try { this.addonHeaderCleanup(); } catch { /* ignore addon header teardown error */ }
+			this.addonHeaderCleanup = null;
+		}
+		this.archiveBanner?.getAddonActionsHost()?.empty();
+	}
+
+	private runAddonCleanup(): void {
+		if (this.addonCleanup) {
+			try { this.addonCleanup(); } catch { /* ignore addon teardown error */ }
+			this.addonCleanup = null;
+		}
+		this.runAddonHeaderCleanup();
+	}
+
+	private resolveActiveAddonView(activeSpace: SpaceConfig | null, container: HTMLElement) {
+		if (!activeSpace || !this.studioRootEl) return null;
+		const ext = beaconExtensions.getSpaceViewById(this.activeAddonViewId);
+		if (!ext) return null;
+		const recs = this.plugin.spaceIndex.getBaseRecords(activeSpace);
+		if (!beaconExtensions.isAddonActiveForSpace(ext.addonId, activeSpace, recs, ext.matchesSpace)) {
+			return null;
+		}
+		const schema = this.plugin.spaceIndex.getSchema(activeSpace);
+		return {
+			ext,
+			ctx: {
+				container,
+				studioRoot: this.studioRootEl,
+				space: activeSpace,
+				records: recs,
+				schema,
+				ui: beaconExtensions.sharedUI,
+				params: this.addonViewParams,
+				drilldownFilter: this.addonDrilldownFilter,
+				onClearDrilldown: () => {
+					this.addonDrilldownFilter = null;
+				},
+				onOpenInspector: (filePath: string, poolPaths?: string[]) => {
+					const pool = poolPaths?.length
+						? poolPaths
+							.map(p => recs.find(r => r.filePath === p))
+							.filter((r): r is VaultRecord => Boolean(r))
+						: recs;
+					this.openInspectorForRecord(activeSpace, pool.length ? pool : recs, filePath);
+				},
+				onNavigateView: (v: StudioViewMode) => this.nav.navigateTo(activeSpace.id, v),
+				onOpenAddonSettings: (addonId?: string) => this.openAddonSettings(addonId ?? ext.addonId),
+				onRefreshStudio: () => this.refresh(),
+			},
+		};
+	}
+
+	/** Opens a registered Addon Space View by ID, switching to a matching Space if needed. */
+	public openAddonView(
+		addonViewId: string,
+		params?: Record<string, string>,
+		drilldownFilter?: DrilldownFilter | null,
+	): void {
+		const ext = beaconExtensions.getSpaceViewById(addonViewId);
+		if (!ext || !beaconExtensions.isAddonEnabled(ext.addonId)) return;
+		const s = this.viewSettings;
+		let targetSpace = s.spaces.find(sp => sp.id === s.activeSpaceId) ?? null;
+		if (
+			!targetSpace ||
+			!beaconExtensions.isAddonActiveForSpace(
+				ext.addonId,
+				targetSpace,
+				this.plugin.spaceIndex.getBaseRecords(targetSpace),
+				ext.matchesSpace,
+			)
+		) {
+			targetSpace = s.spaces.find(sp =>
+				beaconExtensions.isAddonActiveForSpace(
+					ext.addonId,
+					sp,
+					this.plugin.spaceIndex.getBaseRecords(sp),
+					ext.matchesSpace,
+				),
+			) ?? targetSpace;
+		}
+		if (!targetSpace) return;
+		this.activeAddonViewId = addonViewId;
+		this.addonViewParams = params;
+		this.addonDrilldownFilter = drilldownFilter ?? null;
+		this.statsOverviewMode = false;
+		this.nav.navigateTo(targetSpace.id, 'addon');
+	}
+
+	/** Opens Beacon Settings directly on the Addons tab (optionally pre-selecting an addon). */
+	public openAddonSettings(addonId?: string): void {
+		this.ensureShell();
+		if (this.settingsRenderer) {
+			this.settingsRenderer.setActiveTab('addons', addonId);
+		}
+		this.nav.navigateTo(this.viewSettings.activeSpaceId, 'settings');
+		// If settingsRenderer wasn't created until renderWorkspaceOnly ran, sync active tab now
+		if (this.settingsRenderer) {
+			this.settingsRenderer.setActiveTab('addons', addonId);
+			this.renderWorkspaceOnly(true);
+		}
 	}
 
 	/** Navigates THIS leaf (and only this leaf) to the given target. */
@@ -598,6 +734,24 @@ export class BeaconStudioView extends ItemView {
 		this.containerEl.toggleClass('bc-hide-view-header', settings.hideViewHeader ?? true);
 
 		const activeSpace = resolveValidStudioState(settings);
+		if (settings.activeView === 'addon') {
+			const ext = beaconExtensions.getSpaceViewById(this.activeAddonViewId);
+			const recs = activeSpace ? this.plugin.spaceIndex.getBaseRecords(activeSpace) : [];
+			const stillActive = Boolean(
+				activeSpace &&
+				ext &&
+				beaconExtensions.isAddonActiveForSpace(ext.addonId, activeSpace, recs, ext.matchesSpace),
+			);
+			if (!stillActive) {
+				const fallbackExt = activeSpace ? beaconExtensions.getSpaceViewsFor(activeSpace, recs)[0] : undefined;
+				if (fallbackExt) {
+					this.activeAddonViewId = fallbackExt.id;
+				} else {
+					settings.activeView = 'home';
+					this.activeAddonViewId = null;
+				}
+			}
+		}
 		this.syncDashboardTab(activeSpace);
 		root.dataset.edit = String(this.editMode && viewSupportsEditMode(settings.activeView));
 
@@ -733,12 +887,26 @@ export class BeaconStudioView extends ItemView {
 			space: activeSpaceForBanner,
 			spaceIndex: this.plugin.spaceIndex,
 			activeView: settings.activeView,
+			activeAddonViewId: this.activeAddonViewId,
 			onNavigateView: (v) => this.nav.navigateTo(settings.activeSpaceId, v),
+			onOpenAddonView: (addonViewId) => this.openAddonView(addonViewId),
 			onOpenProfileSettings: () => {
 				if (this.settingsRenderer) this.settingsRenderer.setActiveTab('profile');
 				this.nav.navigateTo(settings.activeSpaceId, 'settings');
 			},
 		});
+
+		this.runAddonHeaderCleanup();
+		if (settings.activeView === 'addon') {
+			const actionsHost = this.archiveBanner?.getAddonActionsHost();
+			if (actionsHost) {
+				const resolved = this.resolveActiveAddonView(activeSpaceForBanner, actionsHost);
+				if (resolved?.ext.renderHeaderActions) {
+					const headerCleanup = resolved.ext.renderHeaderActions(actionsHost, resolved.ctx);
+					if (typeof headerCleanup === 'function') this.addonHeaderCleanup = headerCleanup;
+				}
+			}
+		}
 
 		const openInspector = (
 			space: SpaceConfig,
@@ -773,6 +941,9 @@ export class BeaconStudioView extends ItemView {
 			editMode: this.editMode,
 			dataVersion: this.dataVersion,
 			drilldownFilter: this.recordsPane?.getDrilldownFilter() ?? null,
+			activeAddonViewId: this.activeAddonViewId,
+			addonViewParams: this.addonViewParams,
+			addonDrilldownFilter: this.addonDrilldownFilter,
 		});
 
 		this.paneSlots.activateAndRender({
@@ -828,6 +999,7 @@ export class BeaconStudioView extends ItemView {
 					},
 					onDrillToRecords: drillToRecords,
 					onDrillRulesToRecords: drillRulesToRecords,
+					onDrillToAddonView: (addonViewId, filter) => this.openAddonView(addonViewId, undefined, filter),
 					onOpenInspector: openInspector,
 					onOpenSettings: () => openSettingsTab('spaces'),
 				}).render(freshEl);
@@ -848,6 +1020,7 @@ export class BeaconStudioView extends ItemView {
 					onOpenSettings: () => openSettingsTab('spaces'),
 					onDrillToRecords: drillToRecords,
 					onDrillRulesToRecords: drillRulesToRecords,
+					onDrillToAddonView: (addonViewId, filter) => this.openAddonView(addonViewId, undefined, filter),
 					onOpenInspector: openInspector,
 					onActiveTabChanged: (tabId) => {
 						this.dashboardTabId = tabId;
@@ -889,6 +1062,21 @@ export class BeaconStudioView extends ItemView {
 			case 'settings':
 				this.settingsRenderer.render(freshEl);
 				break;
+			case 'addon': {
+				if (this.addonCleanup) {
+					try { this.addonCleanup(); } catch { /* ignore addon teardown error */ }
+					this.addonCleanup = null;
+				}
+				const activeSpace = settings.spaces.find(s => s.id === settings.activeSpaceId) ?? null;
+				const resolved = this.resolveActiveAddonView(activeSpace, freshEl);
+				if (!resolved) {
+					freshEl.createDiv({ text: t('addon_unavailable'), cls: 'bc-empty-state' });
+					break;
+				}
+				const cleanup = resolved.ext.render(resolved.ctx);
+				if (typeof cleanup === 'function') this.addonCleanup = cleanup;
+				break;
+			}
 		}
 	}
 
@@ -902,6 +1090,7 @@ export class BeaconStudioView extends ItemView {
 			activeSpace,
 			editMode: this.editMode,
 			statsOverviewActive: this.statsOverviewMode,
+			activeAddonViewId: this.activeAddonViewId,
 			canGoBack: this.nav.canGoBack(),
 			canGoForward: this.nav.canGoForward(),
 			onGoBack: () => { this.nav.goBack(); },
@@ -909,11 +1098,27 @@ export class BeaconStudioView extends ItemView {
 			onSwitchSpace: (spaceId) => {
 				this.statsOverviewMode = false;
 				this.recordsPane?.setDrilldownFilter('', null);
-				this.nav.navigateTo(spaceId, settings.activeView);
+				let nextView = settings.activeView;
+				if (nextView === 'addon') {
+					const nextSpace = settings.spaces.find(s => s.id === spaceId) ?? null;
+					const ext = beaconExtensions.getSpaceViewById(this.activeAddonViewId);
+					const nextRecs = nextSpace ? this.plugin.spaceIndex.getBaseRecords(nextSpace) : [];
+					if (
+						!nextSpace ||
+						!ext ||
+						!beaconExtensions.isAddonActiveForSpace(ext.addonId, nextSpace, nextRecs, ext.matchesSpace)
+					) {
+						nextView = 'home';
+					}
+				}
+				this.nav.navigateTo(spaceId, nextView);
 			},
 			onNavigateView: (view) => {
 				if (view === 'dashboard') this.statsOverviewMode = false;
 				this.nav.navigateTo(settings.activeSpaceId, view);
+			},
+			onOpenAddonView: (addonViewId) => {
+				this.openAddonView(addonViewId);
 			},
 			onJumpStatsScope: (scope: TimeScope) => {
 				if (settings.activeView !== 'dashboard') {
@@ -942,6 +1147,11 @@ export class BeaconStudioView extends ItemView {
 			onHeaderTabsChanged: async () => {
 				await this.plugin.saveSettings(false);
 				this.renderTopBar(activeSpace);
+			},
+			mountAddonTopBarActions: (utilsContainer) => {
+				const resolved = this.resolveActiveAddonView(activeSpace, utilsContainer);
+				if (!resolved?.ext.renderTopBarActions) return;
+				return resolved.ext.renderTopBarActions(utilsContainer, resolved.ctx);
 			},
 		});
 	}

@@ -3,7 +3,7 @@ import type { IndexMetricConfig, NumberFormatConfig, WidgetConfig, WidgetSpan } 
 
 export type ThemeMode = 'dark' | 'light';
 export type LocaleCode = 'en' | 'tr';
-export type StudioViewMode = 'home' | 'dashboard' | 'records' | 'calendar' | 'diary' | 'notes' | 'tags' | 'profile' | 'settings';
+export type StudioViewMode = 'home' | 'dashboard' | 'records' | 'calendar' | 'diary' | 'notes' | 'tags' | 'profile' | 'settings' | 'addon';
 export type TimeScope = 'library' | 'year' | 'month';
 export type BackgroundMode = 'default' | 'solid' | 'gradient';
 export type GradientStyle = 'top-glow' | 'diagonal' | 'radial';
@@ -153,6 +153,7 @@ export interface DashboardTabConfig {
 	widgets: WidgetConfig[];
 	indexStrip: IndexMetricConfig[];
 	filter?: FilterGroup;          // Optional tab-scoped filter applied to all widgets & KPIs in this tab
+	drillTarget?: string;          // Optional tab-level default Click-Opens view ('records'/undefined = Library, or active Addon Space View ID)
 }
 
 export interface PinnedLinkConfig {
@@ -197,6 +198,8 @@ export interface SpaceConfig {
 	profileShowFavorites?: boolean;  // Default: true
 	profileCategoryField?: string;   // Optional field for Profile Bento Top Category card
 	pinnedLinkProperties?: (string | PinnedLinkConfig)[]; // Up to 6 user-pinned URL properties with optional custom labels
+	inspectorPinnedReadouts?: string[]; // Up to 4 user-pinned formatted readout properties/formulas in SideInspector
+	inspectorQuickCols?: 2 | 3 | 4; // Quick Fields grid column count (default: 2)
 	inspectorQuickFields?: string[]; // Custom Spotlight / Quick Fields in SideInspector v2
 	inspectorHiddenFields?: string[]; // Custom Technical / Hidden Fields in SideInspector v2
 }
@@ -234,6 +237,12 @@ export interface SavedDashboardTemplate {
 	indexStrip: IndexMetricConfig[];
 }
 
+export interface AddonUserConfig {
+	enabled: boolean;
+	/** When undefined, Beacon uses the addon's default space matcher; when set, explicitly restricts to these space IDs. */
+	linkedSpaceIds?: string[];
+}
+
 export interface BeaconSettings {
 	schemaVersion: number;
 	themeMode: ThemeMode;
@@ -246,6 +255,7 @@ export interface BeaconSettings {
 	listPageSize?: number;         // 24 | 48 | 96 | 120 (default: 48)
 	spaces: SpaceConfig[];         // Starts EMPTY ([]) — zero hardcoded tabs!
 	activeSpaceId: string;         // Active space.id (empty when no spaces exist)
+	addonConfig?: Record<string, AddonUserConfig>; // Per-addon enabled state & linked Spaces managed by Beacon
 	activeView: StudioViewMode;
 	activeTimeScope: TimeScope;
 	activeYear: number;

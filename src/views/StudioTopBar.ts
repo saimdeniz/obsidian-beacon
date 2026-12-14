@@ -1,9 +1,10 @@
 import type { BeaconSettings, SpaceConfig, StudioViewMode, TimeScope } from '../types';
 import { DEFAULT_HEADER_TABS, DEFAULT_PROFILE } from '../types';
 import type { SpaceIndex } from '../core/SpaceIndex';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { extractDate } from '../core/DateUtils';
 import { FormulaEngine } from '../core/FormulaEngine';
-import { closePopoverForHost, createAnchoredPopover, createEditorialDropdown, createEditorialSegmented, createIcon } from '../ui/primitives';
+import { attachListDragReorder, closePopoverForHost, createAnchoredPopover, createEditorialDropdown, createEditorialSegmented, createIcon } from '../ui/primitives';
 import { formatLocaleNumber, t, tList } from '../i18n';
 
 /** Steps Stats period backward (-1) or forward (+1) when in Year or Month scope. */
@@ -45,18 +46,21 @@ export interface StudioTopBarParams {
 	activeSpace: SpaceConfig | null;
 	editMode: boolean;
 	statsOverviewActive: boolean;
+	activeAddonViewId?: string | null;
 	canGoBack: boolean;
 	canGoForward: boolean;
 	onGoBack: () => void;
 	onGoForward: () => void;
 	onSwitchSpace: (spaceId: string) => void;
 	onNavigateView: (view: StudioViewMode) => void;
+	onOpenAddonView?: (addonViewId: string) => void;
 	onJumpStatsScope: (scope: TimeScope) => void;
 	onToggleStatsOverview: () => void;
 	onOpenStatsOverview: () => void;
 	onTimeChanged: () => Promise<void>;
 	onToggleEditMode: () => void;
 	onHeaderTabsChanged: () => Promise<void>;
+	mountAddonTopBarActions?: (utilsContainer: HTMLElement) => (() => void) | void;
 }
 
 const CUSTOMIZABLE_TABS: { id: StudioViewMode; labelKey: () => string; icon: string }[] = [
@@ -93,9 +97,9 @@ const NAV_OVERFLOW_HYSTERESIS_PX = 24;
 export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const {
 		host, settings, spaceIndex, activeSpace, editMode, statsOverviewActive,
-		canGoBack, canGoForward, onGoBack, onGoForward, onSwitchSpace,
-		onNavigateView, onJumpStatsScope, onToggleStatsOverview, onOpenStatsOverview, onTimeChanged,
-		onToggleEditMode, onHeaderTabsChanged,
+		activeAddonViewId, canGoBack, canGoForward, onGoBack, onGoForward, onSwitchSpace,
+		onNavigateView, onOpenAddonView, onJumpStatsScope, onToggleStatsOverview, onOpenStatsOverview, onTimeChanged,
+		onToggleEditMode, onHeaderTabsChanged, mountAddonTopBarActions,
 	} = params;
 
 	const prevCleanup = topbarCleanups.get(host);
@@ -120,7 +124,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const backBtn = histNav.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-hist-btn',
-		attr: { title: `${t('nav_back')} (Alt+←)`, 'aria-label': t('nav_back') },
+		attr: { 'aria-label': `${t('nav_back')} (Alt+←)` },
 	});
 	createIcon(backBtn, 'arrow-left', 15);
 	backBtn.disabled = !canGoBack;
@@ -129,7 +133,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const fwdBtn = histNav.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-hist-btn',
-		attr: { title: `${t('nav_forward')} (Alt+→)`, 'aria-label': t('nav_forward') },
+		attr: { 'aria-label': `${t('nav_forward')} (Alt+→)` },
 	});
 	createIcon(fwdBtn, 'arrow-right', 15);
 	fwdBtn.disabled = !canGoForward;
@@ -170,6 +174,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const nav = navWrap.createEl('nav', { cls: 'bc-nav' });
 	const pinnedTabs = settings.headerTabs?.length ? settings.headerTabs : DEFAULT_HEADER_TABS;
 
+	const navTabButtons: { btn: HTMLButtonElement; label: string }[] = [];
 	for (const tabId of pinnedTabs) {
 		const meta = CUSTOMIZABLE_TABS.find(x => x.id === tabId);
 		if (!meta || !isViewAvailable(tabId, activeSpace)) continue;
@@ -177,39 +182,94 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 		const btn = nav.createEl('button', {
 			type: 'button',
 			cls: 'bc-nav-tab',
-			attr: { title: label, 'aria-label': label },
 		});
 		createIcon(btn, meta.icon, 15, 'bc-nav-tab-ico');
 		btn.createSpan({ text: label, cls: 'bc-nav-tab-lbl' });
 		btn.dataset.active = String(settings.activeView === tabId);
 		btn.onclick = () => onNavigateView(tabId);
+		navTabButtons.push({ btn, label });
+	}
+
+	const activeSpaceRecords = activeSpace ? spaceIndex.getBaseRecords(activeSpace) : [];
+	const addonGroups = activeSpace ? beaconExtensions.getAddonsWithSpaceViewsFor(activeSpace, activeSpaceRecords) : [];
+	const activeAddonExt = beaconExtensions.getSpaceViewById(activeAddonViewId);
+	if (addonGroups.length > 0 && onOpenAddonView) {
+		const addonsLabel = t('nav_addons');
+		const addonsBtn = nav.createEl('button', {
+			type: 'button',
+			cls: 'bc-nav-tab',
+		});
+		createIcon(addonsBtn, 'puzzle', 15, 'bc-nav-tab-ico');
+		addonsBtn.createSpan({ text: addonsLabel, cls: 'bc-nav-tab-lbl' });
+		addonsBtn.dataset.active = String(settings.activeView === 'addon');
+		addonsBtn.onclick = () => {
+			const matchedGroup = (activeAddonExt && addonGroups.find(g => g.addonId === activeAddonExt.addonId)) ?? addonGroups[0];
+			const targetViewId =
+				activeAddonViewId && matchedGroup.views.some(v => v.id === activeAddonViewId)
+					? activeAddonViewId
+					: matchedGroup.views[0].id;
+			onOpenAddonView(targetViewId);
+		};
+		navTabButtons.push({ btn: addonsBtn, label: addonsLabel });
 	}
 
 	const openHeaderCustomizer = (anchor: HTMLElement, align: 'left' | 'right' = 'left') => {
 		if (closePopoverForHost(anchor)) return;
-		const { el: pop, close } = createAnchoredPopover({ host: anchor, align, width: '256px' });
+		const { el: pop, close } = createAnchoredPopover({ host: anchor, align, width: '264px' });
 		const h = pop.createDiv('bc-hdr-pop-head');
 		h.createDiv({ text: t('hdr_customize'), cls: 'bc-hdr-pop-title' });
 		h.createDiv({ text: t('hdr_customize_desc'), cls: 'bc-mono bc-hdr-pop-sub' });
 
 		const list = pop.createDiv('bc-hdr-pop-list');
-		const current = new Set(settings.headerTabs?.length ? settings.headerTabs : DEFAULT_HEADER_TABS);
+		let orderedPinned: StudioViewMode[] = [...(settings.headerTabs?.length ? settings.headerTabs : DEFAULT_HEADER_TABS)];
+		let draggedTabId: string | null = null;
 
 		const redraw = () => {
 			list.empty();
-			for (const item of CUSTOMIZABLE_TABS) {
-				const checked = current.has(item.id);
+			const pinnedSet = new Set(orderedPinned);
+			const pinnedMetas = orderedPinned
+				.map(id => CUSTOMIZABLE_TABS.find(x => x.id === id))
+				.filter((x): x is (typeof CUSTOMIZABLE_TABS)[number] => Boolean(x));
+			const hiddenMetas = CUSTOMIZABLE_TABS.filter(x => !pinnedSet.has(x.id));
+
+			for (const item of [...pinnedMetas, ...hiddenMetas]) {
+				const checked = pinnedSet.has(item.id);
 				const row = list.createEl('button', { type: 'button', cls: 'bc-hdr-pop-row' });
 				row.dataset.active = String(checked);
 				const l = row.createSpan('bc-flyout-item-l');
 				createIcon(l, item.icon, 13);
 				l.createSpan({ text: item.labelKey() });
-				row.createSpan({ text: checked ? t('hdr_pinned') : t('hdr_hidden'), cls: 'bc-mono bc-flyout-meta' });
+
+				const rightPart = row.createSpan();
+				rightPart.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-shrink:0;';
+				rightPart.createSpan({ text: checked ? t('hdr_pinned') : t('hdr_hidden'), cls: 'bc-mono bc-flyout-meta' });
+				if (checked && orderedPinned.length > 1) {
+					const grip = createIcon(rightPart, 'grip-vertical', 12, 'bc-drag-grip');
+					grip.title = t('rec_reorder_cols_hint');
+					attachListDragReorder({
+						el: row,
+						container: list,
+						id: item.id,
+						getDraggedId: () => draggedTabId,
+						setDraggedId: (id) => { draggedTabId = id; },
+						onReorder: async (fromId, toId) => {
+							const fromIdx = orderedPinned.indexOf(fromId as StudioViewMode);
+							const toIdx = orderedPinned.indexOf(toId as StudioViewMode);
+							if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+							const [moved] = orderedPinned.splice(fromIdx, 1);
+							orderedPinned.splice(toIdx, 0, moved);
+							settings.headerTabs = [...orderedPinned];
+							redraw();
+							await onHeaderTabsChanged();
+						},
+					});
+				}
+
 				row.onclick = async () => {
-					if (checked && current.size <= 1) return;
-					if (checked) current.delete(item.id);
-					else current.add(item.id);
-					settings.headerTabs = CUSTOMIZABLE_TABS.map(x => x.id).filter(id => current.has(id));
+					if (checked && orderedPinned.length <= 1) return;
+					if (checked) orderedPinned = orderedPinned.filter(id => id !== item.id);
+					else orderedPinned = [...orderedPinned, item.id];
+					settings.headerTabs = [...orderedPinned];
 					redraw();
 					await onHeaderTabsChanged();
 				};
@@ -231,7 +291,7 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const editNavBtn = navWrap.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-nav-edit-btn',
-		attr: { title: t('hdr_customize'), 'aria-label': t('hdr_customize') },
+		attr: { 'aria-label': t('hdr_customize') },
 	});
 	createIcon(editNavBtn, 'pencil', 12);
 	editNavBtn.onclick = () => openHeaderCustomizer(editNavBtn);
@@ -245,7 +305,6 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 		const ovToggleBtn = timeGroup.createEl('button', {
 			type: 'button',
 			cls: 'bc-btn bc-ov-topbar-toggle',
-			attr: { title: ovLabel, 'aria-label': ovLabel },
 		});
 		createIcon(ovToggleBtn, 'layers', 14, 'bc-ov-ico');
 		ovToggleBtn.createSpan({ text: ovLabel, cls: 'bc-ov-lbl' });
@@ -258,18 +317,18 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const prev = stepper.createEl('button', {
 		type: 'button',
 		cls: 'bc-period-arrow',
-		attr: { 'aria-label': t('inspector_prev'), title: t('inspector_prev') },
+		attr: { 'aria-label': t('inspector_prev') },
 	});
 	createIcon(prev, 'chevron-left', 13);
 	const periodLbl = stepper.createEl('button', {
 		type: 'button',
 		cls: 'bc-period-label',
-		attr: { title: t('period_jump_title'), 'aria-label': t('period_jump_title') },
+		attr: { 'aria-label': t('period_jump_title') },
 	});
 	const next = stepper.createEl('button', {
 		type: 'button',
 		cls: 'bc-period-arrow',
-		attr: { 'aria-label': `${t('inspector_next')} (])`, title: `${t('inspector_next')} (])` },
+		attr: { 'aria-label': `${t('inspector_next')} (])` },
 	});
 	createIcon(next, 'chevron-right', 13);
 
@@ -413,14 +472,18 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	right.createDiv('bc-topbar-divider bc-time-divider');
 
 	const utils = right.createDiv('bc-utility-icons');
+	let addonTopBarCleanup: (() => void) | null = null;
+	if (settings.activeView === 'addon' && mountAddonTopBarActions) {
+		const res = mountAddonTopBarActions(utils);
+		if (typeof res === 'function') addonTopBarCleanup = res;
+	}
 
 	if (supportsEdit) {
 		const editBtn = utils.createEl('button', {
 			type: 'button',
 			cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-edit-layout-btn',
 			attr: {
-				title: `${editMode ? t('edit_done') : t('edit_layout')} (E)`,
-				'aria-label': t('edit_layout'),
+				'aria-label': `${editMode ? t('edit_done') : t('edit_layout')} (E)`,
 			},
 		});
 		createIcon(editBtn, 'pencil', 15);
@@ -436,7 +499,6 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	const avatarBtn = utils.createEl('button', {
 		type: 'button',
 		cls: 'bc-avatar-btn',
-		attr: { title: `${displayName} · ${t('nav_profile')}`, 'aria-label': t('nav_profile') },
 	});
 	if (avatarSrc) {
 		avatarBtn.createEl('img', { attr: { src: avatarSrc, alt: displayName } });
@@ -514,6 +576,17 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	let requiredTextBarWidth = 0;
 	let rafId: number | null = null;
 
+	const syncTabTooltips = (isIconOnly: boolean) => {
+		for (const { btn, label } of navTabButtons) {
+			if (isIconOnly) {
+				btn.setAttribute('aria-label', label);
+			} else {
+				btn.removeAttribute('aria-label');
+				btn.removeAttribute('title');
+			}
+		}
+	};
+
 	const syncNavMode = () => {
 		rafId = null;
 		if (!bar.isConnected) return;
@@ -525,11 +598,13 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 			if (bar.dataset.navMode !== 'text') {
 				bar.dataset.navMode = 'text';
 			}
+			syncTabTooltips(true);
 			return;
 		}
 
 		if (bar.dataset.navMode === 'icons') {
 			if (requiredTextBarWidth > 0 && barWidth < requiredTextBarWidth + NAV_OVERFLOW_HYSTERESIS_PX) {
+				syncTabTooltips(true);
 				return;
 			}
 			bar.dataset.navMode = 'text';
@@ -540,8 +615,10 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 			if (overflow > 2) {
 				requiredTextBarWidth = Math.max(requiredTextBarWidth, barWidth + overflow);
 				bar.dataset.navMode = 'icons';
+				syncTabTooltips(true);
 			} else {
 				requiredTextBarWidth = 0;
+				syncTabTooltips(false);
 			}
 			return;
 		}
@@ -553,6 +630,9 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 		if (overflow > 2) {
 			requiredTextBarWidth = barWidth + overflow;
 			bar.dataset.navMode = 'icons';
+			syncTabTooltips(true);
+		} else {
+			syncTabTooltips(false);
 		}
 	};
 
@@ -571,6 +651,10 @@ export function renderStudioTopBar(params: StudioTopBarParams): void {
 	scheduleSync();
 
 	topbarCleanups.set(host, () => {
+		if (addonTopBarCleanup) {
+			try { addonTopBarCleanup(); } catch { /* ignore addon topbar teardown */ }
+			addonTopBarCleanup = null;
+		}
 		if (observer) {
 			observer.disconnect();
 			observer = null;

@@ -1,3 +1,4 @@
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { t } from '../i18n';
 import { createIcon } from '../ui/primitives';
 import {
@@ -31,6 +32,28 @@ import { renderStreakWidget } from './StreakWidget';
 export function renderWidgetBody(ctx: WidgetRenderContext, showMissingFootnote = true): void {
 	const { container, config, onDrillFilter } = ctx;
 	let missingCount = 0;
+
+	if (config.type.startsWith('addon:')) {
+		const ext = beaconExtensions.getWidgetById(config.type);
+		if (!ext) {
+			container.createDiv({ text: t('addon_unavailable'), cls: 'bc-widget-empty' });
+			return;
+		}
+		ext.render({
+			container,
+			studioRoot: ctx.studioRoot,
+			space: ctx.space,
+			records: ctx.records,
+			schema: ctx.schema,
+			config,
+			year: ctx.year,
+			month: ctx.month,
+			timeScope: ctx.timeScope,
+			onOpenInspector: ctx.onOpenRecord,
+			onNavigateAddonView: (addonViewId, params) => beaconExtensions.createPublicAPI().openAddonView(addonViewId, params),
+		});
+		return;
+	}
 
 	switch (config.type) {
 		case 'metric':       missingCount = renderMetricWidget(ctx); break;

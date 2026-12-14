@@ -9,6 +9,9 @@ import {
 	isoWeekDateRange,
 } from '../src/core/aggregation/TimeAggregator';
 import { applyWidgetAccentVars } from '../src/core/ColorEngine';
+import { beaconExtensions } from '../src/core/ExtensionRegistry';
+import { FormulaEngine } from '../src/core/FormulaEngine';
+import { getWidgetRule, isAddonWidgetType } from '../src/widgets/WidgetRegistry';
 import { cloneFilterGroup } from '../src/core/QueryEngine';
 import { resolveOnThisDay } from '../src/views/home/HomeHelpers';
 import { stepStatsPeriod, jumpStatsToToday } from '../src/views/StudioTopBar';
@@ -174,5 +177,141 @@ describe('Navigation Helpers, Deep Clone & EN/TR i18n Parity', () => {
 		const res = resolveOnThisDay({ space, records, today });
 		expect(res.field).toBe('endDate');
 		expect(res.hits.map(h => [h.year, h.yearsAgo])).toEqual([[2024, 2], [2021, 5]]);
+	});
+
+	it('ExtensionRegistry isolates addon space views, widgets, and inspector sections by matcher & disposes cleanly', () => {
+		beaconExtensions.clearAll();
+		const api = beaconExtensions.createPublicAPI();
+		const gamesSpace = { id: 'sp-games', name: 'Alpha', source: { mode: 'folder', value: 'db/alpha' } } as unknown as SpaceConfig;
+		const booksSpace = { id: 'sp-books', name: 'Beta', source: { mode: 'folder', value: 'db/beta' } } as unknown as SpaceConfig;
+		const recMatch = makeRec(1, { extId: 42 });
+		const recOther = makeRec(2, {});
+
+		const unsubView = api.registerSpaceView({
+			id: 'sample:view',
+			addonId: 'sample',
+			addonName: 'Sample',
+			label: 'Sample View',
+			icon: 'tag',
+			matchesSpace: (sp) => sp.source.value === 'db/alpha',
+			render: () => {},
+		});
+		const unsubWidget = api.registerWidgetType({
+			id: 'addon:sample:kpi',
+			addonId: 'sample',
+			addonName: 'Sample',
+			label: 'Sample KPI',
+			description: 'Test widget',
+			icon: 'activity',
+			allowedSpans: [4, 6, 12],
+			defaultSpan: 6,
+			heightTier: 'compact',
+			matchesSpace: (sp) => sp.source.value === 'db/alpha',
+			render: () => {},
+		});
+		const unsubInsp = api.registerInspectorSection({
+			id: 'sample:insp',
+			addonId: 'sample',
+			addonName: 'Sample',
+			matchesRecord: (r) => Boolean(r.fields['extId']),
+			render: () => {},
+		});
+
+		expect(beaconExtensions.getSpaceViewsFor(gamesSpace, [recMatch])).toHaveLength(1);
+		expect(beaconExtensions.getSpaceViewsFor(booksSpace, [recOther])).toHaveLength(0);
+		expect(isAddonWidgetType('addon:sample:kpi')).toBe(true);
+		expect(getWidgetRule('addon:sample:kpi')?.allowedSpans).toEqual([4, 6, 12]);
+		expect(beaconExtensions.getWidgetsFor(gamesSpace, [recMatch])).toHaveLength(1);
+		expect(beaconExtensions.getWidgetsFor(booksSpace, [recOther])).toHaveLength(0);
+		expect(beaconExtensions.getInspectorSectionsFor(recMatch, gamesSpace)).toHaveLength(1);
+		expect(beaconExtensions.getInspectorSectionsFor(recOther, gamesSpace)).toHaveLength(0);
+
+		unsubView();
+		unsubWidget();
+		unsubInsp();
+		expect(beaconExtensions.getSpaceViewsFor(gamesSpace, [recMatch])).toHaveLength(0);
+		expect(beaconExtensions.getWidgetsFor(gamesSpace, [recMatch])).toHaveLength(0);
+		expect(beaconExtensions.getInspectorSectionsFor(recMatch, gamesSpace)).toHaveLength(0);
+	});
+
+	it('ExtensionRegistry enforces Beacon-owned addon enable/disable, linkedSpaceIds, and registerIndexMetric', () => {
+		beaconExtensions.clearAll();
+		const cfgMap: Record<string, { enabled: boolean; linkedSpaceIds?: string[] }> = {};
+		beaconExtensions.configureHost({
+			getTheme: () => ({
+				mode: 'dark',
+				accentHex: '#7C83F7',
+				locale: 'en',
+				background: { mode: 'default', colorA: '#000', colorB: '#111', style: 'top-glow', intensity: 0.3 },
+			}),
+			getAddonConfig: (id) => cfgMap[id],
+			openAddonView: () => {},
+			openAddonSettings: () => {},
+			renderCollectionView: () => () => {},
+		});
+
+		const api = beaconExtensions.createPublicAPI();
+		const spA = { id: 'sp-a', name: 'A', source: { mode: 'folder', value: 'a' } } as unknown as SpaceConfig;
+		const spB = { id: 'sp-b', name: 'B', source: { mode: 'folder', value: 'b' } } as unknown as SpaceConfig;
+		const rec = makeRec(1, {});
+
+		const unsubAddon = api.registerAddon({
+			id: 'demo',
+			name: 'Demo',
+			version: '1.0.0',
+			description: 'Demo addon',
+			defaultMatchesSpace: (sp) => sp.id === 'sp-a',
+		});
+		const unsubMetric = api.registerIndexMetric({
+			id: 'addon:demo:count',
+			addonId: 'demo',
+			addonName: 'Demo',
+			label: 'Demo Count',
+			description: 'Test metric',
+			compute: () => ({ display: '42' }),
+		});
+
+		// Default matcher activates only on spA
+		expect(beaconExtensions.getIndexMetricsFor(spA, [rec])).toHaveLength(1);
+		expect(beaconExtensions.getIndexMetricsFor(spB, [rec])).toHaveLength(0);
+
+		// Explicit linkedSpaceIds overrides default matcher -> now active on spB only
+		cfgMap['demo'] = { enabled: true, linkedSpaceIds: ['sp-b'] };
+		expect(beaconExtensions.getIndexMetricsFor(spA, [rec])).toHaveLength(0);
+		expect(beaconExtensions.getIndexMetricsFor(spB, [rec])).toHaveLength(1);
+
+		// Disabled in Beacon Settings -> hidden everywhere
+		cfgMap['demo'] = { enabled: false, linkedSpaceIds: ['sp-b'] };
+		expect(beaconExtensions.getIndexMetricsFor(spB, [rec])).toHaveLength(0);
+		expect(beaconExtensions.getIndexMetricById('addon:demo:count')).toBeUndefined();
+
+		unsubMetric();
+		unsubAddon();
+		beaconExtensions.clearAll();
+	});
+
+	it('registerRecordFields resolves virtual addon fields via FormulaEngine without mutating YAML fields', () => {
+		beaconExtensions.clearAll();
+		const api = beaconExtensions.createPublicAPI();
+		const sp = { id: 'sp-1', name: 'Space', source: { mode: 'folder', value: 'db' } } as unknown as SpaceConfig;
+		const rec = makeRec(1, { rawProp: 10 });
+
+		const unsub = api.registerRecordFields({
+			id: 'demo:fields',
+			addonId: 'demo',
+			addonName: 'Demo',
+			fields: [{ key: 'demo.score', type: 'number' }],
+			resolve: (r) => ({ 'demo.score': Number(r.fields.rawProp) * 2 }),
+		});
+
+		const providers = beaconExtensions.getRecordFieldsFor(sp, [rec]);
+		expect(providers).toHaveLength(1);
+		rec.addonFields = providers[0].resolve(rec, sp) ?? undefined;
+		expect(FormulaEngine.getRecordValue(rec, 'demo.score')).toBe(20);
+		expect('demo.score' in rec.fields).toBe(false);
+		expect(beaconExtensions.isAddonFieldKey('demo.score')).toBe(true);
+
+		unsub();
+		beaconExtensions.clearAll();
 	});
 });

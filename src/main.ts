@@ -1,7 +1,9 @@
 import { Plugin, type TAbstractFile } from 'obsidian';
 import './styles/index.css';
-import { DEFAULT_BACKGROUND, DEFAULT_SETTINGS, type BeaconSettings, type SpaceConfig, type VaultRecord } from './types';
+import { DEFAULT_BACKGROUND, DEFAULT_SETTINGS, type BeaconSettings, type DrilldownFilter, type SpaceConfig, type VaultRecord } from './types';
 import { SpaceIndex } from './core/SpaceIndex';
+import { beaconExtensions, type BeaconExtensionAPI } from './core/ExtensionRegistry';
+import { renderSharedCollectionView } from './views/records/CollectionViewHost';
 import { setLocale, t } from './i18n';
 import { BeaconStudioView, VIEW_TYPE_BEACON } from './views/BeaconStudioView';
 import { STATS_OVERVIEW_TAB_ID } from './views/dashboard/CrossSpaceOverview';
@@ -12,6 +14,7 @@ import { destroyAllPopoverListeners, destroyChartTooltip } from './ui/primitives
 export default class BeaconPlugin extends Plugin {
 	settings: BeaconSettings = { ...DEFAULT_SETTINGS };
 	spaceIndex!: SpaceIndex;
+	readonly api: BeaconExtensionAPI = beaconExtensions.createPublicAPI();
 	private refreshTimer: number | null = null;
 	private saveQueue: Promise<void> = Promise.resolve();
 
@@ -19,6 +22,31 @@ export default class BeaconPlugin extends Plugin {
 		this.spaceIndex = new SpaceIndex(this.app);
 		await this.loadSettings();
 		setLocale(this.settings.locale);
+
+		beaconExtensions.configureHost({
+			getTheme: () => ({
+				mode: this.settings.themeMode,
+				accentHex: this.settings.accentHex,
+				locale: this.settings.locale,
+				background: { ...DEFAULT_BACKGROUND, ...(this.settings.background ?? {}) },
+			}),
+			getAddonConfig: (addonId) => this.settings.addonConfig?.[addonId],
+			openAddonView: (addonViewId, params, drilldownFilter) => {
+				void this.openStudioAddonView(addonViewId, params, drilldownFilter);
+			},
+			openAddonSettings: (addonId) => {
+				void this.openStudioAddonSettings(addonId);
+			},
+			renderCollectionView: (opts) => renderSharedCollectionView(
+				{ settings: this.settings, spaceIndex: this.spaceIndex },
+				opts,
+			),
+		});
+
+		// Invalidate SpaceIndex whenever addons register/update virtual fields or data changes
+		beaconExtensions.onChange(() => {
+			this.spaceIndex.invalidate();
+		});
 
 		this.registerView(VIEW_TYPE_BEACON, leaf => new BeaconStudioView(leaf, this));
 
@@ -220,6 +248,10 @@ export default class BeaconPlugin extends Plugin {
 				leaf.view.flushPendingRefresh();
 			}
 		}));
+
+		if (typeof window !== 'undefined') {
+			window.dispatchEvent(new CustomEvent('beacon:api-ready', { detail: this.api }));
+		}
 	}
 
 	onunload(): void {
@@ -227,6 +259,7 @@ export default class BeaconPlugin extends Plugin {
 			window.clearTimeout(this.refreshTimer);
 			this.refreshTimer = null;
 		}
+		beaconExtensions.clearAll();
 		destroyAllPopoverListeners();
 		destroyChartTooltip();
 	}
@@ -263,6 +296,7 @@ export default class BeaconPlugin extends Plugin {
 				leaf.view.applyLiveTheme();
 			}
 		}
+		beaconExtensions.emitThemeChange();
 	}
 
 	refreshOpenViews(): void {
@@ -336,6 +370,26 @@ export default class BeaconPlugin extends Plugin {
 		const leaf = this.getActiveBeaconLeaf();
 		if (leaf?.view instanceof BeaconStudioView) {
 			leaf.view.openRecordInspector(space, records, filePath);
+		}
+	}
+
+	async openStudioAddonView(
+		addonViewId: string,
+		params?: Record<string, string>,
+		drilldownFilter?: DrilldownFilter | null,
+	): Promise<void> {
+		await this.openStudio();
+		const leaf = this.getActiveBeaconLeaf();
+		if (leaf?.view instanceof BeaconStudioView) {
+			leaf.view.openAddonView(addonViewId, params, drilldownFilter);
+		}
+	}
+
+	async openStudioAddonSettings(addonId?: string): Promise<void> {
+		await this.openStudio();
+		const leaf = this.getActiveBeaconLeaf();
+		if (leaf?.view instanceof BeaconStudioView) {
+			leaf.view.openAddonSettings(addonId);
 		}
 	}
 }

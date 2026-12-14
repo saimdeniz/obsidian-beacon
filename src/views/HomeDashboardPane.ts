@@ -53,6 +53,7 @@ export interface HomeDashboardCallbacks {
 	onJumpStatsPeriod: (scope: 'library' | 'year' | 'month', year?: number, month?: number) => void;
 	onDrillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void;
 	onDrillRulesToRecords?: (spaceId: string, filter: DrilldownFilter) => void;
+	onDrillToAddonView?: (addonViewId: string, filter: DrilldownFilter) => void;
 	onOpenInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void;
 	onOpenSettings: () => void;
 }
@@ -323,6 +324,7 @@ export class HomeDashboardPane {
 				},
 				onDrillToRecords: this.cb.onDrillToRecords,
 				onDrillRulesToRecords: this.cb.onDrillRulesToRecords,
+				onDrillToAddonView: this.cb.onDrillToAddonView,
 				onOpenInspector: this.cb.onOpenInspector,
 			});
 		}

@@ -1,7 +1,8 @@
 import type { App, TFile } from 'obsidian';
 import type { InspectorSortMode, PropertyDescriptor, PropertyType, SpaceConfig, VaultRecord } from '../../types';
-import { extractDate, formatDateUTC } from '../../core/DateUtils';
+import { extractDate, formatDateUTC, toFiniteNumber } from '../../core/DateUtils';
 import { FormulaEngine } from '../../core/FormulaEngine';
+import { formatScaledNumber, resolvePropertyFormat } from '../../core/NumberFormat';
 import { attachListDragReorder, createEditorialDropdown, createEditorialSegmented, createIcon } from '../primitives';
 import { renderInspectorFieldEditor } from '../InspectorEditors';
 import { MAX_PINNED_LINKS, normalizePinnedLinks } from '../InspectorLinksBar';
@@ -251,7 +252,7 @@ export function renderOrganizeFieldsPanel(params: OrganizeFieldsPanelParams): HT
 	const orgClearBtn = searchWrap.createEl('button', {
 		type: 'button',
 		cls: 'bc-prop-picker-clear',
-		attr: { title: t('dp_clear'), 'aria-label': t('dp_clear') },
+		attr: { 'aria-label': t('dp_clear') },
 	});
 	createIcon(orgClearBtn, 'x', 11);
 	orgClearBtn.style.display = getSearch() ? '' : 'none';
@@ -379,7 +380,11 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 
 	if (effectiveQuickKeys.length === 0) return;
 
+	const cols: 2 | 3 | 4 = space.inspectorQuickCols === 3 || space.inspectorQuickCols === 4
+		? space.inspectorQuickCols
+		: 2;
 	const quickGrid = parent.createDiv('bc-insp-quick-grid');
+	quickGrid.dataset.cols = String(cols);
 	const canDragQuick = effectiveQuickKeys.length > 1;
 	let draggedQuickKey: string | null = null;
 
@@ -391,6 +396,8 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 		const card = quickGrid.createDiv('bc-insp-quick-card');
 		if (propType === 'list') {
 			card.style.gridColumn = '1 / -1';
+		} else if (propType === 'date') {
+			card.addClass('is-date');
 		}
 
 		const cardHead = card.createDiv('bc-insp-quick-lbl');
@@ -407,6 +414,20 @@ export function renderQuickFieldsGrid(params: QuickFieldsGridParams): void {
 		kLbl.style.overflow = 'hidden';
 		kLbl.style.textOverflow = 'ellipsis';
 		kLbl.style.whiteSpace = 'nowrap';
+		kLbl.style.flex = '1';
+		kLbl.style.minWidth = '0';
+
+		if (propType === 'number') {
+			const fmt = resolvePropertyFormat(space, key);
+			const num = toFiniteNumber(val);
+			if (fmt && (fmt.mode !== 'raw' || Boolean(fmt.unit)) && num !== null) {
+				cardHead.createSpan({
+					text: `= ${formatScaledNumber(num, fmt)}`,
+					cls: 'bc-insp-quick-fmt-hint bc-mono',
+					attr: { title: `${key} = ${formatScaledNumber(num, fmt)}` },
+				});
+			}
+		}
 
 		const valCol = card.createDiv('bc-insp-val-col');
 
@@ -616,7 +637,31 @@ export function renderInspectorFieldSections(params: InspectorFieldSectionsParam
 	const quickLbl = quickHead.createSpan({ text: t('insp_quick_fields'), cls: 'bc-mono' });
 	quickLbl.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--bc-ink-faint);';
 
-	const orgBtn = quickHead.createEl('button', {
+	const quickTools = quickHead.createDiv('bc-insp-quick-tools');
+	const curCols: 2 | 3 | 4 = space.inspectorQuickCols === 3 || space.inspectorQuickCols === 4
+		? space.inspectorQuickCols
+		: 2;
+	const colsSeg = createEditorialSegmented<string>({
+		parent: quickTools,
+		value: String(curCols),
+		options: [
+			{ value: '2', label: '2' },
+			{ value: '3', label: '3' },
+			{ value: '4', label: '4' },
+		],
+		onChange: (nextVal) => {
+			const parsed = Number(nextVal);
+			if (parsed === 2 || parsed === 3 || parsed === 4) {
+				space.inspectorQuickCols = parsed;
+				persistSpace();
+				renderDrawer();
+			}
+		},
+	});
+	colsSeg.addClass('bc-insp-quick-cols-seg');
+	colsSeg.title = t('insp_quick_cols');
+
+	const orgBtn = quickTools.createEl('button', {
 		type: 'button',
 		cls: `bc-btn bc-btn-ghost bc-mono${organizeOpen ? ' is-active' : ''}`,
 	});

@@ -889,3 +889,165 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* ── Settings -> Addons Master-Detail & Shared Collection Highlight ───────── */
+.bc-addon-rail-name {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+}
+
+.bc-addon-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	flex-shrink: 0;
+	background: var(--bc-s4, #58b87d);
+}
+
+.bc-addon-dot[data-enabled="false"] {
+	background: var(--bc-ink-faint);
+	opacity: 0.55;
+}
+
+.bc-addon-detail-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--bc-border);
+}
+
+.bc-addon-detail-id {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.bc-addon-detail-title {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--bc-ink);
+}
+
+.bc-addon-status-pill {
+	padding: 2px 8px;
+	border-radius: var(--bc-radius);
+	font-size: 11px;
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	border: 1px solid color-mix(in srgb, var(--bc-accent) 35%, transparent);
+}
+
+.bc-addon-status-pill[data-enabled="false"] {
+	background: var(--bc-surface-subtle);
+	color: var(--bc-ink-faint);
+	border-color: var(--bc-border);
+}
+
+.bc-addon-detail-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.bc-addon-link-sec {
+	padding: 12px 0;
+	border-bottom: 1px solid var(--bc-border);
+}
+
+.bc-addon-sec-lbl {
+	font-size: 10.5px;
+	text-transform: uppercase;
+	letter-spacing: 0.07em;
+	color: var(--bc-ink-faint);
+}
+
+.bc-addon-space-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.beacon-root.beacon-root button.bc-addon-space-chip {
+	height: 28px;
+	min-height: 28px;
+	padding: 0 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	background: var(--bc-bg);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius);
+	color: var(--bc-ink-muted);
+	box-shadow: none;
+	cursor: pointer;
+	transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.beacon-root.beacon-root button.bc-addon-space-chip:hover {
+	border-color: var(--bc-border-strong);
+	color: var(--bc-ink);
+}
+
+.beacon-root.beacon-root button.bc-addon-space-chip[data-active="true"] {
+	background: var(--bc-accent-soft);
+	border-color: var(--bc-accent);
+	color: var(--bc-ink);
+}
+
+.bc-addon-space-cnt {
+	font-size: 10.5px;
+	opacity: 0.65;
+}
+
+.bc-addon-settings-body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+/* Native Obsidian SecretComponent buttons inside Beacon Addon Settings inherit .bc-btn chrome */
+.bc-addon-settings-body .secret-component,
+.bc-addon-settings-body .bc-secret-host {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.beacon-root.beacon-root .bc-addon-settings-body button:not([class*="bc-"]):not([class*="lr-"]):not(.clickable-icon) {
+	height: 30px;
+	min-height: 30px;
+	padding: 0 11px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-family: var(--bc-font-ui);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--bc-ink);
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border-strong);
+	border-radius: var(--bc-radius);
+	cursor: pointer;
+	box-shadow: none;
+	white-space: nowrap;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.beacon-root.beacon-root .bc-addon-settings-body button:not([class*="bc-"]):not([class*="lr-"]):not(.clickable-icon):hover {
+	background: var(--bc-surface-elevated);
+	border-color: var(--bc-accent);
+}
+
+.bc-card[data-highlighted="true"] {
+	border-color: var(--bc-accent);
+	box-shadow: 0 0 0 1px var(--bc-accent);
+}
+

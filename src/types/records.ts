@@ -1,6 +1,6 @@
 // ─── Property, Record, Filter, Sort & Group Types ─────────────────────────────
 
-export type PropertyKind = 'note' | 'file' | 'formula';
+export type PropertyKind = 'note' | 'file' | 'formula' | 'addon';
 
 export type PropertyType = 'text' | 'number' | 'date' | 'list' | 'boolean';
 
@@ -19,9 +19,10 @@ export interface VaultRecord {
 	filePath: string;
 	basename: string;
 	title: string;
-	fields: Record<string, unknown>;     // Note frontmatter fields
-	fileFields: Record<string, unknown>; // Built-in file.* metadata
-	prorationFactor?: number;            // 0..1 when prorating across a date range
+	fields: Record<string, unknown>;      // Note frontmatter fields
+	fileFields: Record<string, unknown>;  // Built-in file.* metadata
+	addonFields?: Record<string, unknown>; // Virtual read-only fields supplied by Beacon addons (never written to YAML)
+	prorationFactor?: number;             // 0..1 when prorating across a date range
 }
 
 export type FilterOperator =

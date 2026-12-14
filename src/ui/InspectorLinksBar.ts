@@ -98,7 +98,7 @@ export function renderInspectorLinksBar(params: {
 	const editBtn = editWrap.createEl('button', {
 		type: 'button',
 		cls: 'bc-btn bc-btn-ghost bc-btn-icon',
-		attr: { title: t('insp_edit_links'), 'aria-label': t('insp_edit_links') },
+		attr: { 'aria-label': t('insp_edit_links') },
 	});
 	editBtn.style.cssText = 'width:26px;height:26px;min-height:26px;';
 	createIcon(editBtn, 'pencil', 13);

@@ -93,3 +93,13 @@ export function findWidgetInSpace(space: SpaceConfig, widgetId: string): WidgetC
 	}
 	return space.widgets.find(w => w.id === widgetId);
 }
+
+/** Finds the owning DashboardTabConfig for a widget ID (used so Overview Pins inherit tab-level drillTarget). */
+export function findWidgetTabInSpace(space: SpaceConfig, widgetId: string): DashboardTabConfig | undefined {
+	if (Array.isArray(space.dashboardTabs) && space.dashboardTabs.length > 0) {
+		for (const tb of space.dashboardTabs) {
+			if (tb.widgets.some(w => w.id === widgetId)) return tb;
+		}
+	}
+	return undefined;
+}

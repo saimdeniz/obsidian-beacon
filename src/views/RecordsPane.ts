@@ -206,6 +206,7 @@ export class RecordsPane {
 			activeView.id,
 			activeView.layout,
 			effectiveGroupBy?.property ?? '',
+			JSON.stringify(space.globalFilters),
 			JSON.stringify(activeView.filters),
 			JSON.stringify(activeView.sorts),
 			JSON.stringify(this.transientFilter),
@@ -313,7 +314,7 @@ export class RecordsPane {
 		const randomBtn = right.createEl('button', {
 			type: 'button',
 			cls: 'bc-rec-icon-btn',
-			attr: { title: t('rec_pick_random'), 'aria-label': t('rec_pick_random') },
+			attr: { 'aria-label': t('rec_pick_random') },
 		});
 		createIcon(randomBtn, 'shuffle', 14);
 		randomBtn.onclick = () => this.pickRandomRecord();
@@ -325,7 +326,7 @@ export class RecordsPane {
 			const collapseBtn = right.createEl('button', {
 				type: 'button',
 				cls: 'bc-rec-icon-btn',
-				attr: { title: collapseLabel, 'aria-label': collapseLabel },
+				attr: { 'aria-label': collapseLabel },
 			});
 			createIcon(collapseBtn, allCollapsed ? 'chevrons-up-down' : 'chevrons-down-up', 14);
 			collapseBtn.onclick = () => {

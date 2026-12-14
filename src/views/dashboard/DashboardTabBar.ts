@@ -5,7 +5,15 @@ import type {
 	VaultRecord,
 } from '../../types';
 import { makeTabId } from '../../core/DashboardTabs';
-import { attachListDragReorder, closePopoverForHost, createAnchoredPopover, createIcon, setButtonContent } from '../../ui/primitives';
+import { beaconExtensions } from '../../core/ExtensionRegistry';
+import {
+	attachListDragReorder,
+	closePopoverForHost,
+	createAnchoredPopover,
+	createEditorialDropdown,
+	createIcon,
+	setButtonContent,
+} from '../../ui/primitives';
 import { countFilterRules, renderFilterGroupEditor } from '../../ui/FilterGroupEditor';
 import { t } from '../../i18n';
 
@@ -204,7 +212,13 @@ export function renderDashboardTabBar(params: {
 	editTabBtn.onclick = (ev) => {
 		ev.stopPropagation();
 		if (closePopoverForHost(editWrap, 'dtab-edit')) return;
-		const pop = createAnchoredPopover({ host: editWrap, key: 'dtab-edit', align: 'right', width: '240px' });
+		const addonViews = beaconExtensions.getSpaceViewsFor(space, spaceRecords);
+		const pop = createAnchoredPopover({
+			host: editWrap,
+			key: 'dtab-edit',
+			align: 'right',
+			width: addonViews.length > 0 ? '260px' : '240px',
+		});
 		const sec = pop.el.createDiv('bc-pop-section');
 		const lbl = sec.createDiv({ text: t('dtab_name_label'), cls: 'bc-mono' });
 		lbl.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
@@ -230,6 +244,33 @@ export function renderDashboardTabBar(params: {
 			if (e.key === 'Enter') { e.preventDefault(); void commit(); }
 			if (e.key === 'Escape') pop.close();
 		});
+
+		if (addonViews.length > 0) {
+			const drillWrap = sec.createDiv('bc-pop-divider');
+			drillWrap.style.cssText = 'padding-top:8px;display:flex;flex-direction:column;gap:5px;';
+			const drillLbl = drillWrap.createDiv({ text: t('wb_click_opens'), cls: 'bc-mono' });
+			drillLbl.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+			const validTabTarget = activeTab.drillTarget && addonViews.some(v => v.id === activeTab.drillTarget)
+				? activeTab.drillTarget
+				: 'records';
+			createEditorialDropdown({
+				parent: drillWrap,
+				fullWidth: true,
+				value: validTabTarget,
+				options: [
+					{ value: 'records', label: t('wb_click_opens_library') },
+					...addonViews.map(v => ({
+						value: v.id,
+						label: `${v.addonName} · ${v.label}`,
+					})),
+				],
+				onChange: (val) => {
+					activeTab.drillTarget = val === 'records' ? undefined : val;
+					onLiveBodyRefresh();
+					void onSave(false);
+				},
+			});
+		}
 
 		if (tabs.length > 1) {
 			const curIdx = tabs.findIndex(x => x.id === activeTab.id);

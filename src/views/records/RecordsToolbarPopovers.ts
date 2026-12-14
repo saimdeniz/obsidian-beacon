@@ -11,6 +11,8 @@ import {
 	createEditorialCheckbox,
 	createEditorialDropdown,
 	createIcon,
+	getPropertyTypeIcon,
+	getSortDirectionLabel,
 	setButtonContent,
 } from '../../ui/primitives';
 import { countFilterRules, renderFilterGroupEditor } from '../../ui/FilterGroupEditor';
@@ -18,7 +20,7 @@ import { openFormulaModal } from '../../ui/FormulaModal';
 import { uid } from '../../settings/SettingsRenderer';
 import { t } from '../../i18n';
 
-/** Multi-level Sort Popover Button. */
+/** Multi-level Sort Popover Button (Obsidian Bases style: zero-shift button, smart direction labels, drag reorder). */
 export function renderSortPopoverButton(
 	parent: HTMLElement,
 	view: SavedBaseView,
@@ -26,53 +28,88 @@ export function renderSortPopoverButton(
 	onChanged: () => Promise<void>,
 ): void {
 	const wrap = parent.createDiv('bc-dropdown');
-	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost' });
+	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-tb-signal-btn' });
 	btn.dataset.signal = String(view.sorts.length > 0);
-	setButtonContent(btn, 'arrow-up-down', t('base_sort'), 15);
-	if (view.sorts.length) btn.createSpan({ text: String(view.sorts.length), cls: 'bc-mono' });
+	setButtonContent(btn, 'arrow-up-down', t('base_sort'), 14);
 
 	btn.onclick = (e) => {
 		e.stopPropagation();
 		if (closePopoverForHost(wrap, 'records-sort')) return;
-		const pop = createAnchoredPopover({ host: wrap, key: 'records-sort', align: 'right', width: '320px' });
+		const pop = createAnchoredPopover({ host: wrap, key: 'records-sort', align: 'right', width: '348px' });
+		const schemaMap = new Map(schema.map(p => [p.key, p]));
+		let draggedId: string | null = null;
 
 		const draw = () => {
 			pop.el.empty();
-			const sec = pop.el.createDiv('bc-pop-section');
-			const h = sec.createDiv({ text: t('base_sort_by'), cls: 'bc-mono' });
-			h.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+			const sec = pop.el.createDiv('bc-pop-section bc-bases-pop-compact');
+			sec.createDiv({ text: t('base_sort_by'), cls: 'bc-pop-title' });
 
+			const rowsList = sec.createDiv('bc-sort-rows');
 			view.sorts.forEach((s, idx) => {
-				const row = sec.createDiv('bc-filter-row');
+				const row = rowsList.createDiv('bc-sort-row');
+				const grip = createIcon(row, 'grip-vertical', 12, 'bc-drag-grip');
+				grip.style.opacity = view.sorts.length > 1 ? '' : '0.28';
+
+				if (view.sorts.length > 1) {
+					attachListDragReorder({
+						el: row,
+						container: rowsList,
+						id: s.id,
+						getDraggedId: () => draggedId,
+						setDraggedId: (id) => { draggedId = id; },
+						onReorder: async (fromId, toId) => {
+							const fi = view.sorts.findIndex(x => x.id === fromId);
+							const ti = view.sorts.findIndex(x => x.id === toId);
+							if (fi < 0 || ti < 0 || fi === ti) return;
+							const [moved] = view.sorts.splice(fi, 1);
+							view.sorts.splice(ti, 0, moved);
+							await onChanged();
+							draw();
+						},
+					});
+				}
+
+				const propHost = row.createDiv('bc-sort-prop-col');
 				createEditorialDropdown({
-					parent: row,
-					minWidth: '140px',
+					parent: propHost,
+					fullWidth: true,
 					mono: true,
 					searchable: schema.length > 6,
 					value: s.property,
-					options: schema.map(p => ({ value: p.key, label: p.key, meta: p.type })),
+					options: schema.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 					onChange: async (prop) => { s.property = prop; await onChanged(); draw(); },
 				});
 
-				const dirBtn = row.createEl('button', {
-					type: 'button',
-					text: s.direction === 'desc' ? t('base_dir_desc') : t('base_dir_asc'),
-					cls: 'bc-btn bc-mono',
+				const propDesc = schemaMap.get(s.property);
+				const dirHost = row.createDiv('bc-sort-dir-col');
+				createEditorialDropdown<'asc' | 'desc'>({
+					parent: dirHost,
+					fullWidth: true,
+					align: 'right',
+					value: s.direction,
+					options: [
+						{ value: 'asc', label: getSortDirectionLabel(propDesc?.type, 'asc') },
+						{ value: 'desc', label: getSortDirectionLabel(propDesc?.type, 'desc') },
+					],
+					onChange: async (dir) => {
+						s.direction = dir;
+						await onChanged();
+						draw();
+					},
 				});
-				dirBtn.style.color = 'var(--bc-accent)';
-				dirBtn.onclick = async () => {
-					s.direction = s.direction === 'desc' ? 'asc' : 'desc';
-					await onChanged();
-					draw();
-				};
 
-				const del = row.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-btn-danger bc-btn-icon' });
-				createIcon(del, 'x', 13);
+				const del = row.createEl('button', {
+					type: 'button',
+					cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-sort-del-btn',
+					attr: { 'aria-label': t('remove_widget') },
+				});
+				createIcon(del, 'trash-2', 13);
 				del.onclick = async () => { view.sorts.splice(idx, 1); await onChanged(); draw(); };
 			});
 
-			const addBtn = sec.createEl('button', { type: 'button', text: t('base_add_sort'), cls: 'bc-btn bc-mono' });
-			addBtn.style.borderStyle = 'dashed';
+			const addBtn = sec.createEl('button', { type: 'button', cls: 'bc-pop-add-btn' });
+			createIcon(addBtn, 'plus', 13);
+			addBtn.createSpan({ text: t('base_add_sort').replace(/^\+\s*/, '') });
 			addBtn.onclick = async () => {
 				view.sorts.push({ id: uid('s'), property: schema[0]?.key ?? 'file.name', direction: 'desc' });
 				await onChanged();
@@ -83,7 +120,7 @@ export function renderSortPopoverButton(
 	};
 }
 
-/** Group-By Popover Button. */
+/** Group-By Popover Button (Obsidian Bases compact single-row style: zero-shift button + property icon + smart direction). */
 export function renderGroupPopoverButton(
 	parent: HTMLElement,
 	view: SavedBaseView,
@@ -94,69 +131,80 @@ export function renderGroupPopoverButton(
 	const wrap = parent.createDiv('bc-dropdown');
 	const hasSavedGroup = Boolean(view.groupBy?.property);
 	const isActive = hasSavedGroup && !pausedByDrill;
-	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost' });
+	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-tb-signal-btn' });
 	btn.dataset.signal = String(isActive);
-	setButtonContent(btn, 'layout-list', t('base_group'), 15);
-	if (isActive) btn.createSpan({ text: `· ${view.groupBy!.property}`, cls: 'bc-mono' });
+	setButtonContent(btn, 'layout-list', t('base_group'), 14);
 
 	btn.onclick = (e) => {
 		e.stopPropagation();
 		if (closePopoverForHost(wrap, 'records-group')) return;
-		const pop = createAnchoredPopover({ host: wrap, key: 'records-group', align: 'right', width: '270px' });
-		let q = '';
+		const pop = createAnchoredPopover({ host: wrap, key: 'records-group', align: 'right', width: '328px' });
+		const schemaMap = new Map(schema.map(p => [p.key, p]));
 
 		const draw = () => {
 			pop.el.empty();
-			const sec = pop.el.createDiv('bc-pop-section');
-			const head = sec.createDiv();
-			head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
-			const h = head.createSpan({ text: t('base_group_by'), cls: 'bc-mono' });
-			h.style.cssText = 'font-size:11px;text-transform:uppercase;color:var(--bc-ink-faint);';
+			const sec = pop.el.createDiv('bc-pop-section bc-bases-pop-compact');
+			sec.createDiv({ text: t('base_group_by'), cls: 'bc-pop-title' });
 
-			if (view.groupBy?.property) {
-				const tools = head.createDiv();
-				tools.style.cssText = 'display:flex;gap:4px;';
-				const dirBtn = tools.createEl('button', { type: 'button', cls: 'bc-span-chip' });
-				createIcon(dirBtn, view.groupBy.direction === 'desc' ? 'arrow-down' : 'arrow-up', 13);
-				dirBtn.dataset.active = 'true';
-				dirBtn.onclick = async () => {
-					view.groupBy!.direction = view.groupBy!.direction === 'desc' ? 'asc' : 'desc';
+			const curProp = view.groupBy?.property ?? '';
+			const curDir: 'asc' | 'desc' = view.groupBy?.direction ?? 'desc';
+			const propDesc = curProp ? schemaMap.get(curProp) : undefined;
+
+			const row = sec.createDiv('bc-sort-row');
+			const propHost = row.createDiv('bc-sort-prop-col');
+			createEditorialDropdown({
+				parent: propHost,
+				fullWidth: true,
+				mono: true,
+				searchable: schema.length > 6,
+				value: curProp,
+				placeholder: t('base_pick_prop'),
+				options: schema.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
+				onChange: async (prop) => {
+					view.groupBy = { property: prop, direction: curDir };
 					await onChanged();
 					draw();
-				};
-				const clrBtn = tools.createEl('button', { type: 'button', cls: 'bc-span-chip bc-btn-danger' });
-				createIcon(clrBtn, 'x', 13);
-				clrBtn.onclick = async () => { view.groupBy = undefined; await onChanged(); pop.close(); };
-			}
+				},
+			});
 
-			const searchIn = sec.createEl('input', { type: 'text', cls: 'bc-input', placeholder: t('base_find_prop'), value: q });
-			searchIn.style.width = '100%';
-			const list = sec.createDiv('bc-dropdown-list bc-scroll');
-			const drawList = () => {
-				list.empty();
-				const shown = q ? schema.filter(p => p.key.toLowerCase().includes(q)) : schema;
-				for (const p of shown) {
-					const it = list.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono', attr: { title: p.key } });
-					it.dataset.active = String(!pausedByDrill && view.groupBy?.property === p.key);
-					const kSpan = it.createSpan({ text: p.key });
-					kSpan.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-					const kindSpan = it.createSpan({ text: p.kind });
-					kindSpan.style.cssText = 'opacity:0.5;font-size:11px;flex-shrink:0;';
-					it.onclick = async () => {
-						view.groupBy = { property: p.key, direction: view.groupBy?.direction ?? 'desc' };
-						await onChanged();
-						pop.close();
-					};
-				}
+			const dirHost = row.createDiv('bc-sort-dir-col');
+			const { button: dirBtn } = createEditorialDropdown<'asc' | 'desc'>({
+				parent: dirHost,
+				fullWidth: true,
+				align: 'right',
+				value: curDir,
+				options: [
+					{ value: 'asc', label: getSortDirectionLabel(propDesc?.type, 'asc') },
+					{ value: 'desc', label: getSortDirectionLabel(propDesc?.type, 'desc') },
+				],
+				onChange: async (dir) => {
+					if (!view.groupBy?.property) return;
+					view.groupBy.direction = dir;
+					await onChanged();
+					draw();
+				},
+			});
+			dirBtn.disabled = !curProp;
+
+			const clrBtn = row.createEl('button', {
+				type: 'button',
+				cls: 'bc-btn bc-btn-ghost bc-btn-icon bc-sort-del-btn',
+				attr: { 'aria-label': t('dp_clear') },
+			});
+			createIcon(clrBtn, 'trash-2', 13);
+			clrBtn.disabled = !curProp;
+			clrBtn.onclick = async () => {
+				if (!view.groupBy) return;
+				view.groupBy = undefined;
+				await onChanged();
+				draw();
 			};
-			searchIn.oninput = () => { q = searchIn.value.trim().toLowerCase(); drawList(); };
-			drawList();
 		};
 		draw();
 	};
 }
 
-/** All-Views & This-View Filter Builder Popover Button (Typed Boolean/Date + Live Space Autocomplete). */
+/** All-Views & This-View Filter Builder Popover Button (zero-shift signal button + Typed Boolean/Date + Live Autocomplete). */
 export function renderFilterPopoverButton(
 	parent: HTMLElement,
 	space: SpaceConfig,
@@ -164,13 +212,14 @@ export function renderFilterPopoverButton(
 	schema: PropertyDescriptor[],
 	records: VaultRecord[],
 	onChanged: () => Promise<void>,
+	opts?: { hideGlobalFilters?: boolean },
 ): void {
+	const hideGlobal = Boolean(opts?.hideGlobalFilters);
 	const wrap = parent.createDiv('bc-dropdown');
-	const count = countFilterRules(space.globalFilters) + countFilterRules(view.filters);
-	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost' });
+	const count = (hideGlobal ? 0 : countFilterRules(space.globalFilters)) + countFilterRules(view.filters);
+	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-tb-signal-btn' });
 	btn.dataset.signal = String(count > 0);
-	setButtonContent(btn, 'list-filter', t('base_filter'), 15);
-	if (count > 0) btn.createSpan({ text: String(count), cls: 'bc-mono' });
+	setButtonContent(btn, 'list-filter', t('base_filter'), 14);
 
 	btn.onclick = (e) => {
 		e.stopPropagation();
@@ -180,20 +229,22 @@ export function renderFilterPopoverButton(
 
 		const draw = () => {
 			pop.el.empty();
+			if (!hideGlobal) {
+				renderFilterGroupEditor({
+					host: pop.el,
+					title: `${t('base_all_views')} (${countFilterRules(space.globalFilters)})`,
+					group: space.globalFilters,
+					schema,
+					records,
+					formulas: space.formulas,
+					suggestionCache,
+					onChanged,
+					onRedraw: draw,
+				});
+			}
+			const viewHost = hideGlobal ? pop.el : pop.el.createDiv('bc-pop-divider');
 			renderFilterGroupEditor({
-				host: pop.el,
-				title: `${t('base_all_views')} (${countFilterRules(space.globalFilters)})`,
-				group: space.globalFilters,
-				schema,
-				records,
-				formulas: space.formulas,
-				suggestionCache,
-				onChanged,
-				onRedraw: draw,
-			});
-			const div = pop.el.createDiv('bc-pop-divider');
-			renderFilterGroupEditor({
-				host: div,
+				host: viewHost,
 				title: `${t('base_this_view')} (${countFilterRules(view.filters)})`,
 				group: view.filters,
 				schema,
@@ -208,7 +259,7 @@ export function renderFilterPopoverButton(
 	};
 }
 
-/** 3-Tier Properties Picker + Add Formula + Hide All Popover Button. */
+/** Obsidian Bases-style Properties Picker ([Checkbox] [Type Icon] [Property Name], active rows draggable with 0px shift). */
 export function renderPropertiesPopoverButton(params: {
 	parent: HTMLElement;
 	studioRoot: HTMLElement;
@@ -220,13 +271,13 @@ export function renderPropertiesPopoverButton(params: {
 }): void {
 	const { parent, studioRoot, space, view, schema, sampleRecord, onChanged } = params;
 	const wrap = parent.createDiv('bc-dropdown');
-	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost' });
-	setButtonContent(btn, 'list', t('base_properties'), 15);
+	const btn = wrap.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost bc-tb-signal-btn' });
+	setButtonContent(btn, 'list', t('base_properties'), 14);
 
 	btn.onclick = (e) => {
 		e.stopPropagation();
 		if (closePopoverForHost(wrap, 'records-props')) return;
-		const pop = createAnchoredPopover({ host: wrap, key: 'records-props', align: 'right', width: '296px' });
+		const pop = createAnchoredPopover({ host: wrap, key: 'records-props', align: 'right', width: '272px' });
 		let q = '';
 		let draggedKey: string | null = null;
 
@@ -235,39 +286,75 @@ export function renderPropertiesPopoverButton(params: {
 		searchIn.style.width = '100%';
 		const list = sec.createDiv('bc-dropdown-list bc-scroll');
 
-		const drawList = () => {
-			list.empty();
-			const activeSchema = schema.filter(p => p.kind !== 'formula' || p.key.slice('formula.'.length) in space.formulas);
-			const byKey = new Map(activeSchema.map(p => [p.key, p]));
-			const visibleSet = new Set<string>();
-			const visibleProps: PropertyDescriptor[] = [];
-
-			for (const key of view.visibleProperties) {
-				const desc = byKey.get(key);
-				if (desc && !visibleSet.has(key)) {
-					visibleSet.add(key);
-					if (!q || desc.key.toLowerCase().includes(q)) {
-						visibleProps.push(desc);
-					}
+		// Freeze row order while popover stays open so clicking checkboxes toggles IN PLACE (no jumping to top!).
+		// Checked properties appear grouped at the top on open and can be drag-reordered at any time.
+		const getActiveSchema = () =>
+			schema.filter(p => p.kind !== 'formula' || p.key.slice('formula.'.length) in space.formulas);
+		const buildInitialOrder = (): string[] => {
+			const activeSchema = getActiveSchema();
+			const validSet = new Set(activeSchema.map(p => p.key));
+			const seen = new Set<string>();
+			const order: string[] = [];
+			for (const k of view.visibleProperties) {
+				if (validSet.has(k) && !seen.has(k)) {
+					seen.add(k);
+					order.push(k);
 				}
 			}
-
-			const hiddenProps = activeSchema.filter(
-				p => !visibleSet.has(p.key) && (!q || p.key.toLowerCase().includes(q)),
-			);
-
-			if (visibleProps.length > 1) {
-				list.createDiv({ text: t('rec_reorder_cols_hint'), cls: 'bc-prop-hint bc-mono' });
+			for (const p of activeSchema) {
+				if (!seen.has(p.key)) {
+					seen.add(p.key);
+					order.push(p.key);
+				}
 			}
+			return order;
+		};
+		let sessionOrder = buildInitialOrder();
+
+		const drawList = () => {
+			const savedScroll = list.scrollTop;
+			list.empty();
+			const activeSchema = getActiveSchema();
+			const byKey = new Map(activeSchema.map(p => [p.key, p]));
+			const visibleSet = new Set(view.visibleProperties);
+			const activeCount = activeSchema.filter(p => visibleSet.has(p.key)).length;
+
+			// Sync any newly added/removed formulas while preserving existing order
+			sessionOrder = sessionOrder.filter(k => byKey.has(k));
+			for (const p of activeSchema) {
+				if (!sessionOrder.includes(p.key)) sessionOrder.push(p.key);
+			}
+
+			const orderedProps = sessionOrder
+				.map(k => byKey.get(k))
+				.filter((p): p is PropertyDescriptor => Boolean(p && (!q || p.key.toLowerCase().includes(q))));
 
 			const renderPropRow = (p: PropertyDescriptor, on: boolean) => {
 				const isFormula = p.kind === 'formula';
 				const rowHost = list.createDiv('bc-prop-row');
 				rowHost.dataset.active = String(on);
 
-				if (on) {
-					const grip = createIcon(rowHost, 'grip-vertical', 13, 'bc-drag-grip');
-					grip.title = t('rec_reorder_cols_hint');
+				const item = rowHost.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
+				const l = item.createSpan('bc-prop-item-main');
+				createEditorialCheckbox({ parent: l, checked: on });
+				const typeIco = createIcon(l, getPropertyTypeIcon(p), 13, 'bc-prop-type-ico');
+				if (on && activeCount > 1) {
+					typeIco.classList.add('is-draggable');
+				}
+				const k = l.createSpan({ text: p.key, cls: 'bc-prop-item-key' });
+				if (isFormula) k.style.color = 'var(--bc-accent)';
+
+				item.onclick = async () => {
+					view.propertiesInitialized = true;
+					view.visibleProperties = on
+						? view.visibleProperties.filter(x => x !== p.key)
+						: [...view.visibleProperties, p.key];
+					drawList();
+					await onChanged();
+				};
+
+				if (on && activeCount > 1) {
+					rowHost.classList.add('is-draggable-row');
 					attachListDragReorder({
 						el: rowHost,
 						container: list,
@@ -280,6 +367,12 @@ export function renderPropertiesPopoverButton(params: {
 							if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
 							const [moved] = view.visibleProperties.splice(fromIdx, 1);
 							view.visibleProperties.splice(toIdx, 0, moved);
+							const sFrom = sessionOrder.indexOf(fromKey);
+							const sTo = sessionOrder.indexOf(toKey);
+							if (sFrom >= 0 && sTo >= 0 && sFrom !== sTo) {
+								const [sMoved] = sessionOrder.splice(sFrom, 1);
+								sessionOrder.splice(sTo, 0, sMoved);
+							}
 							view.propertiesInitialized = true;
 							drawList();
 							await onChanged();
@@ -287,35 +380,14 @@ export function renderPropertiesPopoverButton(params: {
 					});
 				}
 
-				const item = rowHost.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
-				const l = item.createSpan();
-				l.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;';
-				createEditorialCheckbox({ parent: l, checked: on });
-				const k = l.createSpan({ text: p.key, attr: { title: p.key } });
-				k.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-				if (isFormula) k.style.color = 'var(--bc-accent)';
-
-				const kind = item.createSpan({ text: isFormula ? 'ƒx' : p.kind === 'file' ? 'file' : p.type });
-				kind.style.cssText = 'opacity:0.5;font-size:11px;flex-shrink:0;';
-
-				item.onclick = async () => {
-					view.propertiesInitialized = true;
-					view.visibleProperties = on
-						? view.visibleProperties.filter(x => x !== p.key)
-						: [...view.visibleProperties, p.key];
-					drawList();
-					await onChanged();
-				};
-
 				if (isFormula) {
 					const fName = p.key.slice('formula.'.length);
 					const editBtn = rowHost.createEl('button', {
 						type: 'button',
-						cls: 'bc-btn bc-btn-ghost',
-						attr: { title: t('fm_edit_btn'), 'aria-label': t('fm_edit_btn') },
+						cls: 'bc-btn bc-btn-ghost bc-prop-formula-btn',
+						attr: { 'aria-label': t('fm_edit_btn') },
 					});
 					createIcon(editBtn, 'pencil', 12);
-					editBtn.style.cssText = 'width:24px;height:24px;min-height:24px;padding:0;flex-shrink:0;';
 					editBtn.onclick = (ev) => {
 						ev.stopPropagation();
 						pop.close();
@@ -352,11 +424,10 @@ export function renderPropertiesPopoverButton(params: {
 
 					const delBtn = rowHost.createEl('button', {
 						type: 'button',
-						cls: 'bc-btn bc-btn-ghost bc-btn-danger',
-						attr: { title: t('fm_delete_btn'), 'aria-label': t('fm_delete_btn') },
+						cls: 'bc-btn bc-btn-ghost bc-btn-danger bc-prop-formula-btn',
+						attr: { 'aria-label': t('fm_delete_btn') },
 					});
 					createIcon(delBtn, 'x', 12);
-					delBtn.style.cssText = 'width:24px;height:24px;min-height:24px;padding:0;flex-shrink:0;';
 					delBtn.onclick = async (ev) => {
 						ev.stopPropagation();
 						delete space.formulas[fName];
@@ -372,11 +443,8 @@ export function renderPropertiesPopoverButton(params: {
 				}
 			};
 
-			for (const p of visibleProps) renderPropRow(p, true);
-			if (visibleProps.length > 0 && hiddenProps.length > 0) {
-				list.createDiv('bc-prop-divider');
-			}
-			for (const p of hiddenProps) renderPropRow(p, false);
+			for (const p of orderedProps) renderPropRow(p, visibleSet.has(p.key));
+			list.scrollTop = savedScroll;
 		};
 		searchIn.oninput = () => { q = searchIn.value.trim().toLowerCase(); drawList(); };
 		drawList();
@@ -384,8 +452,7 @@ export function renderPropertiesPopoverButton(params: {
 		const foot = sec.createDiv('bc-pop-divider');
 		foot.style.paddingTop = '6px';
 		const addF = foot.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
-		const addFLeft = addF.createSpan();
-		addFLeft.style.cssText = 'display:inline-flex;align-items:center;gap:8px;';
+		const addFLeft = addF.createSpan('bc-prop-item-main');
 		createIcon(addFLeft, 'sigma', 13);
 		addFLeft.createSpan({ text: t('base_add_formula') });
 		addF.style.color = 'var(--bc-accent)';
@@ -406,8 +473,7 @@ export function renderPropertiesPopoverButton(params: {
 		};
 
 		const hideAll = foot.createEl('button', { type: 'button', cls: 'bc-dropdown-item bc-mono' });
-		const hideAllLeft = hideAll.createSpan();
-		hideAllLeft.style.cssText = 'display:inline-flex;align-items:center;gap:8px;';
+		const hideAllLeft = hideAll.createSpan('bc-prop-item-main');
 		createIcon(hideAllLeft, 'eye-off', 13);
 		hideAllLeft.createSpan({ text: t('base_hide_all') });
 		hideAll.style.color = 'var(--bc-ink-muted)';

@@ -25,6 +25,90 @@
 	min-width: 112px;
 }
 
+/* Zero-shift active toolbar buttons (Obsidian Bases style: accent tint + color, 0px width expansion!) */
+.beacon-root.beacon-root .bc-bases-toolbar button.bc-tb-signal-btn[data-signal="true"] {
+	color: var(--bc-accent);
+	background-color: var(--bc-accent-soft);
+	border-color: transparent;
+}
+
+.beacon-root.beacon-root .bc-bases-toolbar button.bc-tb-signal-btn[data-signal="true"]:hover {
+	color: var(--bc-accent);
+	background-color: color-mix(in srgb, var(--bc-accent) 22%, transparent);
+	border-color: transparent;
+}
+
+/* Compact Obsidian Bases-style Sort & Group Popovers */
+.bc-bases-pop-compact {
+	gap: 8px;
+}
+
+.bc-pop-title {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--bc-ink-muted);
+	padding: 0 2px;
+}
+
+.bc-sort-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.bc-sort-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.bc-sort-prop-col {
+	flex: 1 1 0;
+	min-width: 118px;
+}
+
+.bc-sort-dir-col {
+	flex: 0 0 112px;
+}
+
+.beacon-root.beacon-root button.bc-sort-del-btn {
+	width: 28px;
+	height: 28px;
+	min-height: 28px;
+	padding: 0;
+	color: var(--bc-ink-faint);
+	flex-shrink: 0;
+}
+
+.beacon-root.beacon-root button.bc-sort-del-btn:hover:not(:disabled) {
+	color: var(--bc-danger);
+	background-color: color-mix(in srgb, var(--bc-danger) 12%, transparent);
+}
+
+.beacon-root.beacon-root button.bc-pop-add-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	align-self: flex-start;
+	padding: 4px 6px;
+	min-height: 26px;
+	background: transparent;
+	border: none;
+	border-radius: var(--bc-radius);
+	color: var(--bc-ink-muted);
+	font-size: 12px;
+	font-family: var(--bc-font-ui);
+	cursor: pointer;
+	box-shadow: none;
+	transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.beacon-root.beacon-root button.bc-pop-add-btn:hover {
+	color: var(--bc-ink);
+	background-color: var(--bc-surface-subtle);
+}
+
 @container beacon (max-width: 780px) {
 	.bc-bases-toolbar {
 		gap: 8px;
@@ -344,33 +428,50 @@
 	transition: background-color 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
 }
 
-.bc-prop-row[data-active="true"] {
-	padding-left: 3px;
-}
-
 .bc-prop-row > .bc-dropdown-item {
 	flex: 1;
 	min-width: 0;
 }
 
-.bc-prop-row .bc-drag-grip {
-	flex-shrink: 0;
-	color: var(--bc-ink-faint);
-	opacity: 0.55;
-	cursor: grab;
-	transition: opacity 0.12s ease, color 0.12s ease;
+.bc-prop-item-main {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	overflow: hidden;
 }
 
-.bc-prop-row:hover .bc-drag-grip {
-	opacity: 1;
+.bc-prop-item-key {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-prop-type-ico {
+	color: var(--bc-ink-faint);
+	flex-shrink: 0;
+	transition: color 0.12s ease;
+}
+
+.bc-prop-row.is-draggable-row,
+.bc-prop-type-ico.is-draggable {
+	cursor: grab;
+}
+
+.bc-prop-row.is-draggable-row:hover .bc-prop-type-ico {
 	color: var(--bc-accent);
+}
+
+.beacon-root.beacon-root button.bc-prop-formula-btn {
+	width: 24px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0;
+	flex-shrink: 0;
 }
 
 .bc-prop-row.bc-dragging {
 	opacity: 0.42;
-}
-
-.bc-prop-row.bc-dragging .bc-drag-grip {
 	cursor: grabbing;
 }
 

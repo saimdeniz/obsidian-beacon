@@ -157,6 +157,9 @@ export class FormulaEngine {
 		if (key.startsWith('file.')) {
 			return record.fileFields[key];
 		}
+		if (record.addonFields && Object.prototype.hasOwnProperty.call(record.addonFields, key)) {
+			return record.addonFields[key];
+		}
 		if (key.startsWith('formula.')) {
 			const fName = key.slice('formula.'.length);
 			const expr = formulas?.[fName];

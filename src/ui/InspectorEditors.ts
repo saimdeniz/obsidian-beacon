@@ -97,7 +97,7 @@ export function renderInspectorFieldEditor(params: {
 		const calBtn = valCol.createEl('button', {
 			type: 'button',
 			cls: 'bc-btn bc-btn-icon',
-			attr: { title: t('insp_pick_date'), 'aria-label': t('insp_pick_date') },
+			attr: { 'aria-label': t('insp_pick_date') },
 		});
 		createIcon(calBtn, 'calendar', 14);
 		calBtn.style.cssText = 'height:26px;min-height:26px;width:26px;';
@@ -132,7 +132,7 @@ export function renderInspectorFieldEditor(params: {
 				const linkBtn = chip.createEl('button', {
 					type: 'button',
 					cls: 'bc-wikilink-chip',
-					attr: { title: tip, 'aria-label': `${tip}: ${resolved.display}` },
+					attr: { 'aria-label': `${tip}: ${resolved.display}` },
 				});
 				createIcon(linkBtn, 'link-2', 11, '', true);
 				linkBtn.createSpan({ text: resolved.display });
@@ -232,7 +232,7 @@ export function renderInspectorFieldEditor(params: {
 		const jumpBtn = valCol.createEl('button', {
 			type: 'button',
 			cls: 'bc-wikilink-chip bc-wikilink-chip-jump',
-			attr: { title: tip, 'aria-label': `${tip}: ${resolvedLink.display}` },
+			attr: { 'aria-label': `${tip}: ${resolvedLink.display}` },
 		});
 		createIcon(jumpBtn, 'link-2', 12, '', true);
 		jumpBtn.createSpan({ text: resolvedLink.display });
@@ -251,7 +251,7 @@ export function renderInspectorFieldEditor(params: {
 		const pinBtn = valCol.createEl('button', {
 			type: 'button',
 			cls: 'bc-btn bc-btn-ghost bc-btn-icon',
-			attr: { title: tip, 'aria-label': tip },
+			attr: { 'aria-label': tip },
 		});
 		pinBtn.style.cssText = 'height:26px;min-height:26px;width:26px;flex-shrink:0;';
 		pinBtn.disabled = pinLimitReached;

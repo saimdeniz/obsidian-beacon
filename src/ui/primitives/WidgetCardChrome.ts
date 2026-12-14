@@ -12,7 +12,8 @@ import type {
 import { applyWidgetAccentVars } from '../../core/ColorEngine';
 import { composeWidgetDrilldown } from '../../core/DrilldownComposer';
 import { QueryEngine } from '../../core/QueryEngine';
-import { clampWidgetSpan, WIDGET_RULES } from '../../widgets/WidgetRegistry';
+import { beaconExtensions } from '../../core/ExtensionRegistry';
+import { clampWidgetSpan, getWidgetRule, isAddonWidgetType } from '../../widgets/WidgetRegistry';
 import { renderWidgetBody } from '../../widgets/renderWidget';
 import { attachListDragReorder } from './DragReorder';
 import { createIcon } from './Icon';
@@ -40,9 +41,10 @@ export interface WidgetCardChromeOptions {
 	/** Optional previous-period records for period-over-period comparison badges. */
 	previousRecords?: VaultRecord[];
 	previousPeriodLabel?: string;
-	/** Optional active Dashboard Tab filter & name composed into widget drilldowns. */
+	/** Optional active Dashboard Tab filter, name & default drilldown target composed into widget drilldowns. */
 	tabFilter?: FilterGroup | null;
 	tabName?: string;
+	tabDrillTarget?: string;
 	/** Optional drag-and-drop reorder binding when `editMode` is true. */
 	dragReorder?: WidgetCardDragReorderOptions;
 	/** Edit Mode callbacks (omit any action not supported for this card, e.g. overview pins). */
@@ -61,6 +63,7 @@ export interface WidgetCardChromeOptions {
 		operator?: FilterOperator,
 	) => void;
 	onDrillRulesToRecords?: (spaceId: string, filter: DrilldownFilter) => void;
+	onDrillToAddonView?: (addonViewId: string, filter: DrilldownFilter) => void;
 	onOpenInspector?: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void;
 	/** Called when a widget updates its inline settings (e.g. Activity resolution/style, Weekday stack). */
 	onUpdateConfig?: () => Promise<void>;
@@ -128,6 +131,7 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 		previousPeriodLabel,
 		tabFilter,
 		tabName,
+		tabDrillTarget,
 		dragReorder,
 		onSpanChange,
 		onEdit,
@@ -136,12 +140,37 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 		renderExtraEditTools,
 		onDrillToRecords,
 		onDrillRulesToRecords,
+		onDrillToAddonView,
 		onOpenInspector,
 		onUpdateConfig,
 	} = opts;
 
-	const rule = WIDGET_RULES[config.type];
-	if (!rule) return null;
+	const rule = getWidgetRule(config.type);
+	if (!rule) {
+		// Gracefully skip disabled addon widgets in read mode; allow removing them in edit mode
+		if (!editMode || !isAddonWidgetType(config.type)) return null;
+		const cell = grid.createEl('article', {
+			cls: `bc-cell bc-span-${config.span} bc-h-compact`,
+			attr: { 'data-wid': config.id },
+		});
+		const header = cell.createDiv('bc-cell-header');
+		const titleGroup = header.createDiv('bc-cell-title-group');
+		titleGroup.createSpan({ text: title ?? config.title, cls: 'bc-cell-title' });
+		const headerMetaSlot = titleGroup.createDiv('bc-cell-header-meta');
+		const tools = header.createDiv('bc-cell-edit-tools');
+		if (onDelete) {
+			const delBtn = tools.createEl('button', {
+				type: 'button',
+				cls: 'bc-span-chip bc-btn-danger',
+				attr: { title: t('remove_widget') },
+			});
+			createIcon(delBtn, 'x', 12);
+			delBtn.onclick = async (e) => { e.stopPropagation(); await onDelete(); };
+		}
+		const body = cell.createDiv('bc-cell-body');
+		body.createDiv({ text: t('addon_unavailable'), cls: 'bc-widget-empty' });
+		return { cell, header, headerMetaSlot, body, redraw: () => {} };
+	}
 
 	const safeSpan = clampWidgetSpan(config.type, config.span);
 	const heightCls = rule.heightTier === 'compact' ? 'bc-h-compact' : 'bc-h-standard';
@@ -267,13 +296,32 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 			? config
 			: { ...config, field: fieldKey, title: displayTitle };
 
+		const resolveAddonDrillTarget = (): string | null => {
+			// Per-widget drillTarget overrides tab default; omitted/undefined inherits tabDrillTarget
+			const targetId = config.drillTarget !== undefined ? config.drillTarget : tabDrillTarget;
+			if (!targetId || targetId === 'records') return null;
+			const ext = beaconExtensions.getSpaceViewById(targetId);
+			if (!ext) return null;
+			if (!beaconExtensions.isAddonActiveForSpace(ext.addonId, space, records, ext.matchesSpace)) return null;
+			return targetId;
+		};
+
+		const dispatchAddonDrill = (addonViewId: string, filter: DrilldownFilter) => {
+			if (onDrillToAddonView) {
+				onDrillToAddonView(addonViewId, filter);
+			} else {
+				beaconExtensions.openAddonView(addonViewId, undefined, filter);
+			}
+		};
+
 		const handleSingleDrill = (
 			field: string,
 			val: string | null,
 			isEmptyCheck?: boolean,
 			operator: FilterOperator = 'is',
 		) => {
-			if (onDrillRulesToRecords) {
+			const addonTarget = resolveAddonDrillTarget();
+			if (addonTarget || onDrillRulesToRecords) {
 				const composed = composeWidgetDrilldown({
 					space,
 					timeScope,
@@ -287,8 +335,12 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 					isEmptyCheck,
 					operator,
 				});
+				if (addonTarget) {
+					dispatchAddonDrill(addonTarget, composed);
+					return;
+				}
 				if (composed.rules.length > 0 || (composed.groups?.length ?? 0) > 0) {
-					onDrillRulesToRecords(space.id, composed);
+					onDrillRulesToRecords!(space.id, composed);
 					return;
 				}
 			}
@@ -296,7 +348,8 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 		};
 
 		const handleRulesDrill = (filter: DrilldownFilter) => {
-			if (!onDrillRulesToRecords) return;
+			const addonTarget = resolveAddonDrillTarget();
+			if (!addonTarget && !onDrillRulesToRecords) return;
 			const existingGroups = (filter as DrilldownFilter & { groups?: FilterGroup[] }).groups;
 			const composed = composeWidgetDrilldown({
 				space,
@@ -310,7 +363,11 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 				baseGroups: existingGroups,
 				label: filter.label,
 			});
-			onDrillRulesToRecords(space.id, composed);
+			if (addonTarget) {
+				dispatchAddonDrill(addonTarget, composed);
+				return;
+			}
+			onDrillRulesToRecords!(space.id, composed);
 		};
 
 		const canDrillSingle = !editMode && Boolean(onDrillToRecords || onDrillRulesToRecords);
@@ -350,7 +407,12 @@ export function renderWidgetCard(opts: WidgetCardChromeOptions): WidgetCardChrom
 				},
 			});
 		} else {
-			const fieldLabel = config.field === '__schema__' ? t('prop_schema_label') : (config.field || '');
+			const addonExt = isAddonWidgetType(config.type) ? beaconExtensions.getWidgetById(config.type) : undefined;
+			const fieldLabel = addonExt
+				? addonExt.addonName
+				: config.field === '__schema__'
+				? t('prop_schema_label')
+				: (config.field || '');
 			header.createSpan({ text: fieldLabel, cls: 'bc-cell-field' });
 		}
 	}

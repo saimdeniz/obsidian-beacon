@@ -343,7 +343,7 @@ export class ProfilePane {
 						const eBtn = acts.createEl('button', {
 							type: 'button',
 							cls: 'bc-span-chip',
-							attr: { title: t('ix_edit_btn'), 'aria-label': t('ix_edit_btn') },
+							attr: { 'aria-label': t('ix_edit_btn') },
 						});
 						createIcon(eBtn, 'pencil', 11);
 						eBtn.style.border = 'none';
@@ -392,7 +392,7 @@ export class ProfilePane {
 							const dBtn = acts.createEl('button', {
 								type: 'button',
 								cls: 'bc-span-chip bc-btn-danger',
-								attr: { title: t('remove_widget'), 'aria-label': t('remove_widget') },
+								attr: { 'aria-label': t('remove_widget') },
 							});
 							createIcon(dBtn, 'x', 11);
 							dBtn.style.border = 'none';
@@ -595,7 +595,7 @@ export class ProfilePane {
 						const unpin = cardWrap.createEl('button', {
 							type: 'button',
 							cls: 'bc-fav-unpin-btn',
-							attr: { title: t('fav_remove'), 'aria-label': t('fav_remove') },
+							attr: { 'aria-label': t('fav_remove') },
 						});
 						createIcon(unpin, 'heart', 12);
 						unpin.onclick = async (e) => {

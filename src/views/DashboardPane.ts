@@ -12,7 +12,7 @@ import type {
 import type { SpaceIndex } from '../core/SpaceIndex';
 import { QueryEngine } from '../core/QueryEngine';
 import { composeWidgetDrilldown } from '../core/DrilldownComposer';
-import { ensureDashboardTabs, findWidgetInSpace, getActiveDashboardTab } from '../core/DashboardTabs';
+import { ensureDashboardTabs, findWidgetInSpace, findWidgetTabInSpace, getActiveDashboardTab } from '../core/DashboardTabs';
 import { uid } from '../core/utils';
 import { countFilterRules } from '../ui/FilterGroupEditor';
 import { clampWidgetSpan } from '../widgets/WidgetRegistry';
@@ -43,6 +43,7 @@ export interface DashboardPaneCallbacks {
 	onOpenSettings: () => void;
 	onDrillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void;
 	onDrillRulesToRecords?: (spaceId: string, filter: DrilldownFilter) => void;
+	onDrillToAddonView?: (addonViewId: string, filter: DrilldownFilter) => void;
 	onOpenInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void;
 	onActiveTabChanged?: (tabId: string) => void;
 }
@@ -185,6 +186,7 @@ export class DashboardPane {
 					year: settings.activeYear,
 					month: settings.activeMonth,
 					timeScope: settings.activeTimeScope,
+					tabDrillTarget: activeTab.drillTarget,
 					onSave: async (cfg) => {
 						activeTab.widgets.push(cfg);
 						await this.cb.onSave(true);
@@ -519,6 +521,8 @@ export class DashboardPane {
 		const tabFilter = ownerTab?.filter && countFilterRules(ownerTab.filter) > 0
 			? ownerTab.filter
 			: null;
+		const tabDrillTarget = ownerTab?.drillTarget
+			?? (isOverviewPin ? findWidgetTabInSpace(space, config.id)?.drillTarget : undefined);
 
 		renderWidgetCard({
 			grid,
@@ -536,6 +540,7 @@ export class DashboardPane {
 			previousPeriodLabel,
 			tabFilter,
 			tabName: tabFilter ? ownerTab?.name : undefined,
+			tabDrillTarget,
 			dragReorder: {
 				getDraggedId: () => this.draggedWidgetId,
 				setDraggedId: (id) => { this.draggedWidgetId = id; },
@@ -580,6 +585,7 @@ export class DashboardPane {
 					month: settings.activeMonth,
 					timeScope: settings.activeTimeScope,
 					editing: config,
+					tabDrillTarget: ownerTab?.drillTarget,
 					onSave: async (updated) => {
 						const list = ownerTab ? ownerTab.widgets : space.widgets;
 						const idx = list.findIndex(w => w.id === updated.id);
@@ -628,6 +634,7 @@ export class DashboardPane {
 			},
 			onDrillToRecords: this.cb.onDrillToRecords,
 			onDrillRulesToRecords: this.cb.onDrillRulesToRecords,
+			onDrillToAddonView: this.cb.onDrillToAddonView,
 			onOpenInspector: this.cb.onOpenInspector,
 			onUpdateConfig: () => this.cb.onSave(true),
 		});

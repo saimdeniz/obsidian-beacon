@@ -12,4 +12,5 @@ export * from './Icon';
 export * from './DragReorder';
 export * from './ChartTooltip';
 export * from './PaginationBar';
+export * from './PropertyIcon';
 export * from './PropertyPickerPopover';

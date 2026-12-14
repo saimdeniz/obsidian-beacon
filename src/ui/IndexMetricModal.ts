@@ -6,6 +6,7 @@ import type {
 	VaultRecord,
 } from '../types';
 import { Aggregator } from '../core/Aggregator';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { FormulaEngine } from '../core/FormulaEngine';
 import { resolvePropertyFormat } from '../core/NumberFormat';
 import { getCompatibleAggregations } from '../widgets/WidgetRegistry';
@@ -13,6 +14,7 @@ import {
 	createEditorialDropdown,
 	createEditorialToggle,
 	createIcon,
+	getPropertyTypeIcon,
 } from './primitives';
 import { createEditorialModal, createLivePreviewModalController } from './primitives/ModalShell';
 import { uid } from '../settings/SettingsRenderer';
@@ -112,6 +114,9 @@ export function openIndexMetricModal<T extends string = string>(params: {
 	let formulaExpr = initial?.formulaExpr ?? '';
 	let unit = initial?.unit ?? '';
 	let showComparison = Boolean(initial?.showComparison);
+	let addonMetricId = initial?.addonMetricId ?? '';
+	const addonMetrics = !smartCards ? beaconExtensions.getIndexMetricsFor(space, records) : [];
+	let addonPickerOpen = Boolean(addonMetricId && addonMetrics.length > 0);
 
 	const firstNum = schema.find(p => p.kind === 'note' && p.type === 'number');
 	const firstCat = schema.find(p => p.kind === 'note' && (p.type === 'text' || p.type === 'list'));
@@ -185,6 +190,34 @@ export function openIndexMetricModal<T extends string = string>(params: {
 
 			footHint.setText(resolved.sub ? `${p.label} · ${resolved.sub}` : p.label);
 			sBtn.disabled = false;
+			return;
+		}
+
+		if (!smartCards && addonMetricId) {
+			const am = addonMetrics.find(x => x.id === addonMetricId) ?? beaconExtensions.getIndexMetricById(addonMetricId);
+			const computed = am ? am.compute({ space, records }) : { display: '—', sub: t('addon_unavailable') };
+			previewTop.createSpan({
+				text: am ? am.addonName : t('ix_addons_preset'),
+				cls: 'bc-wb-span-badge bc-mono',
+			});
+
+			const canvas = host.createDiv('bc-modal-preview-card bc-ix-preview-canvas');
+			const card = canvas.createDiv('bc-ix-preview-card');
+			const topRow = card.createDiv('bc-ix-preview-top');
+			previewLabelEl = topRow.createSpan({
+				text: label.trim() || am?.label || space.name,
+				cls: 'bc-ix-preview-lbl bc-mono',
+			});
+			const icoWrap = topRow.createSpan('bc-ix-preview-ico');
+			createIcon(icoWrap, am?.icon ?? 'puzzle', 13);
+
+			card.createDiv({ text: computed.display, cls: 'bc-display bc-ix-preview-val', attr: { title: computed.display } });
+			if (computed.sub) {
+				card.createDiv({ text: computed.sub, cls: 'bc-mono bc-ix-preview-sub', attr: { title: computed.sub } });
+			}
+			canvas.createDiv({ text: am?.description ?? t('ix_desc'), cls: 'bc-ix-preview-caption' });
+			footHint.setText(addonMetricId);
+			sBtn.disabled = !am;
 			return;
 		}
 
@@ -451,10 +484,68 @@ export function openIndexMetricModal<T extends string = string>(params: {
 		for (const p of presets) {
 			const b = preRow.createEl('button', { type: 'button', text: p.label, cls: 'bc-span-chip' });
 			b.onclick = () => {
+				addonPickerOpen = false;
+				addonMetricId = '';
 				p.apply();
 				renderForm();
 				renderPreview();
 			};
+		}
+
+		if (addonMetrics.length > 0) {
+			const addonPreBtn = preRow.createEl('button', {
+				type: 'button',
+				text: `${t('ix_addons_preset')} (${addonMetrics.length})`,
+				cls: 'bc-span-chip',
+			});
+			addonPreBtn.dataset.active = String(addonPickerOpen);
+			addonPreBtn.onclick = () => {
+				addonPickerOpen = !addonPickerOpen;
+				if (addonPickerOpen && !addonMetricId) {
+					addonMetricId = addonMetrics[0].id;
+					label = addonMetrics[0].label;
+				} else if (!addonPickerOpen) {
+					addonMetricId = '';
+				}
+				renderForm();
+				renderPreview();
+			};
+		}
+
+		if (addonPickerOpen && addonMetrics.length > 0) {
+			const grid = formCol.createDiv('bc-ix-addon-grid');
+			for (const am of addonMetrics) {
+				const computed = am.compute({ space, records });
+				const optBtn = grid.createEl('button', { type: 'button', cls: 'bc-ix-addon-opt' });
+				optBtn.dataset.active = String(addonMetricId === am.id);
+				const top = optBtn.createDiv('bc-ix-addon-opt-top');
+				top.createSpan({ text: am.label, cls: 'bc-ix-addon-opt-lbl' });
+				top.createSpan({ text: computed.display, cls: 'bc-mono bc-ix-addon-opt-val' });
+				optBtn.createDiv({ text: am.description, cls: 'bc-ix-addon-opt-desc' });
+				optBtn.onclick = () => {
+					addonMetricId = am.id;
+					label = am.label;
+					renderForm();
+					renderPreview();
+				};
+			}
+
+			const lWrapAddon = formCol.createDiv();
+			makeLabel(lWrapAddon, t('ix_label'));
+			const lInAddon = lWrapAddon.createEl('input', {
+				type: 'text',
+				cls: 'bc-input',
+				placeholder: t('ix_label_placeholder'),
+				value: label,
+			});
+			lInAddon.style.width = '100%';
+			lInAddon.oninput = () => {
+				label = lInAddon.value;
+				if (previewLabelEl) previewLabelEl.setText(label.trim() || addonMetrics.find(x => x.id === addonMetricId)?.label || space.name);
+			};
+
+			if (prevScrollTop > 0) formCol.scrollTop = prevScrollTop;
+			return;
 		}
 
 		// Short Label
@@ -484,8 +575,8 @@ export function openIndexMetricModal<T extends string = string>(params: {
 			searchable: true,
 			value: field,
 			options: [
-				{ value: '', label: `${t('agg_count')} (${records.length})` },
-				...schema.map(p => ({ value: p.key, label: p.key, meta: p.type })),
+				{ value: '', label: `${t('agg_count')} (${records.length})`, icon: 'layout-grid' },
+				...schema.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 			],
 			onChange: (v) => {
 				field = v;
@@ -569,6 +660,19 @@ export function openIndexMetricModal<T extends string = string>(params: {
 			await smartCards.onSelectPreset(selectedKind as T, {
 				field: presetFields.get(selectedKind),
 				text: presetTexts.get(selectedKind),
+			});
+			close();
+			return;
+		}
+		if (!smartCards && addonMetricId) {
+			const am = addonMetrics.find(x => x.id === addonMetricId);
+			if (!am) return;
+			await onSaveMetric({
+				id: initial?.id ?? uid('ix'),
+				label: label.trim() || am.label,
+				field: '',
+				aggregation: 'count',
+				addonMetricId: am.id,
 			});
 			close();
 			return;

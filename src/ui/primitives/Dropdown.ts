@@ -1,11 +1,12 @@
 import { createAnchoredPopover } from './Popover';
-import { createIcon } from './Icon';
+import { createIcon, setLucideIcon } from './Icon';
 import { t } from '../../i18n';
 
 export interface DropdownOption<T extends string = string> {
 	value: T;
 	label: string;
 	meta?: string;
+	icon?: string;
 	mono?: boolean;
 }
 
@@ -54,13 +55,35 @@ export function createEditorialDropdown<T extends string = string>(params: {
 	if (fullWidth) button.style.width = '100%';
 	if (minWidth) button.style.minWidth = minWidth;
 
-	const labelSpan = button.createSpan({
+	const triggerInner = button.createSpan();
+	triggerInner.style.cssText = 'display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;';
+	let triggerIco: HTMLElement | null = null;
+	const syncTriggerIcon = (iconName?: string) => {
+		if (iconName) {
+			if (!triggerIco) {
+				triggerIco = createIcon(triggerInner, iconName, 13, 'bc-dd-opt-ico');
+				triggerIco.style.opacity = '0.68';
+				triggerIco.style.flexShrink = '0';
+				triggerInner.insertBefore(triggerIco, triggerInner.firstChild);
+			} else {
+				setLucideIcon(triggerIco, iconName, 13);
+				triggerIco.style.display = '';
+			}
+		} else if (triggerIco) {
+			triggerIco.style.display = 'none';
+		}
+	};
+	syncTriggerIcon(selected?.icon);
+
+	const labelSpan = triggerInner.createSpan({
 		text: selected?.label ?? (currentVal || placeholder),
 	});
 	labelSpan.style.overflow = 'hidden';
 	labelSpan.style.textOverflow = 'ellipsis';
+	labelSpan.style.whiteSpace = 'nowrap';
 	const chev = createIcon(button, 'chevron-down', 13);
 	chev.style.opacity = '0.6';
+	chev.style.flexShrink = '0';
 
 	let openPop: { el: HTMLElement; close: () => void } | null = null;
 
@@ -82,6 +105,7 @@ export function createEditorialDropdown<T extends string = string>(params: {
 		const selectOption = (opt: DropdownOption<T>, restoreFocus = false) => {
 			currentVal = opt.value;
 			labelSpan.setText(opt.label);
+			syncTriggerIcon(opt.icon);
 			openPop?.close();
 			if (restoreFocus) button.focus();
 			onChange(opt.value);
@@ -198,11 +222,20 @@ export function createEditorialDropdown<T extends string = string>(params: {
 				item.setAttribute('role', 'option');
 				item.setAttribute('aria-selected', String(isSelected));
 				item.dataset.active = String(isSelected);
-				item.createSpan({ text: opt.label });
+				const leftWrap = item.createSpan();
+				leftWrap.style.cssText = 'display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden;';
+				if (opt.icon) {
+					const ico = createIcon(leftWrap, opt.icon, 13, 'bc-dd-opt-ico');
+					ico.style.opacity = '0.65';
+					ico.style.flexShrink = '0';
+				}
+				const lbl = leftWrap.createSpan({ text: opt.label });
+				lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
 				if (opt.meta) {
 					const metaEl = item.createSpan({ text: opt.meta, cls: 'bc-mono' });
 					metaEl.style.opacity = '0.55';
 					metaEl.style.fontSize = '11px';
+					metaEl.style.flexShrink = '0';
 				}
 				item.addEventListener('mouseenter', () => {
 					highlightedIndex = idx;

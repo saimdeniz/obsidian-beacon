@@ -38,7 +38,7 @@ export function renderInspectorHeader(params: InspectorHeaderParams): void {
 		const pickBtn = headBtns.createEl('button', {
 			type: 'button',
 			cls: 'bc-insp-ico-btn',
-			attr: { title: t('insp_pick_another'), 'aria-label': t('insp_pick_another') },
+			attr: { 'aria-label': t('insp_pick_another') },
 		});
 		createIcon(pickBtn, 'shuffle', 15);
 		pickBtn.onclick = (e) => {
@@ -50,7 +50,7 @@ export function renderInspectorHeader(params: InspectorHeaderParams): void {
 	const openBtn = headBtns.createEl('button', {
 		type: 'button',
 		cls: 'bc-insp-ico-btn is-accent',
-		attr: { title: t('inspector_open'), 'aria-label': t('inspector_open') },
+		attr: { 'aria-label': t('inspector_open') },
 	});
 	createIcon(openBtn, 'external-link', 15);
 	openBtn.onclick = () => onOpenNote();
@@ -58,7 +58,7 @@ export function renderInspectorHeader(params: InspectorHeaderParams): void {
 	const closeBtn = headBtns.createEl('button', {
 		type: 'button',
 		cls: 'bc-insp-ico-btn',
-		attr: { title: 'Close (Esc)', 'aria-label': 'Close' },
+		attr: { 'aria-label': 'Close (Esc)' },
 	});
 	createIcon(closeBtn, 'x', 15);
 	closeBtn.onclick = onClose;
@@ -75,7 +75,7 @@ export interface InspectorHeroParams {
 }
 
 /** Renders Layer 1: Atmospheric Mini-Hero (cover with corner favorite badge, title, path, 5★ rating) + Pinned Quick-Link Strip. */
-export function renderInspectorHero(params: InspectorHeroParams): void {
+export function renderInspectorHero(params: InspectorHeroParams): HTMLElement {
 	const { body, rec, space, spaceIndex, writeProp, onToggleFavorite, onLinksChanged } = params;
 
 	const isFav = () => (space.pinnedFavorites ?? []).includes(rec.filePath);
@@ -83,8 +83,7 @@ export function renderInspectorHero(params: InspectorHeroParams): void {
 		const syncFavState = (active: boolean) => {
 			btn.dataset.active = String(active);
 			btn.classList.toggle('is-fav', active);
-			btn.title = active ? t('fav_remove') : t('fav_add');
-			btn.setAttribute('aria-label', btn.title);
+			btn.setAttribute('aria-label', active ? t('fav_remove') : t('fav_add'));
 		};
 		syncFavState(isFav());
 		btn.onclick = (e) => {
@@ -161,6 +160,8 @@ export function renderInspectorHero(params: InspectorHeroParams): void {
 		record: rec,
 		onChanged: onLinksChanged,
 	});
+
+	return hero;
 }
 
 export interface HeroRatingControlParams {
@@ -298,7 +299,7 @@ export function renderHeroRatingControl(params: HeroRatingControlParams): void {
 		const clearBtn = bar.createEl('button', {
 			type: 'button',
 			cls: 'bc-insp-star-clear',
-			attr: { title: t('dp_clear'), 'aria-label': t('dp_clear') },
+			attr: { 'aria-label': t('dp_clear') },
 		});
 		createIcon(clearBtn, 'x', 11);
 		clearBtn.onclick = (e) => {

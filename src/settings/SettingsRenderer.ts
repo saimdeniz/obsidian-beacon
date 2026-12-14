@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import { renderSpacesTab, type SpaceSubTabId } from './SpacesTab';
 import { renderAppearanceTab } from './AppearanceTab';
 import { renderProfileTab } from './ProfileTab';
+import { renderAddonsTab } from './AddonsTab';
 import { renderBackupTab } from './BackupTab';
 
 export function uid(prefix = 'id'): string {
@@ -52,7 +53,7 @@ export function createEmptySpace(name: string): SpaceConfig {
 	};
 }
 
-export type SettingsTabId = 'spaces' | 'profile' | 'appearance' | 'backup';
+export type SettingsTabId = 'spaces' | 'profile' | 'appearance' | 'addons' | 'backup';
 
 export interface SettingsHostCallbacks {
 	app: App;
@@ -71,6 +72,8 @@ export interface SettingsHostCallbacks {
 export class SettingsRenderer {
 	private activeTab: SettingsTabId = 'spaces';
 	private editingSpaceId: string | null = null;
+	private editingAddonId: string | null = null;
+	private addonSettingsCleanup: (() => void) | null = null;
 	private spaceSubTab: SpaceSubTabId = 'general';
 	private activeBgTone: 'A' | 'B' = 'A';
 	private profilePreviewMode: 'expanded' | 'slim' = 'expanded';
@@ -83,11 +86,20 @@ export class SettingsRenderer {
 		Object.assign(this.cb, partial);
 	}
 
-	setActiveTab(tab: SettingsTabId): void {
+	setActiveTab(tab: SettingsTabId, addonId?: string): void {
 		this.activeTab = tab;
+		if (addonId) this.editingAddonId = addonId;
+	}
+
+	private runAddonCleanup(): void {
+		if (this.addonSettingsCleanup) {
+			try { this.addonSettingsCleanup(); } catch { /* ignore */ }
+			this.addonSettingsCleanup = null;
+		}
 	}
 
 	render(container: HTMLElement): void {
+		this.runAddonCleanup();
 		const { app, settings, spaceIndex, isEmbeddedInStudio, onSave } = this.cb;
 		if (!settings.background) settings.background = { ...DEFAULT_BACKGROUND };
 
@@ -119,6 +131,7 @@ export class SettingsRenderer {
 			{ id: 'spaces',     label: t('set_tab_spaces') },
 			{ id: 'profile',    label: t('set_tab_profile') },
 			{ id: 'appearance', label: t('set_tab_appearance') },
+			{ id: 'addons',     label: t('set_tab_addons') },
 			{ id: 'backup',     label: t('set_tab_backup') },
 		];
 
@@ -168,6 +181,16 @@ export class SettingsRenderer {
 				activeBgTone: this.activeBgTone,
 				onSelectBgTone: (tone) => { this.activeBgTone = tone; },
 				applyLiveTheme: applySelfTheme,
+				rerender: rerenderLocal,
+				onSave,
+			});
+		} else if (this.activeTab === 'addons') {
+			this.addonSettingsCleanup = renderAddonsTab({
+				parent: wrap,
+				settings,
+				spaceIndex,
+				editingAddonId: this.editingAddonId,
+				onSelectAddon: (id) => { this.editingAddonId = id; },
 				rerender: rerenderLocal,
 				onSave,
 			});

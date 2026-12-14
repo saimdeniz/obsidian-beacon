@@ -2,7 +2,7 @@ import type { FilterGroup, PropertyType } from './records';
 
 // ─── Widget Types & Fixed Layout Constraints ──────────────────────────────────
 
-export type WidgetType =
+export type BuiltinWidgetType =
 	| 'metric'
 	| 'formula'
 	| 'progress'
@@ -19,6 +19,9 @@ export type WidgetType =
 	| 'ranking'
 	| 'streak'
 	| 'crosstab';
+
+export type AddonWidgetType = `addon:${string}`;
+export type WidgetType = BuiltinWidgetType | AddonWidgetType;
 
 export type WidgetSpan = 3 | 4 | 5 | 6 | 7 | 8 | 12;
 export type WidgetHeightTier = 'compact' | 'standard';
@@ -102,6 +105,8 @@ export interface WidgetConfig {
 	accentColor?: string;                  // Optional per-widget hex accent color (inherits Studio accent when unset)
 	// Cross-tab options
 	secondaryField?: string;               // Column category/year for crosstab
+	// Optional drilldown view override ('records' / omitted = Library, or an active Addon Space View ID)
+	drillTarget?: string;
 }
 
 export interface IndexMetricConfig {
@@ -112,4 +117,6 @@ export interface IndexMetricConfig {
 	formulaExpr?: string;
 	unit?: string;
 	showComparison?: boolean;
+	/** Optional opt-in addon index metric ID (e.g. `addon:myaddon:active-count`). */
+	addonMetricId?: string;
 }

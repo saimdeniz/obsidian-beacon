@@ -542,6 +542,54 @@
 	border-bottom-color: var(--bc-accent);
 }
 
+.bc-archive-addon-tag {
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--bc-ink-faint);
+	padding-right: 12px;
+	margin-right: 4px;
+	border-right: 1px solid var(--bc-border);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.beacon-root.beacon-root button.bc-archive-addon-switcher {
+	height: 28px;
+	min-height: 28px;
+	padding: 0 12px 0 2px;
+	margin-right: 4px;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--bc-ink-muted);
+	background: transparent;
+	border: none;
+	border-right: 1px solid var(--bc-border);
+	border-radius: 0;
+	cursor: pointer;
+	white-space: nowrap;
+	flex-shrink: 0;
+	box-shadow: none;
+	transition: color 0.14s ease;
+}
+
+.beacon-root.beacon-root button.bc-archive-addon-switcher:hover {
+	color: var(--bc-ink);
+	background: transparent;
+}
+
+.bc-archive-bar-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+	margin-left: 12px;
+}
+
 /* ── Responsive Profile Banner & Archive Sub-Nav ─────────────────────────── */
 @container beacon (max-width: 640px) {
 	.bc-shared-archive-shell {

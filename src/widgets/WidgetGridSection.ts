@@ -25,6 +25,7 @@ export interface WidgetGridSectionParams {
 	onWidgetsChanged: (nextWidgets: WidgetConfig[]) => Promise<void>;
 	onDrillToRecords: (spaceId: string, field: string, value: string | null, isEmptyCheck?: boolean, operator?: FilterOperator) => void;
 	onDrillRulesToRecords?: (spaceId: string, filter: DrilldownFilter) => void;
+	onDrillToAddonView?: (addonViewId: string, filter: DrilldownFilter) => void;
 	onOpenInspector: (space: SpaceConfig, records: VaultRecord[], filePath: string) => void;
 }
 
@@ -37,7 +38,7 @@ export function renderWidgetGridSection(params: WidgetGridSectionParams): void {
 	const {
 		container, studioRoot, space, widgets, records, schema, editMode,
 		year, month, timeScope = 'library',
-		onWidgetsChanged, onDrillToRecords, onDrillRulesToRecords, onOpenInspector,
+		onWidgetsChanged, onDrillToRecords, onDrillRulesToRecords, onDrillToAddonView, onOpenInspector,
 	} = params;
 
 	const validWidgets = widgets.filter(w => !w.isSection);
@@ -103,6 +104,7 @@ export function renderWidgetGridSection(params: WidgetGridSectionParams): void {
 			},
 			onDrillToRecords,
 			onDrillRulesToRecords,
+			onDrillToAddonView,
 			onOpenInspector,
 			onUpdateConfig: () => onWidgetsChanged([...widgets]),
 		});

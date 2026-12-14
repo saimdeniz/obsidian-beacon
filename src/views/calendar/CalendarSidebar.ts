@@ -429,7 +429,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 	const todayPill = railBody.createEl('button', {
 		type: 'button',
 		cls: 'bc-cal-rail-today',
-		attr: { title: `${t('cal_today')} · ${todayIso}`, 'aria-label': t('cal_today') },
+		attr: { 'aria-label': `${t('cal_today')} · ${todayIso}` },
 	});
 	todayPill.createSpan({ text: monthsShort[now.getUTCMonth()].toUpperCase(), cls: 'bc-mono bc-cal-rail-today-mo' });
 	todayPill.createSpan({ text: String(now.getUTCDate()).padStart(2, '0'), cls: 'bc-display bc-cal-rail-today-day' });
@@ -446,7 +446,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 	const railPrev = miniStepBtns.createEl('button', {
 		type: 'button',
 		cls: 'bc-cal-rail-step-btn',
-		attr: { title: t('inspector_prev'), 'aria-label': t('inspector_prev') },
+		attr: { 'aria-label': t('inspector_prev') },
 	});
 	createIcon(railPrev, 'chevron-left', 13);
 	railPrev.onclick = () => onStepPeriod(-1);
@@ -454,7 +454,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 	const railNext = miniStepBtns.createEl('button', {
 		type: 'button',
 		cls: 'bc-cal-rail-step-btn',
-		attr: { title: t('inspector_next'), 'aria-label': t('inspector_next') },
+		attr: { 'aria-label': t('inspector_next') },
 	});
 	createIcon(railNext, 'chevron-right', 13);
 	railNext.onclick = () => onStepPeriod(1);
@@ -470,7 +470,7 @@ export function renderCalendarSidebar(params: CalendarSidebarParams): CalendarSi
 		const btn = railLayouts.createEl('button', {
 			type: 'button',
 			cls: 'bc-cal-rail-icon-btn',
-			attr: { title: opt.label, 'aria-label': opt.label },
+			attr: { 'aria-label': opt.label },
 		});
 		btn.dataset.active = String(layout === opt.value && viewMode !== 'year');
 		createIcon(btn, opt.icon, 15);

@@ -12,6 +12,7 @@ import {
 	createEditorialDropdown,
 	createEditorialSegmented,
 	createIcon,
+	getPropertyTypeIcon,
 	openEditorialDatePicker,
 } from './primitives';
 import { t, type I18nKey } from '../i18n';
@@ -165,7 +166,7 @@ export function renderFilterGroupEditor(params: {
 			mono: true,
 			searchable: schema.length > 6,
 			value: rule.property,
-			options: schema.map(p => ({ value: p.key, label: p.key, meta: p.type })),
+			options: schema.map(p => ({ value: p.key, label: p.key, icon: getPropertyTypeIcon(p) })),
 			onChange: async (prop) => {
 				rule.property = prop;
 				const nextDesc = schemaMap.get(prop);

@@ -35,7 +35,7 @@ A customizable Space home combining an editorial **Hero Banner**, a **1–6 tile
 A fast, visual explorer for browsing, filtering, grouping, and organizing thousands of notes in a Space.
 
 - **Cards & Table Layouts:** Switch seamlessly between responsive poster grids (with live card size, aspect ratio, and `cover`/`contain` fit) and structured data tables.
-- **Saved Views & Multi-Layer Filters:** Save unlimited custom views per Space with nested `AND`/`OR` filter groups, dynamic relative date operators (`last 7/30/90 days`, `this month`, `this year`, `next 30 days`), sorting, grouping (with Collapse/Expand All), and column summary footers (`count`, `sum`, `avg`, `min`, `max`, `filled`, `empty`).
+- **Saved Views & Multi-Layer Filters:** Save unlimited custom views per Space with nested `AND`/`OR` filter groups (`All views` & `This view`), dynamic relative date operators (`last 7/30/90 days`, `this month`, `this year`, `next 30 days`), Obsidian Bases-style zero-shift Sort/Group/Filter/Properties popovers with property-type icons, inline Display sliders inside **Configure view**, in-place Properties drag-reordering, and column summary footers (`count`, `sum`, `avg`, `min`, `max`, `filled`, `empty`).
 - **Inline Table Editing:** Double-click table cells to edit text, numbers, booleans, dates, or tags/lists inline with autocomplete suggestions.
 - **Endless Scroll or Pagination:** Switch globally between smooth endless batch loading and classic bottom pagination (`Settings → Appearance`).
 - **Filtered Serendipity:** Pick a random record respecting your active Library filters via Command Palette (`Pick Random Record`).
@@ -66,7 +66,7 @@ Build multi-tab analytics dashboards tailored to each Space with a **12-column d
 
 - **Per-Widget 16M Accent Color:** Give any individual widget its own custom color from a full 2D HSL picker (`Edit Widget → Display & Layout → Widget accent color`) with live 60fps preview and 1-click reset to Studio default.
 - **In-Widget Field Tabs:** Attach up to 4 alternate properties to any widget to flip perspectives in place without duplicating cards.
-- **Reusable Templates & Sub-Tabs:** Save/apply dashboard layouts as templates and organize Space analytics into custom filterable sub-tabs.
+- **Reusable Templates & Sub-Tabs:** Save/apply dashboard layouts as templates, organize Space analytics into custom filterable sub-tabs, and optionally set a tab-level **Click opens** default (with per-widget override) to route clicks to Library or any linked Addon view.
 - **Cross-Space Overview:** Toggle **Overview** in the Stats header to compare **Archive Mix**, **Cross-Space Activity**, **Unified Heatmap**, and **Pinned Widgets** across all your Spaces at once.
 
 ![Stats Analytics Dashboard](docs/media/stats.png)
@@ -123,7 +123,7 @@ Chronological activity log for Spaces with start/end date tracking.
 ---
 
 ### 7. Side Inspector & Profile
-- **Side Inspector:** Slide-over editorial drawer for any record featuring a cover-mounted favorite toggle, half-star rating bar (auto-scaled to your Space's numeric scale), pinned external URL links, draggable **Quick Fields**, searchable property organizer, read-only `[[Wikilink]]` cross-Space navigation with back-stack + **Referenced By** backlinks, and an optional bottom **Note** editor that safely preserves YAML frontmatter.
+- **Side Inspector:** Slide-over editorial drawer for any record featuring a cover-mounted favorite toggle, half-star rating bar (auto-scaled to your Space's numeric scale), pinned external URL links, **Pinned Readouts** (formatted metric cards honoring your Space's duration/number display formats), **2 / 3 / 4-column** draggable **Quick Fields**, searchable property organizer, read-only `[[Wikilink]]` cross-Space navigation with back-stack + **Referenced By** backlinks, an optional bottom **Note** editor that safely preserves YAML frontmatter, and opt-in Addon slots (`body` sections & Hero corner badges).
 - **Profile:** Personal archive hub with customizable banner/avatar/bio, 1–6 customizable Bento summary cards, pinned Favorites shelf, and embedded Stats widgets.
 
 ![Side Inspector](docs/media/inspector.png)
@@ -143,6 +143,21 @@ Chronological activity log for Spaces with start/end date tracking.
 - **Independent Multi-Leaf Tabs:** Open multiple Beacon tabs side by side in Obsidian — each tab preserves its own active Space, View, and Time Scope independently.
 - **Obsidian Command Palette:** Bind custom hotkeys in Obsidian's native **Settings → Hotkeys** for `Open Dashboard`, `Open Library`, `Open Calendar`, `Open Stats`, `Open History`, `Open Shelves`, `Open Stats Overview`, `Open Settings`, `Pick Random Record`, `Jump to Today`, `Previous Period`, and `Next Period`.
 - **Full JSON Backup & Space Cloning:** Export/import your entire Beacon configuration (all Spaces, themes, widgets, views, profiles, and layouts) or clone any Space setup in `Settings → Backup`.
+
+---
+
+## Addon Extension API & SDK (`v2`)
+
+Beacon includes an opt-in **Extension API** so independent Obsidian companion plugins can extend any Space cleanly while keeping Beacon's core 100% domain-agnostic:
+
+- **Zero-Touch Core & Central Management:** Enable/disable installed addons and link them to specific Spaces centrally in **Settings → Addons** (with native Obsidian `SecretComponent` styling and autocomplete suggesters).
+- **Shared Addon Shell & Library Parity:** Addons mount under the top-bar **Addons** tab using Beacon's shared Archive Banner, sub-tab switcher, Top Bar utility actions, and **`api.ui.renderCollectionView`** (inheriting Saved Views, isolated `All views` + `This view` filters, Cards/Table layouts, Display sliders, Sort/Group/Properties, and Stats drilldown `Save as View` with zero duplicated UI).
+- **Virtual Read-Only Record Fields (`registerRecordFields`):** Inject computed read-only fields into Beacon's `SpaceIndex` (never written to YAML) to unlock all 14 native Stats widgets and Library/Addon filtering & sorting automatically.
+- **Stats Index Metrics & Side Inspector Slots:** Register custom KPI tiles in the Stats Index Strip (`registerIndexMetric`) and contextual blocks or compact Hero corner badges in the Side Inspector (`registerInspectorSection` with `slot: 'body' | 'hero'`).
+
+Build your own Beacon addon using the developer guide and TypeScript definitions:
+- [docs/ADDONS.md](docs/ADDONS.md) — Architecture, lifecycle, quick-start template, and best practices
+- [docs/beacon-api.d.ts](docs/beacon-api.d.ts) — Complete TypeScript declarations for `BeaconPublicAPI` (`v2`)
 
 ---
 
@@ -177,15 +192,19 @@ npm run build
 ### Project Structure
 
 ```text
+docs/
+├── ADDONS.md        # Beacon Addon Extension API (v2) developer guide
+└── beacon-api.d.ts  # Public TypeScript SDK declarations
+
 src/
-├── core/          # SpaceIndex, QueryEngine, FormulaEngine, Aggregators, ColorEngine, AmbientEngine
-├── i18n/          # English & Turkish locales (100% key parity enforced by tests)
-├── settings/      # Modular Settings tabs (Spaces, Profile, Appearance, Backup)
-├── styles/        # 18 modular CSS files bundled into dist/styles.css
-├── types/         # Strict TypeScript interfaces for Spaces, Views, Widgets & Settings
-├── ui/            # Primitives, SideInspector, WidgetBuilderModal, QuickSwitcher, FilterEditor
-├── views/         # HomeDashboard, Records, Calendar, Stats/Overview, History, Notes, Shelves, Profile
-└── widgets/       # 14 analytical widget renderers & shared WidgetCardChrome
+├── core/            # SpaceIndex, QueryEngine, FormulaEngine, ExtensionRegistry, ColorEngine, AmbientEngine
+├── i18n/            # English & Turkish locales (100% key parity enforced by tests)
+├── settings/        # Modular Settings tabs (Spaces, Profile, Appearance, Addons, Backup)
+├── styles/          # 18 modular CSS files bundled into dist/styles.css
+├── types/           # Strict TypeScript interfaces for Spaces, Views, Widgets & Settings
+├── ui/              # Primitives, SideInspector, WidgetBuilderModal, QuickSwitcher, FilterEditor
+├── views/           # HomeDashboard, Records/CollectionViewHost, Calendar, Stats/Overview, History, Notes, Shelves, Profile
+└── widgets/         # 14 analytical widget renderers & shared WidgetCardChrome
 ```
 
 ---

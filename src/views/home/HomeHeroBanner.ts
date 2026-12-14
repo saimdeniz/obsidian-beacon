@@ -135,7 +135,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 				const eBtn = acts.createEl('button', {
 					type: 'button',
 					cls: 'bc-span-chip',
-					attr: { title: t('ix_edit_btn'), 'aria-label': t('ix_edit_btn') },
+					attr: { 'aria-label': t('ix_edit_btn') },
 				});
 				createIcon(eBtn, 'pencil', 11);
 				eBtn.style.border = 'none';
@@ -145,7 +145,7 @@ export function renderHeroBanner(container: HTMLElement, opts: HeroBannerOptions
 				const dBtn = acts.createEl('button', {
 					type: 'button',
 					cls: 'bc-span-chip bc-btn-danger',
-					attr: { title: t('remove_widget'), 'aria-label': t('remove_widget') },
+					attr: { 'aria-label': t('remove_widget') },
 				});
 				createIcon(dBtn, 'x', 11);
 				dBtn.style.border = 'none';

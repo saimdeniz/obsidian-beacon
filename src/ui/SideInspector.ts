@@ -4,8 +4,10 @@ import type { SpaceIndex } from '../core/SpaceIndex';
 import { clamp, isEditableFocused } from '../core/utils';
 import { closeAllPopovers, createIcon } from './primitives';
 import { renderInspectorHeader, renderInspectorHero } from './inspector/InspectorHeroSection';
+import { renderInspectorReadoutsSection } from './inspector/InspectorReadoutsSection';
 import { renderInspectorNoteSection } from './inspector/InspectorNoteSection';
 import { buildSpaceValuePool, renderInspectorFieldSections } from './inspector/InspectorFieldOrganizer';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { getIncomingBacklinks } from '../core/WikilinkResolver';
 import { t } from '../i18n';
 
@@ -56,8 +58,16 @@ export class SideInspector {
 	/** Context captured synchronously around a wikilink/backlink jump so the nested `open()` pushes it. */
 	private pendingPush: InspectorBackEntry | null = null;
 	private restoringBack = false;
+	private addonCleanups: (() => void)[] = [];
 
 	constructor(private app: App, private spaceIndex: SpaceIndex) {}
+
+	private runAddonCleanups(): void {
+		for (const fn of this.addonCleanups) {
+			try { fn(); } catch { /* ignore addon inspector teardown failure */ }
+		}
+		this.addonCleanups = [];
+	}
 
 	private enqueueFileWrite(filePath: string, task: () => Promise<void>): Promise<void> {
 		const prev = this.writeQueues.get(filePath) ?? Promise.resolve();
@@ -165,6 +175,7 @@ export class SideInspector {
 
 		const renderDrawer = () => {
 			closeAllPopovers();
+			this.runAddonCleanups();
 			this.noteLoadToken++;
 			this.unloadNoteComponent();
 			cancelActiveNoteEdit = null;
@@ -255,7 +266,7 @@ export class SideInspector {
 			}
 
 			// ── LAYER 1: Atmospheric Mini-Hero + Pinned Quick-Link Strip ───
-			renderInspectorHero({
+			const heroEl = renderInspectorHero({
 				body,
 				rec,
 				space,
@@ -267,6 +278,69 @@ export class SideInspector {
 					renderDrawer();
 				},
 			});
+
+			// ── LAYER 1.5: Pinned Formatted Readouts Strip (Space Formats / Formulas) ─
+			renderInspectorReadoutsSection({
+				body,
+				rec,
+				space,
+				schema,
+				persistSpace,
+				renderDrawer,
+			});
+
+			// ── LAYER 1.75: Opt-in Addon Inspector Sections & Hero Badges (0 addons = 0 DOM) ─
+			const addonSections = beaconExtensions.getInspectorSectionsFor(
+				rec,
+				space,
+				this.spaceIndex.getBaseRecords(space),
+			);
+			const heroAddonSections = addonSections.filter(ext => ext.slot === 'hero');
+			if (heroAddonSections.length > 0) {
+				const badgesHost = heroEl.createDiv('bc-insp-hero-badges');
+				for (const ext of heroAddonSections) {
+					const slotEl = badgesHost.createDiv('bc-insp-hero-badge-group');
+					slotEl.dataset.addonId = ext.addonId;
+					try {
+						const cleanup = ext.render({
+							container: slotEl,
+							studioRoot,
+							space,
+							record: rec,
+							schema,
+							ui: beaconExtensions.sharedUI,
+							onRecordMutated,
+						});
+						if (typeof cleanup === 'function') this.addonCleanups.push(cleanup);
+						if (!slotEl.childElementCount) slotEl.remove();
+					} catch (err) {
+						console.error(`[Beacon] Addon hero inspector badge "${ext.id}" failed:`, err);
+						slotEl.remove();
+					}
+				}
+				if (!badgesHost.childElementCount) badgesHost.remove();
+			}
+
+			for (const ext of addonSections) {
+				if (ext.slot === 'hero') continue;
+				const addonHost = body.createDiv('bc-insp-addon-host');
+				addonHost.dataset.addonId = ext.addonId;
+				try {
+					const cleanup = ext.render({
+						container: addonHost,
+						studioRoot,
+						space,
+						record: rec,
+						schema,
+						ui: beaconExtensions.sharedUI,
+						onRecordMutated,
+					});
+					if (typeof cleanup === 'function') this.addonCleanups.push(cleanup);
+				} catch (err) {
+					console.error(`[Beacon] Addon inspector section "${ext.id}" failed:`, err);
+					addonHost.remove();
+				}
+			}
 
 			// ── LAYERS 2 & 3: Quick Fields, Organize Panel, Details & Tech ─
 			const orgListEl = renderInspectorFieldSections({
@@ -405,6 +479,7 @@ export class SideInspector {
 
 	private teardown(): void {
 		closeAllPopovers();
+		this.runAddonCleanups();
 		this.noteLoadToken++;
 		this.unloadNoteComponent();
 		if (this.escHandler && this.boundDoc) {

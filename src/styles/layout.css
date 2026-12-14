@@ -28,6 +28,8 @@
 	border-bottom: 1px solid var(--bc-border);
 	background: var(--bc-surface);
 	flex-shrink: 0;
+	position: relative;
+	z-index: 20;
 }
 
 .bc-topbar-left {
@@ -139,12 +141,160 @@
 	box-shadow: none;
 }
 
-.beacon-root.beacon-root .bc-nav button.bc-nav-tab[data-active="true"] {
+.beacon-root.beacon-root .bc-nav button.bc-nav-tab[data-active="true"],
+.beacon-root.beacon-root .bc-nav-dd-wrap button.bc-nav-dd-btn[data-active="true"] {
 	color: var(--bc-ink);
 	background: transparent;
 	background-color: transparent;
 	border-bottom-color: var(--bc-accent);
 	box-shadow: none;
+}
+
+/* ── Addons Hover Dropdown (Only rendered when active Space has >=1 matching addon view) ── */
+.bc-nav-dd-wrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	height: 100%;
+	flex-shrink: 0;
+}
+
+.beacon-root.beacon-root .bc-nav-dd-wrap button.bc-nav-dd-btn {
+	height: 48px;
+	min-height: 48px;
+	padding: 0 11px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	font-size: 12px;
+	font-family: var(--bc-font-ui);
+	color: var(--bc-ink-muted);
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	background-color: transparent;
+	cursor: pointer;
+	white-space: nowrap;
+	flex-shrink: 0;
+	box-shadow: none;
+	transition: color 0.14s ease, border-color 0.14s ease, padding 0.14s ease, width 0.14s ease;
+}
+
+.beacon-root.beacon-root .bc-nav-dd-wrap button.bc-nav-dd-btn:hover,
+.beacon-root.beacon-root .bc-nav-dd-wrap:hover button.bc-nav-dd-btn {
+	color: var(--bc-ink);
+	background: transparent;
+	background-color: transparent;
+	box-shadow: none;
+}
+
+.bc-nav-dd-chev {
+	opacity: 0.65;
+	transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.bc-nav-dd-wrap:hover .bc-nav-dd-chev,
+.bc-nav-dd-wrap.is-open .bc-nav-dd-chev {
+	transform: rotate(180deg);
+	opacity: 1;
+}
+
+.bc-nav-dd-menu {
+	position: absolute;
+	top: calc(100% + 1px);
+	left: -4px;
+	min-width: 148px;
+	max-width: 220px;
+	padding: 5px;
+	background: color-mix(in srgb, var(--bc-surface-elevated) 92%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	border: none;
+	border-radius: var(--bc-radius);
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), 0 0 0 1px color-mix(in srgb, var(--bc-border) 60%, transparent);
+	z-index: 60;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(-3px);
+	pointer-events: none;
+	transition: opacity 0.13s ease, transform 0.13s ease, visibility 0.13s ease;
+}
+
+/* Invisible hover bridge so moving mouse down into menu never closes it */
+.bc-nav-dd-menu::before {
+	content: "";
+	position: absolute;
+	top: -10px;
+	left: 0;
+	right: 0;
+	height: 10px;
+}
+
+.bc-nav-dd-wrap:hover .bc-nav-dd-menu,
+.bc-nav-dd-wrap.is-open .bc-nav-dd-menu {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+
+.beacon-root.beacon-root .bc-nav-dd-menu button.bc-nav-dd-item {
+	width: 100%;
+	height: 30px;
+	min-height: 30px;
+	padding: 0 10px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	text-align: left;
+	background: transparent;
+	background-color: transparent;
+	border: none;
+	border-radius: 2px;
+	color: var(--bc-ink);
+	font-size: 12px;
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.beacon-root.beacon-root .bc-nav-dd-menu button.bc-nav-dd-item:hover {
+	background-color: var(--bc-surface-subtle);
+}
+
+.beacon-root.beacon-root .bc-nav-dd-menu button.bc-nav-dd-item[data-active="true"] {
+	background-color: var(--bc-accent-soft);
+	color: var(--bc-ink);
+	font-weight: 500;
+}
+
+.beacon-root.beacon-root .bc-nav-dd-menu button.bc-nav-dd-item.is-muted {
+	color: var(--bc-ink-muted);
+}
+
+.bc-nav-dd-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bc-nav-dd-meta {
+	font-size: 11px;
+	color: var(--bc-ink-faint);
+	flex-shrink: 0;
+}
+
+.bc-nav-dd-sep {
+	height: 1px;
+	background: var(--bc-border);
+	margin: 4px 6px;
 }
 
 .bc-topbar-right {
@@ -395,13 +545,15 @@
 }
 
 /* ── Topbar Tier 3: Dynamic Icon-Only Nav (Overflow Detector OR ≤960px / ≤640px) */
-.bc-topbar[data-nav-mode="icons"] .bc-nav-tab-lbl {
+.bc-topbar[data-nav-mode="icons"] .bc-nav-tab-lbl,
+.bc-topbar[data-nav-mode="icons"] .bc-nav-dd-chev {
 	display: none;
 }
 .beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav-tab-ico {
 	display: inline-flex;
 }
-.beacon-root.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav button.bc-nav-tab {
+.beacon-root.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav button.bc-nav-tab,
+.beacon-root.beacon-root .bc-topbar[data-nav-mode="icons"] .bc-nav-dd-wrap button.bc-nav-dd-btn {
 	width: 36px;
 	padding: 0;
 	justify-content: center;
@@ -419,13 +571,15 @@
 }
 
 @container beacon (max-width: 960px) {
-	.bc-topbar[data-has-time="true"] .bc-nav-tab-lbl {
+	.bc-topbar[data-has-time="true"] .bc-nav-tab-lbl,
+	.bc-topbar[data-has-time="true"] .bc-nav-dd-chev {
 		display: none;
 	}
 	.beacon-root .bc-topbar[data-has-time="true"] .bc-nav-tab-ico {
 		display: inline-flex;
 	}
-	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab {
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav button.bc-nav-tab,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="true"] .bc-nav-dd-wrap button.bc-nav-dd-btn {
 		width: 36px;
 		padding: 0;
 		justify-content: center;
@@ -486,13 +640,15 @@
 @container beacon (max-width: 640px) {
 	.bc-workspace { padding: 16px 14px 28px; }
 
-	.bc-topbar[data-has-time="false"] .bc-nav-tab-lbl {
+	.bc-topbar[data-has-time="false"] .bc-nav-tab-lbl,
+	.bc-topbar[data-has-time="false"] .bc-nav-dd-chev {
 		display: none;
 	}
 	.beacon-root .bc-topbar[data-has-time="false"] .bc-nav-tab-ico {
 		display: inline-flex;
 	}
-	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab {
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav button.bc-nav-tab,
+	.beacon-root.beacon-root .bc-topbar[data-has-time="false"] .bc-nav-dd-wrap button.bc-nav-dd-btn {
 		width: 36px;
 		padding: 0;
 		justify-content: center;

@@ -8,6 +8,7 @@ import type {
 	VaultRecord,
 } from '../types';
 import { daysBetweenInclusive, extractDate, formatDateUTC, isStrictDateString, toNumber } from './DateUtils';
+import { beaconExtensions } from './ExtensionRegistry';
 import { evaluateFormula, FormulaEngine } from './FormulaEngine';
 import { QueryEngine } from './QueryEngine';
 import { lookupWikilinkProperty } from './WikilinkResolver';
@@ -456,6 +457,57 @@ export class SpaceIndex {
 			? QueryEngine.filterRecords(rawRecords, { globalFilters: space.source.extraFilters, formulas: space.formulas })
 			: rawRecords;
 
+		// Merge virtual read-only fields from linked Beacon addons (never written to note YAML)
+		const addonFieldProviders = beaconExtensions.getRecordFieldsFor(space, records);
+		const addonSchema: PropertyDescriptor[] = [];
+		if (addonFieldProviders.length > 0) {
+			const addonStats = new Map<string, { type: PropertyType; nonEmpty: number; uniq: Set<string>; samples: string[] }>();
+			for (const provider of addonFieldProviders) {
+				for (const spec of provider.fields) {
+					if (!addonStats.has(spec.key)) {
+						addonStats.set(spec.key, { type: spec.type, nonEmpty: 0, uniq: new Set(), samples: [] });
+					}
+				}
+			}
+
+			for (let i = 0; i < records.length; i++) {
+				const rec = records[i];
+				for (const provider of addonFieldProviders) {
+					try {
+						const resolved = provider.resolve(rec, space);
+						if (!resolved) continue;
+						if (!rec.addonFields) rec.addonFields = {};
+						for (const [k, v] of Object.entries(resolved)) {
+							if (v === undefined || v === null || v === '') continue;
+							rec.addonFields[k] = v;
+							const stat = addonStats.get(k);
+							if (stat) {
+								stat.nonEmpty++;
+								const str = String(v).trim();
+								if (str && !stat.uniq.has(str)) {
+									stat.uniq.add(str);
+									if (stat.samples.length < 8) stat.samples.push(str);
+								}
+							}
+						}
+					} catch { /* isolate faulty addon field provider */ }
+				}
+			}
+
+			const recTotal = Math.max(1, records.length);
+			for (const [key, stat] of addonStats.entries()) {
+				addonSchema.push({
+					key,
+					kind: 'addon',
+					type: stat.type,
+					coverage: stat.nonEmpty / recTotal,
+					nonEmptyCount: stat.nonEmpty,
+					distinctCount: stat.uniq.size,
+					sampleValues: stat.samples,
+				});
+			}
+		}
+
 		const byPath = new Map<string, VaultRecord>();
 		for (let i = 0; i < records.length; i++) {
 			byPath.set(records[i].filePath, records[i]);
@@ -500,7 +552,7 @@ export class SpaceIndex {
 		const data: CachedSpaceData = {
 			records,
 			byPath,
-			schema: [...noteSchema, ...fileSchema],
+			schema: [...noteSchema, ...addonSchema, ...fileSchema],
 			timestamp: Date.now(),
 			sourceMode: space.source.mode,
 			folderPrefix: folderClean ? `${folderClean}/` : '',

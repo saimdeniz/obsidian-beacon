@@ -376,7 +376,7 @@ export function renderCrossSpaceOverviewPanels(params: CrossSpaceOverviewParams)
 		const hideBtn = controls.createEl('button', {
 			type: 'button',
 			cls: 'bc-btn bc-btn-ghost bc-btn-icon',
-			attr: { title: t('ov_hide_panel'), 'aria-label': t('ov_hide_panel') },
+			attr: { 'aria-label': t('ov_hide_panel') },
 		});
 		createIcon(hideBtn, 'eye-off', 13);
 		hideBtn.onclick = async () => {

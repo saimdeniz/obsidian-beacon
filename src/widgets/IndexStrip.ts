@@ -6,6 +6,7 @@ import type {
 	VaultRecord,
 } from '../types';
 import { Aggregator } from '../core/Aggregator';
+import { beaconExtensions } from '../core/ExtensionRegistry';
 import { FormulaEngine } from '../core/FormulaEngine';
 import { resolvePropertyFormat } from '../core/NumberFormat';
 import { attachListDragReorder, createIcon } from '../ui/primitives';
@@ -64,20 +65,48 @@ export function renderIndexStrip(params: {
 	let draggedMetricId: string | null = null;
 
 	items.forEach((ix, ixIdx) => {
-		const fmt = resolvePropertyFormat(space, ix.field, undefined, ix.unit);
-		const res = Aggregator.computeMetric(
-			records,
-			ix.field,
-			ix.aggregation,
-			ix.formulaExpr,
-			space.formulas,
-			ix.unit,
-			fmt,
-		);
+		const isAddonMetric = Boolean(ix.addonMetricId);
+		const addonExt = isAddonMetric ? beaconExtensions.getIndexMetricById(ix.addonMetricId) : undefined;
+		if (isAddonMetric && !addonExt && !editMode) return;
+
+		let displayVal = '—';
+		let numericVal = 0;
+		let addonSub: string | undefined;
+		let addonAccent = false;
+
+		if (isAddonMetric) {
+			if (addonExt) {
+				try {
+					const computed = addonExt.compute({ space, records });
+					displayVal = computed.display;
+					addonSub = computed.sub;
+					addonAccent = Boolean(computed.accent);
+				} catch {
+					displayVal = '—';
+				}
+			} else {
+				displayVal = '—';
+				addonSub = t('addon_unavailable');
+			}
+		} else {
+			const fmt = resolvePropertyFormat(space, ix.field, undefined, ix.unit);
+			const res = Aggregator.computeMetric(
+				records,
+				ix.field,
+				ix.aggregation,
+				ix.formulaExpr,
+				space.formulas,
+				ix.unit,
+				fmt,
+			);
+			displayVal = res.display;
+			numericVal = res.numericValue;
+		}
 
 		const accent = INDEX_ACCENTS[ixIdx % INDEX_ACCENTS.length];
 		const cell = strip.createDiv('bc-index-cell');
 		cell.style.setProperty('--ix-accent', accent);
+		if (addonAccent) cell.addClass('is-addon-accent');
 
 		const topRow = cell.createDiv('bc-index-label-row');
 		const titleGroup = topRow.createDiv('bc-index-title-group');
@@ -85,7 +114,7 @@ export function renderIndexStrip(params: {
 			const grip = titleGroup.createSpan({ cls: 'bc-drag-grip' });
 			createIcon(grip, 'grip-vertical', 12);
 		}
-		const labelText = ix.aggregation === 'formula' ? `${ix.label} · ƒ` : ix.label;
+		const labelText = !isAddonMetric && ix.aggregation === 'formula' ? `${ix.label} · ƒ` : ix.label;
 		titleGroup.createSpan({ text: labelText, cls: 'bc-index-label', attr: { title: ix.label } });
 
 		if (editMode) {
@@ -124,7 +153,7 @@ export function renderIndexStrip(params: {
 			const editBtn = actions.createEl('button', {
 				type: 'button',
 				cls: 'bc-span-chip',
-				attr: { title: t('ix_edit_btn'), 'aria-label': t('ix_edit_btn') },
+				attr: { 'aria-label': t('ix_edit_btn') },
 			});
 			createIcon(editBtn, 'pencil', 12);
 			editBtn.style.border = 'none';
@@ -136,7 +165,7 @@ export function renderIndexStrip(params: {
 			const delBtn = actions.createEl('button', {
 				type: 'button',
 				cls: 'bc-span-chip bc-btn-danger',
-				attr: { title: t('remove_widget'), 'aria-label': t('remove_widget') },
+				attr: { 'aria-label': t('remove_widget') },
 			});
 			createIcon(delBtn, 'x', 12);
 			delBtn.style.border = 'none';
@@ -149,8 +178,14 @@ export function renderIndexStrip(params: {
 
 			cell.ondblclick = () => openEdit();
 		} else {
-			createIcon(topRow, iconForAggregation(ix.aggregation), 13, 'bc-index-ico');
-			if (onInspectMetric || (ix.field && onInspectField)) {
+			createIcon(topRow, addonExt?.icon ?? iconForAggregation(ix.aggregation), 13, 'bc-index-ico');
+			if (isAddonMetric && addonExt?.onClick) {
+				cell.classList.add('is-clickable');
+				cell.onclick = () => addonExt.onClick?.({
+					space,
+					openAddonView: (viewId, p, drill) => beaconExtensions.openAddonView(viewId, p, drill),
+				});
+			} else if (!isAddonMetric && (onInspectMetric || (ix.field && onInspectField))) {
 				cell.classList.add('is-clickable');
 				cell.onclick = () => {
 					if (onInspectMetric) onInspectMetric(ix);
@@ -161,12 +196,13 @@ export function renderIndexStrip(params: {
 
 		const valRow = cell.createDiv('bc-index-val-row');
 		valRow.createDiv({
-			text: res.display,
+			text: displayVal,
 			cls: 'bc-index-value',
-			attr: { title: res.display },
+			attr: { title: displayVal },
 		});
 
-		if (ix.showComparison && previousRecords && previousPeriodLabel && ix.aggregation !== 'range') {
+		if (!isAddonMetric && ix.showComparison && previousRecords && previousPeriodLabel && ix.aggregation !== 'range') {
+			const fmt = resolvePropertyFormat(space, ix.field, undefined, ix.unit);
 			const prevRes = Aggregator.computeMetric(
 				previousRecords,
 				ix.field,
@@ -177,7 +213,7 @@ export function renderIndexStrip(params: {
 				fmt,
 			);
 			const delta = Aggregator.computePeriodDelta(
-				res.numericValue,
+				numericVal,
 				prevRes.numericValue,
 				previousPeriodLabel,
 				ix.aggregation === 'percent_true',
@@ -191,7 +227,9 @@ export function renderIndexStrip(params: {
 		// Editorial property/aggregation subtitle + hover Filter hint
 		const subRow = cell.createDiv('bc-index-sub bc-mono');
 		let subLabel = '';
-		if (ix.aggregation === 'percent_true' && ix.field) {
+		if (isAddonMetric) {
+			subLabel = addonSub ?? addonExt?.addonName ?? '';
+		} else if (ix.aggregation === 'percent_true' && ix.field) {
 			let trueCnt = 0;
 			for (const r of records) {
 				const v = FormulaEngine.getRecordValue(r, ix.field, space.formulas);
@@ -205,7 +243,7 @@ export function renderIndexStrip(params: {
 			subLabel = ix.field ? `${ix.field} · ${aggTxt}` : aggTxt;
 		}
 		subRow.createSpan({ text: subLabel, cls: 'bc-index-sub-txt', attr: { title: subLabel } });
-		if (!editMode && (onInspectMetric || (ix.field && onInspectField))) {
+		if (!editMode && ((isAddonMetric && addonExt?.onClick) || (!isAddonMetric && (onInspectMetric || (ix.field && onInspectField))))) {
 			subRow.createSpan({ text: t('ix_filter_hint'), cls: 'bc-index-drill-hint' });
 		}
 	});
